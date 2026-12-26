@@ -3,7 +3,10 @@ create extension if not exists pgcrypto;
 
 create type public.user_role as enum ('customer', 'admin');
 create type public.product_status as enum ('draft', 'active', 'archived');
-create type public.generator_key as enum ('name-keychain', 'clicker', 'name-clicker');
+-- 'preset' is a bought-in design: a fixed shape printed from the designer's own plate.
+-- It is listed here for new databases. Databases created before it existed get it from
+-- 0007, which is a no-op here. Both paths must stay in step; see 0007 for why.
+create type public.generator_key as enum ('name-keychain', 'clicker', 'name-clicker', 'preset');
 create type public.option_kind as enum ('text', 'font', 'color', 'accessory');
 create type public.order_status as enum
   ('pending_payment', 'down_payment_received', 'confirmed', 'in_production', 'ready_for_pickup', 'completed', 'cancelled');

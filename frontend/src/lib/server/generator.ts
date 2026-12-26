@@ -12,6 +12,8 @@ const ROUTES = { "name-keychain": "keychain", clicker: "clicker", "name-clicker"
 
 /** Sends the ordered design to the Python service. Same object the customer saw in the preview. */
 export async function generateModels(s: OrderSnapshot, delivery: { mode: "storage"; reference: string } | { mode: "zip" }): Promise<Response> {
+  if (s.generator === "preset")
+    throw new HttpError(400, "This design is printed from the designer's own plate, so there is no model to generate.");
   if (!ready.generator) throw new HttpError(503, "The model generator isn't connected. Set GENERATOR_URL and GENERATOR_API_KEY.");
   const colors = Object.fromEntries(s.colors.map((c) => [c.role, c.hex]));
   const body = {

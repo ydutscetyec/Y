@@ -96,7 +96,7 @@ export async function markRefunded(_: FormState, f: FormData): Promise<FormState
 export async function createProduct(_: FormState, f: FormData): Promise<FormState> {
   let newId = "";
   const res = await admin(async (tx, _u, audit) => {
-    const v = z.object({ name: z.string().min(2, "Name the product.").max(120), generator: z.enum(["name-keychain", "clicker", "name-clicker"]), category: z.uuid("Choose a category."), price: pesos("Base price") })
+    const v = z.object({ name: z.string().min(2, "Name the product.").max(120), generator: z.enum(["name-keychain", "clicker", "name-clicker", "preset"]), category: z.uuid("Choose a category."), price: pesos("Base price") })
       .parse({ name: str(f, "name"), generator: str(f, "generator"), category: str(f, "category"), price: str(f, "price") });
     // a new product starts with the options its geometry really supports
     const base = starterCatalog().products.find((p) => p.generator === v.generator)!;

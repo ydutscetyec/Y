@@ -1,0 +1,14 @@
+-- A fourth kind of product: a bought-in design with a fixed shape, printed from the
+-- designer's own plate. Nothing is generated for it, so it carries no text or font.
+--
+-- This only does work on a database created before 'preset' existed. New databases get
+-- the value from 0001, and this is then a no-op.
+--
+-- It has to be that way round. Postgres will not let a new enum value be used inside the
+-- transaction that added it, not even when the type itself was created in that same
+-- transaction. database/bootstrap.sql is pasted into the Supabase SQL editor as ONE
+-- transaction, so an ALTER here with the products in 0008 fails on every new project:
+--   ERROR: unsafe use of new value "preset" of enum type generator_key
+-- scripts/migrate.mjs runs each file in its own transaction, so the ALTER below commits
+-- before 0008 needs it. Keep 0001 and this file in step when adding another generator.
+alter type public.generator_key add value if not exists 'preset';

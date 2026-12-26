@@ -68,7 +68,9 @@ export function checkDesign(
 
   const design: DesignConfig = { generator: product.generator, text: text.trim().replace(/\s+/g, " "), font, colors: clean, accessory: choice?.key ?? "none" };
   let built: BuiltDesign | null = null;
-  if (!issues.some((i) => i.field === "text")) {
+  // A preset is a fixed design with no geometry of ours, so there is nothing to build
+  // and nothing a build could invalidate. Its colours and variant are checked above.
+  if (product.generator !== "preset" && !issues.some((i) => i.field === "text")) {
     const r = tryBuild({ ...design, scale: variantOf(product, variantKey)?.scale });
     if (r.error) issues.push({ field: "text", message: r.error instanceof DesignError ? r.error.message : "This name can't be printed." });
     else {

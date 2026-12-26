@@ -34,7 +34,7 @@ export default async function Page() {
         <ActionForm action={createProduct} submit="Create draft" className="grid gap-4 sm:grid-cols-2">
           <Field id="name" label="Name"><Input id="name" name="name" required maxLength={120} /></Field>
           <Field id="price" label="Base price (₱)"><Input id="price" name="price" inputMode="decimal" required /></Field>
-          <Field id="generator" label="Model"><Select id="generator" name="generator"><option value="name-keychain">Name keychain</option><option value="clicker">Single clicker</option><option value="name-clicker">Name clicker</option></Select></Field>
+          <Field id="generator" label="Model"><Select id="generator" name="generator"><option value="name-keychain">Name keychain</option><option value="clicker">Single clicker</option><option value="name-clicker">Name clicker</option><option value="preset">Bought-in design</option></Select></Field>
           <Field id="category" label="Category"><Select id="category" name="category">{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
         </ActionForm>
       </Panel>

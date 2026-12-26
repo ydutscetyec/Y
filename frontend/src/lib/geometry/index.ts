@@ -23,6 +23,9 @@ export const PARTS: Record<GeneratorKey, { role: Role; label: string }[]> = {
     { role: "button", label: "Buttons" },
     { role: "legend", label: "Letters" },
   ],
+  // A preset's colourable parts differ per design, so they come from the database
+  // (customization_options) rather than from a shape this code knows how to build.
+  preset: [],
 };
 
 type BuildInput = Pick<DesignConfig, "generator" | "text" | "font"> & { scale?: number };
@@ -30,6 +33,9 @@ const cache = new Map<string, BuiltDesign>();
 
 /** Shape only: colors are applied by the renderers, so recoloring never rebuilds. */
 export function buildDesign({ generator, text, font, scale }: BuildInput): BuiltDesign {
+  // A preset product has no generated geometry. The ternary below ends in a name
+  // clicker, so without this guard a preset would quietly render as one.
+  if (generator === "preset") throw new Error("buildDesign was called for a preset product, which has no generated geometry");
   const id = `${generator}|${font}|${scale ?? ""}|${text}`;
   const hit = cache.get(id);
   if (hit) return hit;

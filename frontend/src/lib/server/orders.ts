@@ -12,7 +12,7 @@ import { ready } from "./env";
 import { createSession, expireSession, retrieveSession, type OnlineMethod, type PaidPayment } from "./paymongo";
 
 export const designSchema = z.object({
-  generator: z.enum(["name-keychain", "clicker", "name-clicker"]),
+  generator: z.enum(["name-keychain", "clicker", "name-clicker", "preset"]),
   text: z.string().max(60),
   font: z.string().max(40),
   colors: z.record(z.string().max(20), z.string().max(40)),

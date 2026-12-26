@@ -6,7 +6,8 @@ export interface Poly {
   holes: Ring[];
 }
 
-export type GeneratorKey = "name-keychain" | "clicker" | "name-clicker";
+/** `preset` is a bought-in design: fixed shape, printed from the designer's own plate, never generated. */
+export type GeneratorKey = "name-keychain" | "clicker" | "name-clicker" | "preset";
 
 /** Color roles a customer can set. */
 export type Role = "plate" | "letters" | "body" | "button" | "legend";
