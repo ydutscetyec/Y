@@ -61,7 +61,7 @@ export default async function Page({ params }: Props) {
           <dl className="mt-10 divide-y divide-line border-y border-line text-[0.95rem]">
             <div className={row}><dt className="font-semibold text-navy">You choose</dt><dd className="text-muted">{[t?.label, ...colorOptions(p).map((o) => `${o.label.toLowerCase()} color`), a?.label.toLowerCase()].filter(Boolean).join(", ")}</dd></div>
             <div className={row}><dt className="font-semibold text-navy">Colors</dt><dd className="flex flex-wrap gap-1.5">{colors.filter((c) => c.isAvailable).map((c) => <span key={c.slug} title={c.name}><Swatch hex={c.hex} className="size-6 rounded-[6px]" /><span className="sr-only">{c.name}</span></span>)}</dd></div>
-            {t && <div className={row}><dt className="font-semibold text-navy">{t.label}</dt><dd className="text-muted">{t.config.max === 1 ? "One letter or number, or leave it blank" : `Up to ${t.config.max} characters. ${t.config.help ?? ""}`}</dd></div>}
+            {t && <div className={row}><dt className="font-semibold text-navy">{t.label}</dt><dd className="text-muted">{t.config.max === 1 ? (t.config.help ?? "One character") : `Up to ${t.config.max} characters. ${t.config.help ?? ""}`}</dd></div>}
             {tiers.some((x) => x.amount > 0) && (
               <div className={row}><dt className="font-semibold text-navy">Price by length</dt><dd><ul className="tabular grid gap-1 text-muted">{tiers.map((x, i) => <li key={x.upTo} className="flex max-w-64 justify-between"><span>{i ? tiers[i - 1].upTo + 1 : 1} to {x.upTo} characters</span><span className="font-semibold text-ink">{peso(p.basePrice + x.amount)}</span></li>)}</ul></dd></div>
             )}
