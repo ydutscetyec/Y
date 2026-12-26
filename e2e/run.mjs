@@ -119,7 +119,7 @@ await snap(mika, "cart-drawer");
 await go(mika, "/customize/customized-name-clicker");
 await mika.waitForSelector("#design-text"); await mika.fill("#design-text", "josh");
 check("clicker names are upper case", (await mika.inputValue("#design-text")) === "JOSH");
-await mika.waitForFunction(() => document.querySelector('aside[aria-label="Design summary"]').textContent.includes("₱120"));
+await mika.waitForFunction(() => document.querySelector('aside[aria-label="Design summary"]').textContent.includes("₱145"));
 await mika.waitForTimeout(1200);
 // press a key in the 3D view
 const box = await mika.locator("canvas").boundingBox();
@@ -132,8 +132,8 @@ await mika.click('aside button:has-text("Add to cart")'); await mika.waitForSele
 await go(mika, "/cart"); await mika.waitForSelector("main li");
 check("same name in other colors is a separate line", (await mika.locator("main ul.divide-y > li").count()) === 3);
 await mika.locator('main li:has-text("JOSH") >> button[aria-label="One more"]').click();
-await mika.waitForSelector("text=₱320");
-check("quantity changes the total (40 + 120×2 + 40 = ₱320)", true);
+await mika.waitForSelector("text=₱370");
+check("quantity changes the total (40 + 145×2 + 40 = ₱370)", true);
 await snap(mika, "cart", true);
 await mika.locator("main li").filter({ hasText: "Red" }).locator('button:has-text("Remove")').click();
 check("remove works", (await mika.locator("main ul.divide-y > li").count()) === 2);
@@ -164,18 +164,18 @@ const cookies = await mika.context().cookies();
 check("session cookie is hidden from scripts", cookies.filter((c) => c.name.includes("auth-token")).every((c) => c.httpOnly) && cookies.some((c) => c.name.includes("auth-token")));
 
 /* ---------------------------------------------------------------- checkout */
-check("deposit is 50% of ₱280", (await mika.textContent('aside[aria-label="Order summary"]')).includes("₱140"));
-await mika.fill("#phone", "12345"); await mika.click('aside button:has-text("Pay ₱140")');
+check("deposit is 50% of ₱330", (await mika.textContent('aside[aria-label="Order summary"]')).includes("₱165"));
+await mika.fill("#phone", "12345"); await mika.click('aside button:has-text("Pay ₱165")');
 check("bad phone number is explained", await mika.locator("text=Philippine mobile number").waitFor().then(() => true));
 await mika.fill("#phone", "0917 123 4567"); await mika.fill("#notes", "Please wrap them separately");
 await snap(mika, "checkout", true);
-await mika.click('aside button:has-text("Pay ₱140")');
+await mika.click('aside button:has-text("Pay ₱165")');
 await mika.waitForURL("**/pay/cs_*");
 const sid = mika.url().split("/pay/")[1];
 let [order] = await sql`select o.*, u.id as uid from orders o join profiles u on u.id = o.user_id where u.email = ${EMAIL}`;
 const pmSession = await (await fetch(`${STACK}/debug/session?id=${sid}`)).json();
-check("PayMongo was asked for exactly the deposit, by GCash", pmSession.attributes.line_items[0].amount === 14000 && pmSession.attributes.payment_method_types[0] === "gcash");
-check("order starts as pending payment", order.status === "pending_payment" && order.total === 28000 && order.deposit_due === 14000 && order.amount_paid === 0);
+check("PayMongo was asked for exactly the deposit, by GCash", pmSession.attributes.line_items[0].amount === 16500 && pmSession.attributes.payment_method_types[0] === "gcash");
+check("order starts as pending payment", order.status === "pending_payment" && order.total === 33000 && order.deposit_due === 16500 && order.amount_paid === 0);
 
 /* a browser coming back proves nothing */
 await go(mika, `/checkout/return?order=${order.order_number}`);
@@ -185,7 +185,7 @@ check("visiting the return page does not mark it paid", order.status === "pendin
 
 /* forged webhooks */
 const secret = process.env.PAYMONGO_WEBHOOK_SECRET;
-const event = (over = {}, live = false) => JSON.stringify({ event_type: "send.webhook", data: { type: "checkout_session.payment.paid", livemode: live, data: { id: sid, attributes: { payments: [{ id: "pay_forged", attributes: { status: "paid", amount: 14000, currency: "PHP", source: { type: "gcash" }, ...over } }] } } } });
+const event = (over = {}, live = false) => JSON.stringify({ event_type: "send.webhook", data: { type: "checkout_session.payment.paid", livemode: live, data: { id: sid, attributes: { payments: [{ id: "pay_forged", attributes: { status: "paid", amount: 16500, currency: "PHP", source: { type: "gcash" }, ...over } }] } } } });
 const sig = (raw, key = secret, field = "te") => { const t = Math.floor(Date.now() / 1000); return `t=${t},te=${field === "te" ? createHmac("sha256", key).update(`${t}.${raw}`).digest("hex") : ""},li=${field === "li" ? createHmac("sha256", key).update(`${t}.${raw}`).digest("hex") : ""}`; };
 const hook = async (raw, header) => { const r = await fetch(`${BASE}/api/webhooks/paymongo`, { method: "POST", headers: { "Content-Type": "application/json", ...(header ? { "Paymongo-Signature": header } : {}) }, body: raw }); return { status: r.status, ...(await r.json()) }; };
 check("unsigned webhook is refused", (await hook(event())).status === 401);
@@ -202,12 +202,12 @@ await mika.goto(`${STACK}/pay/${sid}/fail`);
 await mika.click("#pay"); await mika.waitForURL("**/checkout/return*");
 await mika.waitForSelector("text=Payment received");
 [order] = await sql`select * from orders where id = ${order.id}`;
-check("signed webhook confirms the deposit", order.status === "down_payment_received" && order.amount_paid === 14000 && order.balance === 14000);
+check("signed webhook confirms the deposit", order.status === "down_payment_received" && order.amount_paid === 16500 && order.balance === 16500);
 await snap(mika, "payment-received");
 const real = (await (await fetch(`${STACK}/debug/session?id=${sid}`)).json()).webhook;
 const again = await Promise.all([1, 2, 3].map(() => hook(real, sig(real))));
 [order] = await sql`select * from orders where id = ${order.id}`;
-check("replayed webhooks change nothing", again.every((r) => r.outcome === "duplicate") && order.amount_paid === 14000);
+check("replayed webhooks change nothing", again.every((r) => r.outcome === "duplicate") && order.amount_paid === 16500);
 check("the cart is empty after ordering", (await mika.api("GET", "/api/cart")).body.items.length === 0);
 
 /* ---------------------------------------------------------------- tampering with a real session */
@@ -279,7 +279,7 @@ check("pickup is blocked while money is owed", await boss.locator("text=The bala
 /* customer pays the balance online with Maya */
 await go(mika, `/account/orders/${order.order_number}`); await mika.click('button:has-text("Pay with Maya")'); await mika.waitForURL("**/pay/cs_*");
 const bal = await (await fetch(`${STACK}/debug/session?id=${mika.url().split("/pay/")[1]}`)).json();
-check("balance checkout is for the remaining ₱140 by Maya", bal.attributes.line_items[0].amount === 14000 && bal.attributes.payment_method_types[0] === "paymaya");
+check("balance checkout is for the remaining ₱165 by Maya", bal.attributes.line_items[0].amount === 16500 && bal.attributes.payment_method_types[0] === "paymaya");
 const oldLink = mika.url();
 await go(mika, `/account/orders/${order.order_number}`); await mika.click('button:has-text("Pay with GCash")'); await mika.waitForURL((u) => u.href.includes("/pay/cs_") && u.href !== oldLink);
 check("switching method closes the first payment link", (await (await fetch(oldLink)).text()).includes("expired"));
