@@ -10,7 +10,8 @@ const globals = globalThis as unknown as { __sql?: Sql };
 export function sql(): Sql {
   if (!env.databaseUrl) throw new Error("DATABASE_URL is not set");
   // prepare: false keeps Supabase's transaction pooler happy
-  return (globals.__sql ??= postgres(env.databaseUrl, { max: 8, idle_timeout: 30, prepare: false }));
+  // connect_timeout keeps an unreachable database from hanging a render until Render's own timeout
+  return (globals.__sql ??= postgres(env.databaseUrl, { max: 8, idle_timeout: 30, connect_timeout: 8, prepare: false }));
 }
 
 /** Runs queries as the signed-in customer, so row level security applies to them. */

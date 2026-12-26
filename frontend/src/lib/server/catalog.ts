@@ -11,13 +11,26 @@ export function forgetCatalog() {
   cached = null;
 }
 
-/** Pages may be up to 30 s old. Checkout passes fresh: true. */
+/**
+ * Pages may be up to 30 s old. Checkout passes fresh: true.
+ *
+ * A read failure must not take the shop down: browsing falls back to the last
+ * good catalogue, then to the baked-in seed. Callers that price money pass
+ * fresh: true and get the error, because an order must never be priced from
+ * stale or seed data.
+ */
 export async function getCatalog({ fresh = false } = {}): Promise<Catalog> {
   if (!ready.database) return starterCatalog();
   if (!fresh && cached && Date.now() - cached.at < TTL) return cached.value;
-  const value = await loadCatalog();
-  cached = { at: Date.now(), value };
-  return value;
+  try {
+    const value = await loadCatalog();
+    cached = { at: Date.now(), value };
+    return value;
+  } catch (error) {
+    if (fresh) throw error;
+    console.error("[catalog] database read failed, serving fallback", error);
+    return cached?.value ?? starterCatalog();
+  }
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
