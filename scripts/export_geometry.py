@@ -89,23 +89,65 @@ def meshes() -> dict:
     return out
 
 
-# How far a re-bake may drift from the committed copy and still count as current.
-# Outlines and layouts come out of floating point, and a different machine can land a
-# coordinate a hair either side of a rounding boundary. Byte equality would fail CI for
-# a difference far smaller than the printer can place; these are in font units for
-# glyphs (one unit is about 16 microns on a printed letter) and millimetres elsewhere.
-DRIFT = {"parity.json": 0.02, "meshes.json": 0.002}
-GLYPH_DRIFT = 1.0
+# Is the committed browser copy still the one the service would produce?
+#
+# Not byte for byte. Flattening a curve and simplifying it run through floating point
+# and through GEOS, and another machine can keep a different number of points on the
+# same curve. That is a difference no printer could place, and failing CI over it would
+# only teach people to ignore CI. So each letter is compared as a shape: the same
+# advance, the same islands and counters, and the same size and area within a whisker.
+# A font swapped, rescaled, re-charactered or baked to different dimensions still fails.
+BBOX_DRIFT = 2.0        # font units; one is about 16 microns on a printed letter
+AREA_DRIFT = 0.02       # 2%
+PARITY_DRIFT = 0.01     # 1%, with a floor so near-zero figures don't trip it
+PARITY_FLOOR = 0.05     # mm
 
 
-def matches(fresh, saved, tol: float) -> bool:
-    """Same shape, and every number within tol."""
-    if isinstance(fresh, (int, float)) and isinstance(saved, (int, float)) and not isinstance(fresh, bool):
-        return abs(float(fresh) - float(saved)) <= tol
+def _ring_area(ring) -> float:
+    a = 0.0
+    for i, (x, y) in enumerate(ring):
+        u, v = ring[(i + 1) % len(ring)]
+        a += x * v - u * y
+    return abs(a) / 2
+
+
+def _glyph_shape(g) -> tuple:
+    """What has to hold for two bakes of a letter to be the same letter."""
+    xs = [x for poly in g["polys"] for ring in poly for x, _ in ring]
+    ys = [y for poly in g["polys"] for ring in poly for _, y in ring]
+    area = sum(_ring_area(poly[0]) - sum(_ring_area(r) for r in poly[1:]) for poly in g["polys"])
+    box = (min(xs), min(ys), max(xs), max(ys)) if xs else (0, 0, 0, 0)
+    return g["adv"], len(g["polys"]), tuple(len(poly) for poly in g["polys"]), box, area
+
+
+def _same_glyph(fresh, saved) -> bool:
+    a_adv, a_n, a_rings, a_box, a_area = _glyph_shape(fresh)
+    b_adv, b_n, b_rings, b_box, b_area = _glyph_shape(saved)
+    if (a_adv, a_n, a_rings) != (b_adv, b_n, b_rings):
+        return False
+    if any(abs(p - q) > BBOX_DRIFT for p, q in zip(a_box, b_box)):
+        return False
+    return abs(a_area - b_area) <= AREA_DRIFT * max(a_area, b_area, 1.0)
+
+
+def _same_font(fresh: dict, saved: dict) -> bool:
+    if {k: fresh[k] for k in ("key", "label", "note", "upem", "cap")} != {k: saved[k] for k in ("key", "label", "note", "upem", "cap")}:
+        return False
+    if fresh["glyphs"].keys() != saved["glyphs"].keys():
+        return False
+    return all(_same_glyph(fresh["glyphs"][c], saved["glyphs"][c]) for c in fresh["glyphs"])
+
+
+def _close(fresh, saved) -> bool:
+    """Numbers within a relative whisker, everything else identical."""
+    if isinstance(fresh, bool) or isinstance(saved, bool):
+        return fresh == saved
+    if isinstance(fresh, (int, float)) and isinstance(saved, (int, float)):
+        return abs(fresh - saved) <= max(PARITY_FLOOR, PARITY_DRIFT * max(abs(fresh), abs(saved)))
     if isinstance(fresh, dict) and isinstance(saved, dict):
-        return fresh.keys() == saved.keys() and all(matches(fresh[k], saved[k], tol) for k in fresh)
+        return fresh.keys() == saved.keys() and all(_close(fresh[k], saved[k]) for k in fresh)
     if isinstance(fresh, list) and isinstance(saved, list):
-        return len(fresh) == len(saved) and all(matches(a, b, tol) for a, b in zip(fresh, saved))
+        return len(fresh) == len(saved) and all(_close(a, b) for a, b in zip(fresh, saved))
     return fresh == saved
 
 
@@ -116,12 +158,16 @@ def current(name: str, text: str) -> bool:
     on_disk = path.read_text(encoding="utf-8")
     if on_disk == text:
         return True
-    # params and parts are copied through, so they must match exactly; the rest is baked
-    tol = 0.0 if name in ("params.json", "parts.json") else DRIFT.get(name, GLYPH_DRIFT)
+    # params, parts and meshes are read or copied straight through, so they must match
+    if name in ("params.json", "parts.json", "meshes.json"):
+        return False
     try:
-        return matches(json.loads(text), json.loads(on_disk), tol)
+        fresh, saved = json.loads(text), json.loads(on_disk)
     except json.JSONDecodeError:
         return False
+    if name == "parity.json":
+        return _close(fresh, saved)
+    return _same_font(fresh, saved)
 
 
 def main():
