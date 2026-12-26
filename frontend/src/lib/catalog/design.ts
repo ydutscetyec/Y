@@ -1,4 +1,5 @@
 import { DesignError, PARTS, tryBuild, type BuiltDesign, type DesignConfig } from "@/lib/geometry";
+export { lineKey } from "./line-key";
 import type { AccessoryOption, ColorOption, FilamentColor, FontOption, Preset, Product, TextOption, Variant } from "./types";
 
 export const textOption = (p: Product) => p.options.find((o): o is TextOption => o.kind === "text");
@@ -93,12 +94,6 @@ export function contrastNote(p: Product, d: DesignConfig, colors: FilamentColor[
   return a.slug === b.slug
     ? `The letters and the part behind them are both ${a.name}, so the name will be hard to read.`
     : `${a.name} on ${b.name} is hard to read. Try a lighter or darker letter color.`;
-}
-
-/** Same design, same line. Used to merge cart lines and nothing else. */
-export function lineKey(productSlug: string, variant: string | null | undefined, d: DesignConfig): string {
-  const colors = Object.entries(d.colors).sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => `${k}=${v}`).join(",");
-  return [productSlug, variant ?? "", d.font, d.accessory, colors, d.text].join("|");
 }
 
 export const partLabel = (p: Product, role: string) =>

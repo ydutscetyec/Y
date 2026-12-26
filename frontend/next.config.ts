@@ -22,6 +22,7 @@ const config: NextConfig = {
   turbopack: { root: path.join(import.meta.dirname) },
   poweredByHeader: false,
   agentRules: false,
+  experimental: { agentUpgrade: false },
   images: { remotePatterns: [{ protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/**" }] },
   headers: async () => [
     {

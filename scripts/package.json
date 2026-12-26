@@ -1,4 +1,7 @@
 {
+  "name": "y-technologies-scripts",
+  "private": true,
+  "description": "Product renders and end-to-end tests. The site does not need these.",
   "dependencies": {
     "playwright-core": "^1.66.1",
     "sharp": "^0.35.6"

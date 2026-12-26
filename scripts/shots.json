@@ -417,7 +417,7 @@
     0,
     0
    ],
-   "fov": 26,
+   "fov": 33,
    "items": [
     {
      "g": "name-keychain",
@@ -492,7 +492,7 @@
     4,
     0
    ],
-   "fov": 30,
+   "fov": 38,
    "items": [
     {
      "g": "name-clicker",
@@ -527,7 +527,7 @@
     4,
     0
    ],
-   "fov": 28,
+   "fov": 36,
    "items": [
     {
      "g": "clicker",
@@ -607,7 +607,7 @@
     0,
     0
    ],
-   "fov": 30,
+   "fov": 38,
    "items": [
     {
      "g": "name-keychain",
@@ -664,7 +664,7 @@
     4,
     0
    ],
-   "fov": 30,
+   "fov": 38,
    "items": [
     {
      "g": "name-clicker",
@@ -699,7 +699,7 @@
     4,
     0
    ],
-   "fov": 24,
+   "fov": 26,
    "shadow": false,
    "items": [
     {

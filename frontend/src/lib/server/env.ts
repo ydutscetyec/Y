@@ -25,7 +25,8 @@ export const ready = {
   get database() { return !!env.databaseUrl; },
   get auth() { return !!(env.databaseUrl && env.supabaseUrl && env.supabaseAnonKey); },
   get storage() { return !!(env.supabaseUrl && env.supabaseServiceKey); },
-  get payments() { return !!(env.paymongoSecret && env.paymongoWebhookSecret); },
+  /** A placeholder typed into the Render form must not count as connected. */
+  get payments() { return /^sk_(test|live)_\w+/.test(env.paymongoSecret) && env.paymongoWebhookSecret.length >= 8; },
   get livePayments() { return env.paymongoSecret.startsWith("sk_live_"); },
   get generator() { return !!(env.generatorUrl && env.generatorKey); },
 };

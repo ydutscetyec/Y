@@ -1,0 +1,40 @@
+# Generator API
+
+FastAPI, `backend/`. Send `X-API-Key` on everything except `/health`. Interactive docs are at `/docs` outside production.
+
+| Method | Path | Body |
+|---|---|---|
+| GET | `/health` | |
+| POST | `/api/v1/generate/keychain` | `text`, `scale` (1.0 to 2.5, default 1.8), `colors: {plate, letters}` |
+| POST | `/api/v1/generate/clicker` | `legend` (one character, or null), `colors: {body, button, legend}` |
+| POST | `/api/v1/generate/name-clicker` | `text`, `colors: {body, button, legend}` |
+
+All three also take `font`, `delivery` and `reference`. Unknown fields are rejected.
+
+- `delivery: "zip"` returns a zip with one STL per color, a GLB preview and `manifest.json`.
+- `delivery: "storage"` (default) needs a `reference`, uploads to the private bucket and returns paths and measurements.
+
+```powershell
+curl.exe -X POST http://127.0.0.1:8000/api/v1/generate/keychain -H "X-API-Key: $env:GENERATOR_API_KEY" -H "Content-Type: application/json" -d '{\"text\":\"Mika\",\"delivery\":\"zip\"}' -o mika.zip
+```
+
+| Status | Meaning |
+|---|---|
+| 401 | Missing or wrong key |
+| 422 | The design can't be made. `error.code` is `empty_text`, `unsupported_character`, `too_long`, `plate_split`, `tab_detached`, `too_large` or `bad_mesh` |
+| 502 / 503 | Storage failed / isn't configured |
+
+STL parts are laid out for the bed: keychain letters flat, clicker body with the switch plate down, keycaps upside down in rows of five. Every part is checked for a closed surface, consistent winding, the expected number of bodies and bed size before it is returned.
+
+# Website routes
+
+JSON, same-origin, session cookie. Errors are `{ "error": "message for people" }`.
+
+| Route | Access |
+|---|---|
+| `GET /api/health`, `/api/catalog`, `/api/session` | Anyone |
+| `GET, PUT, POST /api/cart` (POST merges) | Customer |
+| `POST /api/designs`, `DELETE /api/designs/:id` | Customer |
+| `POST /api/checkout`, `POST /api/orders/:number/pay`, `GET /api/orders/:number/status` | Customer, own orders |
+| `POST /api/webhooks/paymongo` | PayMongo signature |
+| `GET, POST /api/admin/models/:item`, `GET /api/admin/models/:item/:part`, `POST /api/admin/upload` | Administrator |

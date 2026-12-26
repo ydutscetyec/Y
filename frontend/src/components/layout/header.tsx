@@ -1,10 +1,10 @@
 "use client";
 
 import { Menu, Search, ShoppingBag, User } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { CartDrawer } from "@/components/cart/cart-drawer";
 import { Input } from "@/components/ui/form";
 import { Logo } from "@/components/ui/logo";
 import { Sheet } from "@/components/ui/sheet";
@@ -12,6 +12,9 @@ import { useCart, useMounted } from "@/lib/cart/store";
 import { cn } from "@/lib/cn";
 import { useCatalog } from "./catalog-context";
 import { useSession } from "./session";
+
+// draws every design in the cart, so its code loads the first time it is opened
+const CartDrawer = dynamic(() => import("@/components/cart/cart-drawer").then((m) => m.CartDrawer), { ssr: false });
 
 const LINKS = [
   { href: "/", label: "Home" },
@@ -49,7 +52,9 @@ export function Header() {
   const { user } = useSession();
   const mounted = useMounted();
   const count = useCart((s) => s.lines.reduce((n, l) => n + l.quantity, 0));
-  const setOpen = useCart((s) => s.setOpen);
+  const { open, setOpen } = useCart();
+  const [drawer, setDrawer] = useState(false);
+  if (open && !drawer) setDrawer(true);
   useEffect(() => {
     const f = () => setScrolled(window.scrollY > 24);
     f();
@@ -102,7 +107,7 @@ export function Header() {
         </ul></nav>
       </Sheet>
       <Sheet open={search} onOpenChange={setSearch} title="Search" side="center"><SearchBox onDone={() => setSearch(false)} /></Sheet>
-      <CartDrawer />
+      {drawer && <CartDrawer />}
     </header>
   );
 }

@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { lineKey } from "@/lib/catalog/design";
+import { lineKey } from "@/lib/catalog/line-key";
 import type { DesignConfig } from "@/lib/geometry/types";
 
 export interface CartLine { productSlug: string; variantKey: string | null; design: DesignConfig; quantity: number }

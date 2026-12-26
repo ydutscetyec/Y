@@ -10,7 +10,7 @@ export const Select = ({ className, ...p }: React.ComponentProps<"select">) => <
 interface FieldProps { label: string; id: string; hint?: React.ReactNode; error?: string | null; children: React.ReactNode; className?: string; optional?: boolean }
 export function Field({ label, id, hint, error, children, className, optional }: FieldProps) {
   return (
-    <div className={cn("grid gap-1.5", className)}>
+    <div className={cn("grid content-start gap-1.5", className)}>
       <label htmlFor={id} className="text-sm font-semibold text-navy">
         {label}
         {optional && <span className="font-normal text-muted"> (optional)</span>}

@@ -21,7 +21,7 @@ export function ColorTabs({ d, colors, idPrefix }: { d: Designer; colors: Filame
           const on = r.key === active.key;
           return (
             <button key={r.key} type="button" role="tab" id={`${idPrefix}-tab-${r.key}`} aria-selected={on} aria-controls={`${idPrefix}-panel`} onClick={() => setPicked(r.key)}
-              className={cn("flex min-w-0 flex-1 items-center justify-center gap-2 rounded-[5px] px-2 py-2 text-sm font-semibold transition-colors duration-150", on ? "bg-white text-navy shadow-[0_1px_3px_rgb(8_27_73/0.16)]" : "text-muted hover:text-navy")}>
+              className={cn("flex min-w-0 flex-auto items-center justify-center gap-1.5 rounded-[5px] px-1.5 py-2 text-sm font-semibold transition-colors duration-150", on ? "bg-white text-navy shadow-[0_1px_3px_rgb(8_27_73/0.16)]" : "text-muted hover:text-navy")}>
               {c && <Swatch hex={c.hex} />}<span className="truncate">{r.label}</span>
             </button>
           );

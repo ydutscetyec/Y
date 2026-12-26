@@ -1,4 +1,5 @@
 import io
+import json
 
 import manifold3d
 import numpy as np
@@ -119,3 +120,12 @@ def test_exports_round_trip(g, roles):
     scene = trimesh.load(io.BytesIO(glb(g, {"plate": "#FF0000"})), file_type="glb")
     assert set(scene.geometry) == roles
     assert "switch" not in g.print_parts  # hardware is bought, not printed
+
+
+def test_glb_materials_are_linear():
+    """glTF colors are linear; writing sRGB values straight in makes every model look faded."""
+    data = glb(clicker(), {"body": "#808080", "button": "#FFFFFF"})
+    header = json.loads(data[20 : 20 + int.from_bytes(data[12:16], "little")])
+    factors = {m["name"]: m["pbrMetallicRoughness"]["baseColorFactor"] for m in header["materials"]}
+    assert factors["body"][:3] == pytest.approx([0.2159] * 3, abs=0.003)
+    assert factors["button"][:3] == pytest.approx([1, 1, 1])

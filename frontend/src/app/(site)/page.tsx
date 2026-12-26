@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
-import { Showcase } from "@/components/home/showcase";
+import { LazyShowcase } from "@/components/home/lazy-showcase";
 import { ProductCard } from "@/components/shop/product-card";
 import { Palette15 } from "@/components/home/palette-strip";
 import { Button } from "@/components/ui/button";
@@ -55,7 +55,7 @@ export default async function Home() {
               <Button asChild size="lg" variant="ghostDark"><Link href="/shop">Explore Products</Link></Button>
             </div>
           </div>
-          <Image src={hero} alt="Colorful name keychains and clickers, rendered from the models we print" priority sizes="(min-width: 1024px) 58vw, 100vw" className="animate-[rise_700ms_var(--ease-key)] max-lg:mx-auto max-lg:mb-6 max-lg:max-h-[46vh] max-lg:w-auto max-lg:object-contain lg:w-[108%] lg:max-w-none lg:translate-y-28" />
+          <Image src={hero} alt="Colorful name keychains and clickers, rendered from the models we print" priority sizes="(min-width: 1024px) 58vw, 100vw" className="animate-[rise_700ms_var(--ease-key)] max-lg:mb-6 max-lg:aspect-[6/5] max-lg:max-h-[46vh] max-lg:w-full max-lg:object-contain lg:w-[108%] lg:max-w-none lg:translate-y-28" />
         </div>
       </section>
 
@@ -71,7 +71,7 @@ export default async function Home() {
         <div className="wrap">
           <h2 id="showcase" className="text-h1"><span className="block">Your Design. </span><span className="block">Your Colors. </span><span className="block">Your Creation.</span></h2>
           <p className="mb-10 mt-4 max-w-[56ch] text-lead text-muted">Type a name and press a color. This preview runs on the same measurements as the file we print.</p>
-          <Showcase />
+          <LazyShowcase />
         </div>
       </section>
 

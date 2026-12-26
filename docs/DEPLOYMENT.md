@@ -1,0 +1,88 @@
+# Deployment
+
+Do the steps in order. Steps 1 to 3 give you a working test site; 4 to 6 are for taking real orders.
+
+## 1. GitHub
+
+Create an empty repository named `y-technologies` (no README), then from this folder:
+
+```powershell
+git remote add origin https://github.com/YOUR-NAME/y-technologies.git
+git push -u origin main
+```
+
+## 2. Supabase
+
+1. Create a project. Singapore is the closest region.
+2. Copy the first block of `.env.example` to `frontend\.env.local` and fill in:
+
+| Variable | Where to find it |
+|---|---|
+| `DATABASE_URL` | Connect > **Transaction pooler** (port 6543). Put your password in, and add `?sslmode=require`. The direct connection is IPv6 only and won't work from Render without a paid add-on. |
+| `SUPABASE_URL` | Project Settings > API |
+| `SUPABASE_ANON_KEY` | The `anon` key, or the new publishable key |
+| `SUPABASE_SERVICE_ROLE_KEY` | The `service_role` key, or a new secret key. Never put it in client code. |
+
+3. `cd frontend`, `npm install`, `npm run migrate`. This also creates the two storage buckets.
+4. Authentication > URL Configuration: set Site URL to your site's address, and add `https://YOUR-SITE/auth/confirm**` and `http://localhost:3000/auth/confirm**` to Redirect URLs.
+5. Authentication > Emails: point the links at this site, so they also work when the email is opened on another device.
+   - Confirm signup: `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=signup`
+   - Reset password: `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery`
+6. **Before customers sign up:** set up custom SMTP (Authentication > Emails > SMTP Settings). Supabase's built-in sender only delivers to members of your own Supabase team, so customers would never get their confirmation email.
+
+## 3. Render
+
+1. New > Blueprint > choose the repository. Render reads `render.yaml` and creates two services.
+2. Enter the values it asks for. Leave the two PayMongo values as `unset` for now if you don't have them; checkout then stays off. (Replace them in step 4.)
+3. When both are live, open `https://YOUR-SITE/api/health`. Each connected service shows `true`.
+4. Register on the site, confirm your email, then run `select public.grant_admin('you@example.com');` in the Supabase SQL editor.
+5. In `/admin`, work through "Before you launch": prices, pickup, contact details, colors.
+
+The generator is reached by its public address because free Render services can't receive private network traffic; its API key protects it. If you upgrade it to a paid plan you can switch `GENERATOR_URL` to `property: hostport`.
+
+**Free plan:** a service sleeps after 15 minutes without visitors and takes about a minute to wake. That is fine for testing. For real orders, use a paid plan for the website so the shop opens right away and PayMongo's webhook isn't left waiting. The generator can stay free; the first STL download of the day will just be slow.
+
+## 4. PayMongo, test mode
+
+1. Developers > API keys: copy the **test** secret key to `PAYMONGO_SECRET_KEY`.
+2. Create the webhook once, from PowerShell:
+
+```powershell
+$key = "sk_test_..."
+$auth = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("${key}:"))
+$body = '{"data":{"attributes":{"url":"https://YOUR-SITE/api/webhooks/paymongo","events":["checkout_session.payment.paid"]}}}'
+$r = Invoke-RestMethod -Method Post -Uri https://api.paymongo.com/v1/webhooks -Headers @{Authorization="Basic $auth"} -ContentType application/json -Body $body
+$r.data.attributes.secret_key
+```
+
+   The Webhooks page in the PayMongo dashboard does the same.
+3. Put the printed secret in `PAYMONGO_WEBHOOK_SECRET` and redeploy.
+4. Order something. Check that it becomes "Down Payment Received", and that the payment shows in `/admin/payments`.
+
+This integration was built from PayMongo's documentation and tested against a local stand-in, so treat this test order as the real first test. If Maya is refused, check the method name: the code sends `paymaya` (`METHOD_IDS` in `frontend/src/lib/server/paymongo.ts`).
+
+## 5. Going live
+
+- PayMongo activates GCash and Maya after reviewing your business. Until then only test mode works.
+- Create a second webhook with the **live** key; its secret is different.
+- Replace both variables together. The site refuses test payments on a live key and the other way round.
+- Confirm every product price in the admin dashboard. Live checkout refuses prices nobody has confirmed.
+- Read `/terms` and `/privacy`. They describe how the site works today; adjust them to your own policies.
+- Print one of each product from its generated STL and tick "I've printed this model".
+
+## 6. Custom domain
+
+1. Render > website service > Settings > Custom Domains. Add the domain and create the DNS record it shows.
+2. Set `SITE_URL=https://yourdomain.com` on the website service. This updates links, sitemap, payment redirects and email links.
+3. Update the Site URL and Redirect URLs in Supabase, and the webhook address in PayMongo.
+
+## If something goes wrong
+
+| Symptom | Check |
+|---|---|
+| "Accounts aren't connected" | `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_ANON_KEY` are all set |
+| No confirmation email | Custom SMTP (step 2.6) and Authentication > Logs |
+| Email link says it expired | Redirect URLs include `/auth/confirm**` |
+| Paid, but the order is still pending | PayMongo > Webhooks > recent deliveries. 401 means the secret doesn't match. Opening the order page also re-checks with PayMongo. |
+| STL download times out | The free generator was asleep. Wait a minute and try again. |
+| `prepared statement` errors | Something else is using the transaction pooler; this app already has them off |

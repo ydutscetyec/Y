@@ -78,6 +78,9 @@ function Rig({ design, view, nonce, ring }: { design: BuiltDesign; view: View; n
 export default function Stage3D({ design, colors, showRing, view, nonce, onPress, onLost, label, zoom = true }: {
   design: BuiltDesign; colors: HexMap; showRing: boolean; view: View; nonce: number; onPress?: (key: number) => void; onLost?: () => void; label: string; zoom?: boolean;
 }) {
+  // closing the canvas also "loses" its context; only a loss while on screen is a crash
+  const alive = useRef(true);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   const small = useMemo(() => typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches, []);
   return (
     <Canvas
@@ -89,7 +92,7 @@ export default function Stage3D({ design, colors, showRing, view, nonce, onPress
       onCreated={({ gl }) => {
         gl.toneMapping = THREE.NeutralToneMapping;
         gl.toneMappingExposure = 0.98;
-        gl.domElement.addEventListener("webglcontextlost", (e) => { e.preventDefault(); onLost?.(); });
+        gl.domElement.addEventListener("webglcontextlost", (e) => { e.preventDefault(); if (alive.current) onLost?.(); });
       }}
       aria-label={label}
       role="img"

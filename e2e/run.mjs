@@ -77,8 +77,11 @@ check("2D and 3D describe the same design", label3d === (await svg.locator("titl
 const fills = await svg.evaluate((s) => [...s.querySelectorAll("use")].map((u) => u.getAttribute("fill")));
 check("2D uses the selected filament values", fills.includes("#f8cb1c") || fills.includes("#F8CB1C"), fills.join());
 await snap(mika, "studio-2d");
+await mika.waitForTimeout(900);
+await mika.click('button:has-text("3D")'); await mika.waitForSelector('section[aria-label="Preview"] canvas'); await mika.waitForTimeout(900);
+check("3D can be reopened after using 2D", await mika.isVisible('section[aria-label="Preview"] canvas'));
 await mika.fill("#design-text", "Мика");
-check("unprintable letters are explained", await mika.locator("text=can't be printed").first().isVisible());
+check("unprintable letters are explained", await mika.locator("text=can't be printed").first().waitFor({ timeout: 8000 }).then(() => true, () => false));
 check("and cannot be added to the cart", await mika.locator('aside button:has-text("Add to cart")').isDisabled());
 await mika.fill("#design-text", "Wwwwwwwwwwwwww");
 await mika.waitForSelector("text=The longest we can print");

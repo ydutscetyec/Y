@@ -17,6 +17,12 @@ from .geometry.params import params
 HARDWARE = {"switch": "#23262E"}
 
 
+def linear(hex_color: str) -> list[float]:
+    """sRGB hex to the linear 0..1 factors glTF materials are defined in."""
+    channels = [int(hex_color.lstrip("#")[i : i + 2], 16) / 255 for i in (0, 2, 4)]
+    return [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+
+
 def safe_name(label: str) -> str:
     return re.sub(r"[^A-Za-z0-9]+", "-", label).strip("-") or "design"
 
@@ -33,11 +39,10 @@ def glb(g: Generated, colors: dict[str, str]) -> bytes:
     for role, mesh in g.assembly.items():
         m = mesh.copy()
         m.apply_transform(to_gltf)
-        value = (colors.get(role) or HARDWARE.get(role, "#999999")).lstrip("#")
-        rgb = [int(value[i : i + 2], 16) for i in (0, 2, 4)]
+        rgb = linear(colors.get(role) or HARDWARE.get(role, "#999999"))
         m.unmerge_vertices()  # crisp printed edges
         m.visual = trimesh.visual.TextureVisuals(
-            material=PBRMaterial(name=role, baseColorFactor=[*rgb, 255], metallicFactor=0.0, roughnessFactor=0.55)
+            material=PBRMaterial(name=role, baseColorFactor=[*rgb, 1.0], metallicFactor=0.0, roughnessFactor=0.55)
         )
         scene.add_geometry(m, node_name=role, geom_name=role)
     return scene.export(file_type="glb")

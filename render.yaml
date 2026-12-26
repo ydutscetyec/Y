@@ -1,0 +1,61 @@
+# Render Blueprint. Dashboard > New > Blueprint > pick this repository.
+# Values marked "sync: false" are asked for once, in the dashboard. Nothing secret lives here.
+services:
+  - type: web
+    name: y-technologies-generator
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerContext: ./backend
+    dockerfilePath: ./backend/Dockerfile
+    healthCheckPath: /health
+    buildFilter:
+      paths: [backend/**]
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: GENERATOR_API_KEY
+        generateValue: true
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: MODELS_BUCKET
+        value: production-models
+
+  - type: web
+    name: y-technologies
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerContext: ./frontend
+    dockerfilePath: ./frontend/Dockerfile
+    healthCheckPath: /api/health
+    buildFilter:
+      paths: [frontend/**]
+    envVars:
+      # leave SITE_URL out until there is a custom domain; the onrender.com address is used
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: PAYMONGO_SECRET_KEY
+        sync: false
+      - key: PAYMONGO_WEBHOOK_SECRET
+        sync: false
+      # The public URL on purpose: free web services can't receive private network traffic.
+      # The API key protects it.
+      - key: GENERATOR_URL
+        fromService:
+          type: web
+          name: y-technologies-generator
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: GENERATOR_API_KEY
+        fromService:
+          type: web
+          name: y-technologies-generator
+          envVarKey: GENERATOR_API_KEY

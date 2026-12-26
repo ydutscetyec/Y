@@ -12,12 +12,13 @@ import { DesignSvg } from "@/components/preview/design-svg";
 import { Preview } from "@/components/preview/preview";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/form";
-import { Notice } from "@/components/ui/misc";
+import { Notice, Skeleton } from "@/components/ui/misc";
 import { accessoryOption, checkDesign, contrastNote, defaultDesign, fontOption, partLabel, textOption } from "@/lib/catalog/design";
 import type { Product } from "@/lib/catalog/types";
 import { draft, keyOf, useCart, type CartLine } from "@/lib/cart/store";
 import { cn } from "@/lib/cn";
-import { fontOptions } from "@/lib/geometry";
+import { hexMap } from "@/lib/color";
+import { fontOptions, tryBuild } from "@/lib/geometry";
 import type { DesignConfig } from "@/lib/geometry/types";
 import { peso } from "@/lib/money";
 import { ColorTabs } from "./color-tabs";
@@ -42,8 +43,22 @@ export function StudioLoader({ product, editKey, saved }: { product: Product; ed
       editing: line ? editKey : null,
     });
   }, [product, editKey, saved]);
-  if (!start) return <div className="grid min-h-[70vh] place-items-center text-muted" role="status">Opening the studio</div>;
+  if (!start) return <Opening product={product} />;
   return <Studio key={editKey ?? "new"} product={product} start={start} />;
+}
+
+/** What the server sends: the same frame with the default design drawn in 2D, so nothing jumps when the studio starts. */
+function Opening({ product }: { product: Product }) {
+  const { colors } = useCatalog();
+  const d = defaultDesign(product);
+  const { design } = tryBuild({ ...d, scale: product.variants[0]?.scale });
+  return (
+    <div className="min-h-[120dvh] border-t border-line lg:grid lg:h-[calc(100dvh-4.25rem)] lg:min-h-[41rem] lg:grid-cols-[23rem_minmax(0,1fr)_20rem]" role="status" aria-label="Opening the studio">
+      <div className="grid h-[44dvh] min-h-72 place-items-center border-b border-line bg-soft p-8 lg:order-2 lg:h-auto lg:border-0">{design && <DesignSvg design={design} colors={hexMap(d.colors, colors)} className="max-h-full w-full max-w-xl" />}</div>
+      <div className="grid content-start gap-5 border-line p-5 lg:order-1 lg:border-r"><p className="font-display text-h3 font-bold text-navy">{product.name}</p><Skeleton className="h-11" /><Skeleton className="h-11" /><Skeleton className="h-44" /></div>
+      <div className="hidden content-start gap-4 border-l border-line p-5 lg:order-3 lg:grid"><Skeleton className="h-6 w-28" /><Skeleton className="h-40" /></div>
+    </div>
+  );
 }
 
 function Section({ title, value, children, open = true }: { title: string; value?: React.ReactNode; children: React.ReactNode; open?: boolean }) {
@@ -147,7 +162,7 @@ export function Studio({ product, start }: { product: Product; start: StudioStar
 
       <section aria-label="Customize" className="overflow-y-auto border-line px-5 pb-6 lg:order-1 lg:border-r">
         <div className="flex items-center justify-between gap-3 pt-5">
-          <h1 className="text-h3">{product.name}</h1>
+          <div><h1 className="text-h3">{product.name}</h1><Link href={`/product/${product.slug}`} className="inline-block py-1 text-sm text-muted underline-offset-4 hover:text-navy hover:underline">Product details</Link></div>
           <button type="button" onClick={shuffle} className="flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-2 text-sm font-semibold text-blue hover:bg-sky"><Shuffle className="size-4" aria-hidden />Shuffle colors</button>
         </div>
         {t && (
@@ -229,7 +244,6 @@ export function Studio({ product, start }: { product: Product; start: StudioStar
             <Button variant="outline" size="sm" onClick={saveDesign} loading={saving} disabled={!authReady && !user} title={authReady || user ? undefined : "Accounts aren't connected yet"}><Heart className="size-4" aria-hidden />Save</Button>
             <Button variant="outline" size="sm" onClick={downloadPng} disabled={!d.built}><Download className="size-4" aria-hidden />Image</Button>
           </div>
-          <Link href={`/product/${product.slug}`} className="py-1 text-center text-sm font-medium text-muted underline-offset-4 hover:text-navy hover:underline">Product details</Link>
         </div>
       </aside>
 

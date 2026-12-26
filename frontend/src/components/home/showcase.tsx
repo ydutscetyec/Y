@@ -27,7 +27,7 @@ export function Showcase() {
         <div role="tablist" aria-label="Product" className="mb-6 flex flex-wrap gap-x-7 gap-y-2 border-b border-line">
           {list.map((p) => (
             <button key={p.slug} type="button" role="tab" aria-selected={p === product} onClick={() => setSlug(p.slug)}
-              className={cn("-mb-px border-b-[3px] pb-3 pt-1 font-display text-[1.05rem] font-bold transition-colors duration-150", p === product ? "border-navy text-navy" : "border-transparent text-faint hover:text-navy")}>
+              className={cn("-mb-px border-b-[3px] pb-3 pt-1 font-display text-[1.05rem] font-bold transition-colors duration-150", p === product ? "border-navy text-navy" : "border-transparent text-muted hover:text-navy")}>
               {p.name.replace(/^Customized /, "")}
             </button>
           ))}

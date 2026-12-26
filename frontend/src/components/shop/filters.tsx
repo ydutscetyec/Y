@@ -37,10 +37,10 @@ export function ShopFilters({ categories, count }: { categories: Category[]; cou
           <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-faint" aria-hidden />
           <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search products" aria-label="Search products" className="pl-10" />
         </div>
-        <Select aria-label="Price" className="w-auto" value={`${params.get("min") ?? ""}-${params.get("max") ?? ""}`} onChange={(e) => { const [min, max] = e.target.value.split("-"); set({ min, max }); }}>
+        <Select aria-label="Price" className="w-auto flex-1 sm:flex-none" value={`${params.get("min") ?? ""}-${params.get("max") ?? ""}`} onChange={(e) => { const [min, max] = e.target.value.split("-"); set({ min, max }); }}>
           <option value="-">Any price</option><option value="-50">Up to ₱50</option><option value="50-150">₱50 to ₱150</option><option value="150-">₱150 and up</option>
         </Select>
-        <Select aria-label="Sort by" className="w-auto" value={params.get("sort") ?? ""} onChange={(e) => set({ sort: e.target.value })}>
+        <Select aria-label="Sort by" className="w-auto flex-1 sm:flex-none" value={params.get("sort") ?? ""} onChange={(e) => set({ sort: e.target.value })}>
           <option value="">Featured</option><option value="price-asc">Price, low to high</option><option value="price-desc">Price, high to low</option><option value="name">Name</option>
         </Select>
         <label className="flex h-11 items-center gap-2.5 text-[0.95rem]"><input type="checkbox" className="size-5 accent-[var(--color-blue)]" checked={params.get("available") === "1"} onChange={(e) => set({ available: e.target.checked ? "1" : "" })} />Available now</label>
