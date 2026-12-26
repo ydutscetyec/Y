@@ -1,6 +1,6 @@
 "use client";
 
-import { useFrame, type ThreeEvent } from "@react-three/fiber";
+import { useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { params } from "@/lib/geometry";
@@ -21,9 +21,13 @@ interface Props {
 
 function Part({ geometry, role, color }: { geometry: THREE.BufferGeometry; role: Role | HardwareRole; color?: string }) {
   const material = useMemo(() => (role === "switch" ? hardware.switch() : filament(color ?? "#cccccc")), [role]); // eslint-disable-line react-hooks/exhaustive-deps
+  const invalidate = useThree((s) => s.invalidate);
   useEffect(() => {
-    if (color && role !== "switch") (material as THREE.MeshPhysicalMaterial).color.set(color);
-  }, [color, material, role]);
+    if (!color || role === "switch") return;
+    (material as THREE.MeshPhysicalMaterial).color.set(color);
+    // the canvas only draws on demand, and it can't see a change made directly on a material
+    invalidate();
+  }, [color, material, role, invalidate]);
   useEffect(() => () => material.dispose(), [material]);
   return <mesh geometry={geometry} material={material} castShadow receiveShadow />;
 }

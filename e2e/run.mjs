@@ -9,7 +9,8 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
-const { chromium } = createRequire(path.join(root, "scripts/package.json"))("playwright-core");
+const need = createRequire(path.join(root, "scripts/package.json"));
+const { chromium } = need("playwright-core"), sharp = need("sharp");
 const pgm = createRequire(path.join(root, "frontend/package.json"))("postgres");
 const sql = (pgm.default ?? pgm)(process.env.DATABASE_URL);
 const BASE = process.env.SITE_URL ?? "http://localhost:3000", STACK = process.env.SUPABASE_URL;
@@ -68,7 +69,25 @@ check("chosen colors show in the summary", /Yellow.*Grape/s.test(await mika.text
 await mika.keyboard.press("ArrowRight");
 check("arrow keys change the color", (await mika.textContent('aside[aria-label="Design summary"]')).includes("Skin"));
 await mika.keyboard.press("ArrowLeft");
-await mika.waitForTimeout(1800);
+/** Share of the 3D view whose hue matches a filament color. Reads the screen, so it sees what a customer sees. */
+const inView = async (page, hex) => {
+  const box = await page.locator('section[aria-label="Preview"] canvas').boundingBox();
+  const { data } = await sharp(await page.screenshot({ clip: box })).resize(200).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const hsv = (r, g, b) => { const x = Math.max(r, g, b), d = x - Math.min(r, g, b); const h = !d ? 0 : x === r ? ((g - b) / d + 6) % 6 : x === g ? (b - r) / d + 2 : (r - g) / d + 4; return [h * 60, x ? d / x : 0]; };
+  const [want] = hsv(...[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)));
+  let hit = 0;
+  for (let i = 0; i < data.length; i += 3) { const [h, s] = hsv(data[i], data[i + 1], data[i + 2]); if (s > 0.28 && Math.min(Math.abs(h - want), 360 - Math.abs(h - want)) < 14) hit++; }
+  return hit / (data.length / 3);
+};
+await mika.waitForTimeout(1500);
+check("3D view shows the chosen colors", (await inView(mika, "#4C2B5F")) > 0.015 && (await inView(mika, "#F8CB1C")) > 0.02 && (await inView(mika, "#1489B8")) < 0.004, `${await inView(mika, "#4C2B5F")} ${await inView(mika, "#1489B8")}`);
+for (const [name, hex] of [["Red", "#D1232C"], ["Matcha Green", "#9CB86B"], ["Lake Blue", "#1489B8"], ["Grape", "#4C2B5F"]]) {
+  await mika.click(`[role=radio][aria-label="${name}"]`); await mika.waitForTimeout(700);
+  check(`3D view follows a change to ${name} without being touched`, (await inView(mika, hex)) > 0.015, String(await inView(mika, hex)));
+}
+await mika.hover('[role=radio][aria-label="Orange"]'); await mika.waitForTimeout(250);
+check("hovering a color names that color only", (await mika.evaluate(() => [...document.querySelectorAll("[role=radio] > span:last-child")].filter((e) => getComputedStyle(e).opacity > 0.5).map((e) => e.textContent).filter((t) => t !== "Grape").join())) === "Orange");
+await mika.mouse.move(5, 5);
 await snap(mika, "studio-3d");
 const label3d = await mika.getAttribute("canvas >> xpath=ancestor-or-self::*[@role='img'][1]", "aria-label").catch(() => null);
 await mika.click('button:has-text("2D")');
