@@ -8,7 +8,7 @@ const csp = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
-  "connect-src 'self' blob: data: https:" + (process.env.NODE_ENV === "development" ? " ws: http:" : ""),
+  "connect-src 'self' blob: data:" + (process.env.NODE_ENV === "development" ? " ws: http:" : ""),
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",

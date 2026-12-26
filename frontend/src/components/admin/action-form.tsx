@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useRef } from "react";
+import { startTransition, useActionState, useRef } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import type { FormState } from "@/lib/server/auth-actions";
@@ -11,12 +11,14 @@ type Action = (s: FormState, f: FormData) => Promise<FormState>;
 export function ActionForm({ action, submit, children, className, variant = "primary", size = "md", confirm, footer, reset }: {
   action: Action; submit: string; children?: React.ReactNode; className?: string; variant?: "primary" | "outline" | "danger" | "quiet"; size?: "sm" | "md"; confirm?: string; footer?: React.ReactNode; reset?: boolean;
 }) {
-  const [state, run, busy] = useActionState(action, {});
   const form = useRef<HTMLFormElement>(null);
-  useEffect(() => {
-    if (state.message) { toast.success(state.message); if (reset) form.current?.reset(); }
-    if (state.error) toast.error(state.error, { duration: 7000 });
-  }, [state, reset]);
+  // Report from inside the action, not an effect: saving often re-renders this form away.
+  const [, run, busy] = useActionState(async (prev: FormState, data: FormData) => {
+    const next = await action(prev, data);
+    if (next.message) { toast.success(next.message); if (reset) form.current?.reset(); }
+    if (next.error) toast.error(next.error, { duration: 7000 });
+    return next;
+  }, {});
   return (
     <form ref={form} className={className}
       onSubmit={(e) => {

@@ -95,7 +95,12 @@ export async function placeOrder(user: SessionUser, input: z.infer<typeof checko
       const [o] = await tx`
         insert into orders (user_id, customer_name, customer_email, customer_phone, notes, total, deposit_percent, deposit_due, checkout_key)
         values (${user.id}, ${input.name}, ${input.email}, ${input.phone}, ${input.notes}, ${total}, ${payment.depositPercent}, ${due}, ${input.checkoutKey})
-        returning id, order_number`;
+        on conflict (user_id, checkout_key) do nothing returning id, order_number`;
+      if (!o) {
+        // the same button press arrived twice at once; the other request made the order
+        const [twin] = await tx`select order_number from orders where user_id = ${user.id} and checkout_key = ${input.checkoutKey}`;
+        return twin.order_number as string;
+      }
       for (const [position, i] of items.entries())
         await tx`insert into order_items (order_id, product_id, snapshot, unit_price, quantity, line_total, position)
           values (${o.id}, ${i.product.id}, ${tx.json(i.snapshot as never)}, ${i.unit}, ${i.quantity}, ${i.total}, ${position})`;
