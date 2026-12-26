@@ -8,9 +8,20 @@ import { tryBuild } from "@/lib/geometry";
 import keychain from "../../../public/renders/card-customized-name-keychain.webp";
 import clicker from "../../../public/renders/card-clicker.webp";
 import nameClicker from "../../../public/renders/card-customized-name-clicker.webp";
+import coffeeCups from "../../../public/renders/card-coffee-cups-clicker.webp";
+import matchaWhisk from "../../../public/renders/card-matcha-whisk-clicker.webp";
+import ghost from "../../../public/renders/card-ghost-clicker.webp";
+import bee from "../../../public/renders/card-bee-clicker.webp";
+import dumpling from "../../../public/renders/card-dumpling-clicker.webp";
 
 /** Renders of the production geometry. An image uploaded in the admin dashboard takes their place. */
-const RENDERS: Record<string, StaticImageData> = { "customized-name-keychain": keychain, clicker, "customized-name-clicker": nameClicker };
+const RENDERS: Record<string, StaticImageData> = {
+  "customized-name-keychain": keychain, clicker, "customized-name-clicker": nameClicker,
+  // Bought-in designs, rendered from the licensed plates in assets/clickers. The plates
+  // stay out of git; these images are all the site ever shows of them.
+  "coffee-cups-clicker": coffeeCups, "matcha-whisk-clicker": matchaWhisk,
+  "ghost-clicker": ghost, "bee-clicker": bee, "dumpling-clicker": dumpling,
+};
 const PANELS: Record<Product["generator"], string> = { "name-keychain": lighten("#F8CB1C", 0.5), clicker: lighten("#8FCBEE", 0.42), "name-clicker": lighten("#F7C4D2", 0.18), preset: lighten("#C8B6E2", 0.3) };
 
 export function ProductImage({ product, colors, className, sizes, priority, zoom }: { product: Product; colors: FilamentColor[]; className?: string; sizes: string; priority?: boolean; zoom?: boolean }) {
