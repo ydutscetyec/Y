@@ -17,6 +17,7 @@ jobs:
         working-directory: backend
       - run: python scripts/export_geometry.py --check
       - run: python scripts/build_seed.py --check
+      - run: python scripts/build_bootstrap.py --check
 
   web:
     runs-on: ubuntu-latest

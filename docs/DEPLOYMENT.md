@@ -23,7 +23,11 @@ git push -u origin main
 | `SUPABASE_ANON_KEY` | The `anon` key, or the new publishable key |
 | `SUPABASE_SERVICE_ROLE_KEY` | The `service_role` key, or a new secret key. Never put it in client code. |
 
-3. `cd frontend`, `npm install`, `npm run migrate`. This also creates the two storage buckets.
+3. Create the tables. Either way creates the two storage buckets and the starting catalogue.
+
+   - **No checkout needed:** open the Supabase dashboard > SQL Editor > New query, paste
+     the whole of `database/bootstrap.sql`, and Run. It refuses to run twice.
+   - **From a checkout:** `cd frontend`, `npm install`, `npm run migrate`.
 
    > **Changing the catalogue later.** `npm run migrate` applies each file in
    > `database/migrations` once and records it, so editing `0005_seed.sql` after a
@@ -40,6 +44,12 @@ git push -u origin main
 6. **Before customers sign up:** set up custom SMTP (Authentication > Emails > SMTP Settings). Supabase's built-in sender only delivers to members of your own Supabase team, so customers would never get their confirmation email.
 
 ## 3. Render
+
+> **Auto-deploy.** Check Settings > Build & Deploy on each service. With it off, a push
+> changes nothing until you press Manual Deploy, which makes the site look stuck on an
+> old build. The blueprint also filters builds by path: the web service only rebuilds for
+> changes under `frontend/`, and the generator for changes under `backend/`.
+
 
 1. New > Blueprint > choose the repository. Render reads `render.yaml` and creates two services.
 2. Enter the values it asks for. Leave the two PayMongo values as `unset` for now if you don't have them; checkout then stays off. (Replace them in step 4.)
