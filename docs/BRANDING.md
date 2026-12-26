@@ -16,7 +16,7 @@ No logo file was supplied, so the site uses a **temporary** keycap mark. To repl
 | Clicker body, keycaps, letters | Your own CAD in `assets/cad`, imported by `scripts/import_cad.py`. Nothing re-modelled. | Print a test: see below |
 | Keycaps for 0–9 | Missing. `A-Z_Round.step` has letters only, so clicker names are letters only and the digit preset was dropped. | Send a digit sheet in the same layout and re-run the importer |
 | Filament colors | Approximate values | Compare with printed samples, then save each one in Admin > Colors |
-| Prices | Keychain ₱35 / ₱40 / ₱50 by length, from your Batch 2 orders. Clickers: placeholders. | Confirm each in Admin > Products |
+| Prices | Clickers are your own figures and ship confirmed: ₱40 a clicker, and ₱40 for the first key plus ₱35 a key after that. Keychain ₱35 / ₱40 / ₱50 by length, from your Batch 2 orders, still unconfirmed. | Confirm the keychain in Admin > Products |
 | Pickup place, contact, social links | Empty | Admin > Pickup Settings and Website Settings |
 
 ## Test prints before selling clickers

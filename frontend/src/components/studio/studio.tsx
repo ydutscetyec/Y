@@ -180,7 +180,7 @@ export function Studio({ product, start }: { product: Product; start: StudioStar
                 <div className="grid gap-2">
                   {font.config.choices.map((k) => (
                     <button key={k} type="button" aria-pressed={d.design.font === k} onClick={() => d.setFont(k)} className={cn(pill, d.design.font === k ? "border-blue bg-sky font-semibold text-navy" : "border-line hover:border-faint")}>
-                      {fontOptions.find((f) => f.key === k)?.label ?? k}<span className="text-sm font-normal text-muted">Rounded, bold</span>
+                      {fontOptions.find((f) => f.key === k)?.label ?? k}<span className="text-sm font-normal text-muted">{fontOptions.find((f) => f.key === k)?.note}</span>
                     </button>
                   ))}
                 </div>

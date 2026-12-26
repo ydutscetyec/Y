@@ -8,12 +8,12 @@ import { keychainLayout } from "./keychain";
 
 /** Browser preview versus the Python generator that makes the STL. 0.02 mm is a twentieth of the nozzle. */
 const TOL = 0.02;
-const font = getFont("fredoka-one");
 const near = (a: number, b: number, tol = TOL) => expect(Math.abs(a - b), `${a} vs ${b}`).toBeLessThanOrEqual(tol);
 
 describe("browser layout matches the production generator", () => {
-  it.each(parity.keychains)("keychain $text", (ref) => {
-    const lay = keychainLayout(cleanText(ref.text, font), font);
+  it.each(parity.keychains)("keychain $text in $font", (ref) => {
+    const f = getFont(ref.font);
+    const lay = keychainLayout(cleanText(ref.text, f), f);
     lay.size.forEach((v, i) => near(v, ref.size[i]));
     lay.hole.forEach((v, i) => near(v, ref.hole[i]));
     expect(lay.letters).toHaveLength(ref.letters.length);

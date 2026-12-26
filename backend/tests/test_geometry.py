@@ -9,7 +9,9 @@ import trimesh
 
 from app.export import glb, stl_files
 from app.geometry.errors import DesignError
+from app.geometry.fonts import bake, clean_text, font_registry
 from app.geometry.generators import clicker, name_clicker, name_keychain
+from app.geometry.layout import keychain_layout
 from app.geometry.params import params
 
 
@@ -63,6 +65,20 @@ def test_keychain_rejects(text, code):
     with pytest.raises(DesignError) as e:
         name_keychain(text)
     assert e.value.code == code
+
+
+@pytest.mark.parametrize("key", list(font_registry()))
+def test_every_font_prints(key):
+    """A font nobody can print is worse than no choice at all."""
+    p = params()["keychain"]
+    for name in ("Mika", "Ni\u00f1o", "Jo"):
+        g = name_keychain(name, key)
+        assert g.report["plate"]["bodies"] == 1, (key, name)
+        assert g.report["plate"]["size_mm"][2] > 0
+        lay = keychain_layout(clean_text(name, bake(key)), bake(key))
+        for ch, shape in lay.letters:
+            thin = shape.buffer(-p["min_stroke"] / 2).is_empty
+            assert not thin, f"{key}: '{ch}' is thinner than {p['min_stroke']} mm"
 
 
 CAD = pathlib.Path(__file__).resolve().parents[2] / "assets/cad"

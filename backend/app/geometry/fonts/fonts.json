@@ -1,3 +1,7 @@
 {
-  "fredoka-one": { "label": "Fredoka One", "file": "FredokaOne.woff2", "license": "OFL-FredokaOne.txt" }
+  "fredoka-one": { "label": "Fredoka One", "note": "Rounded, bold", "file": "FredokaOne.woff2", "license": "OFL-FredokaOne.txt" },
+  "titan-one": { "label": "Titan One", "note": "Chunky, playful", "file": "TitanOne.ttf", "license": "OFL-TitanOne.txt" },
+  "lilita-one": { "label": "Lilita One", "note": "Tall, narrow", "file": "LilitaOne.ttf", "license": "OFL-LilitaOne.txt" },
+  "bungee": { "label": "Bungee", "note": "Square, heavy", "file": "Bungee.ttf", "license": "OFL-Bungee.txt" },
+  "pacifico": { "label": "Pacifico", "note": "Handwritten script", "file": "Pacifico.ttf", "license": "OFL-Pacifico.txt" }
 }

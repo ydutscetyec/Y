@@ -102,11 +102,21 @@ def bake(font_key: str) -> dict:
         if pen.contours:
             shape = _polygon(pen.contours)
             for g in getattr(shape, "geoms", [shape]):
-                g = g.simplify(0.35 * upem / 1000)
+                # One font unit is about 16 microns on a printed letter, so simplifying
+                # by one and rounding to whole units costs nothing that can be seen or
+                # printed, and makes what the browser downloads a third of the size.
+                g = g.simplify(upem / 1000)
                 rings = [g.exterior, *g.interiors]
-                polys.append([[[round(x, 1), round(y, 1)] for x, y in r.coords[:-1]] for r in rings])
+                polys.append([[[round(x), round(y)] for x, y in r.coords[:-1]] for r in rings])
         glyphs[ch] = {"adv": hmtx[name][0], "polys": polys}
-    return {"key": font_key, "label": reg[font_key]["label"], "upem": upem, "cap": cap, "glyphs": glyphs}
+    return {
+        "key": font_key,
+        "label": reg[font_key]["label"],
+        "note": reg[font_key].get("note", ""),
+        "upem": upem,
+        "cap": cap,
+        "glyphs": glyphs,
+    }
 
 
 def glyph_shape(font: dict, ch: str):

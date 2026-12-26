@@ -1,19 +1,28 @@
+import bungee from "./data/bungee.json";
 import fredoka from "./data/fredoka-one.json";
+import lilita from "./data/lilita-one.json";
+import pacifico from "./data/pacifico.json";
+import titan from "./data/titan-one.json";
 import params from "./data/params.json";
 import { DesignError, type Poly, type Ring } from "./types";
 
 export interface BakedFont {
   key: string;
   label: string;
+  /** one line for the picker, e.g. "Handwritten script" */
+  note: string;
   upem: number;
   cap: number;
   glyphs: Record<string, { adv: number; polys: Ring[][] }>;
 }
 
-/** Add a font: bake it with scripts/export_geometry.py, then list it here. */
-const FONTS: Record<string, BakedFont> = { "fredoka-one": fredoka as unknown as BakedFont };
+/** Add a font: drop the file in backend/app/geometry/fonts, add it to fonts.json,
+ * run scripts/export_geometry.py, then list it here and tick it in the admin dashboard. */
+const FONTS: Record<string, BakedFont> = Object.fromEntries(
+  [fredoka, titan, lilita, bungee, pacifico].map((f) => [(f as unknown as BakedFont).key, f as unknown as BakedFont]),
+);
 
-export const fontOptions = Object.values(FONTS).map(({ key, label }) => ({ key, label }));
+export const fontOptions = Object.values(FONTS).map(({ key, label, note }) => ({ key, label, note }));
 export const P = params;
 
 export function getFont(key: string): BakedFont {

@@ -31,18 +31,21 @@ def r(v):
 
 
 def parity():
-    f = bake("fredoka-one")
     keychains = []
-    for name in NAMES:
-        lay = keychain_layout(clean_text(name, f), f)
-        keychains.append({
-            "text": name,
-            "size": [r(v) for v in lay.size],
-            "area": r(lay.plate.area),
-            "pocketArea": r(lay.pockets.area),
-            "hole": [r(v) for v in lay.hole],
-            "letters": [[r(v) for v in s.bounds] for _, s in lay.letters],
-        })
+    # every font, so a new one cannot quietly disagree between the two engines
+    for key in font_registry():
+        f = bake(key)
+        for name in NAMES if key == "fredoka-one" else NAMES[:4]:
+            lay = keychain_layout(clean_text(name, f), f)
+            keychains.append({
+                "font": key,
+                "text": name,
+                "size": [r(v) for v in lay.size],
+                "area": r(lay.plate.area),
+                "pocketArea": r(lay.pockets.area),
+                "hole": [r(v) for v in lay.hole],
+                "letters": [[r(v) for v in s.bounds] for _, s in lay.letters],
+            })
     clickers = []
     for n in (1, 2, 3, 7, max_keys()):
         lay = clicker_layout(n)

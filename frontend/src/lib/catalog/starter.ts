@@ -16,7 +16,7 @@ export function starterCatalog(): Catalog {
       category: p.category,
       generator: p.generator as Product["generator"],
       basePrice: p.basePrice,
-      priceConfirmed: false,
+      priceConfirmed: "priceConfirmed" in p ? (p.priceConfirmed as boolean) : false,
       isAvailable: true,
       productionDays: p.productionDays as [number, number],
       maxQuantity: p.maxQuantity,

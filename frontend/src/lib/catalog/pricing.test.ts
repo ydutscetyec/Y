@@ -16,8 +16,9 @@ describe("pricing", () => {
     const at = (text: string) => priceOf(keychain, { ...defaultDesign(keychain), text }).unit;
     expect([at("Mika"), at("Bernard"), at("Christopher")]).toEqual([3500, 4000, 5000]);
   });
-  it("charges per key after the first three", () => {
-    expect(priceOf(nameClicker, { ...defaultDesign(nameClicker), text: "JOSHUA" }).unit).toBe(16000);
+  it("charges P40 for the first key and P35 for each one after", () => {
+    const at = (text: string) => priceOf(nameClicker, { ...defaultDesign(nameClicker), text }).unit;
+    expect([at("A"), at("LEO"), at("JOSHUA")]).toEqual([4000, 11000, 21500]);
   });
   it("charges nothing for a blank clicker", () => expect(textCharge({ mode: "tiers", tiers: [{ upTo: 1, amount: 500 }] }, 0)).toBe(0));
 });
