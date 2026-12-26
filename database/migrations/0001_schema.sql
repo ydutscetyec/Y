@@ -195,6 +195,8 @@ create table public.payments (
 );
 create index payments_order_idx on public.payments (order_id, created_at desc);
 create index payments_status_idx on public.payments (status, created_at desc);
+-- one open online payment per order, even if two tabs press "Pay" together
+create unique index payments_one_open_idx on public.payments (order_id) where status = 'pending' and provider = 'paymongo';
 
 -- Every webhook delivery we accepted. The primary key makes redeliveries harmless.
 create table public.payment_events (
