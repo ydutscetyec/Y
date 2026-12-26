@@ -1,5 +1,6 @@
 import io
 
+import manifold3d
 import numpy as np
 import pytest
 import trimesh
@@ -8,6 +9,20 @@ from app.export import glb, stl_files
 from app.geometry.errors import DesignError
 from app.geometry.generators import clicker, name_clicker, name_keychain
 from app.geometry.params import params
+
+
+def loops(mesh, z):
+    """(w, h, cx, cy) of every closed loop at height z, largest first.
+
+    Uses the boolean kernel: trimesh's own section().to_2D() joins neighbouring
+    square cutouts into one loop on these meshes.
+    """
+    solid = manifold3d.Manifold(
+        manifold3d.Mesh(vert_properties=np.array(mesh.vertices, np.float32), tri_verts=np.array(mesh.faces, np.uint32))
+    )
+    boxes = [(np.min(p, 0), np.max(p, 0)) for p in map(np.array, solid.slice(z).to_polygons())]
+    out = [(*(hi - lo), *((hi + lo) / 2)) for lo, hi in boxes]
+    return sorted(out, key=lambda b: -b[0] * b[1])
 
 
 @pytest.mark.parametrize(
@@ -29,18 +44,16 @@ def test_letters_do_not_collide_with_plate():
     assert abs(overlap.volume) < 1e-3
 
 
-def test_pocket_floor_has_no_see_through_holes():
-    g = name_keychain("BOB")
-    plate = g.print_parts["plate"]
-    section = plate.section(plane_origin=[0, 0, 0.4], plane_normal=[0, 0, 1]).to_2D()[0]
-    assert sum(len(p.interiors) for p in section.polygons_full) == 1  # only the ring hole
+def test_back_is_solid_except_the_ring_hole():
+    found = loops(name_keychain("BOB").print_parts["plate"], 0.4)
+    assert len(found) == 2  # outline and ring hole, no see-through counters
+    assert found[1][0] == pytest.approx(4.5, abs=0.02)
 
 
-def test_ring_hole_is_open_and_right_size():
-    g = name_keychain("Ylly")
-    section = g.print_parts["plate"].section(plane_origin=[0, 0, 0.4], plane_normal=[0, 0, 1]).to_2D()[0]
-    hole = section.polygons_full[0].interiors[0]
-    assert np.ptp(np.array(hole.coords)[:, 0]) == pytest.approx(4.5, abs=0.02)
+def test_ring_hole_survives_awkward_first_letters():
+    for name in ("Ylly", "Vyne", "TAWIL", "Jo", "Wynter"):
+        found = loops(name_keychain(name).print_parts["plate"], 0.4)
+        assert len(found) == 2 and found[1][0] == pytest.approx(4.5, abs=0.02), name
 
 
 @pytest.mark.parametrize("text,code", [("", "empty_text"), ("...", "empty_text"), ("Мария", "unsupported_character"), ("A😀", "unsupported_character"), ("Bernadette Christopher", "too_long")])
@@ -81,12 +94,9 @@ def test_keycap_clears_body_through_full_travel():
 
 def test_switch_cutouts():
     """14 mm square openings at 19.05 mm pitch, on the 1.5 mm plate MX clips need."""
-    section = name_clicker("ABC").print_parts["body"].section(plane_origin=[0, 0, 0.75], plane_normal=[0, 0, 1]).to_2D()[0]
-    squares = [np.array(i.coords) for p in section.polygons_full for i in p.interiors if len(i.coords) < 12]
-    assert len(squares) == 3
-    xs = sorted(c[:, 0].mean() for c in squares)
-    assert all(np.ptp(c[:, 0]) == pytest.approx(14, abs=0.01) for c in squares)
-    assert np.diff(xs) == pytest.approx([19.05, 19.05], abs=0.2)
+    squares = [b for b in loops(name_clicker("ABC").print_parts["body"], 0.75) if b[0] == pytest.approx(14, abs=0.01)]
+    assert len(squares) == 3 and all(b[1] == pytest.approx(14, abs=0.01) for b in squares)
+    assert np.diff(sorted(b[2] for b in squares)) == pytest.approx([19.05, 19.05], abs=0.01)
 
 
 @pytest.mark.parametrize("text,code", [("JO SE", "unsupported_character"), ("A-B", "unsupported_character"), ("ABCDEFGHIJK", "too_long")])
