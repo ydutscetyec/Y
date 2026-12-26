@@ -12,6 +12,7 @@ from app.geometry.errors import DesignError
 from app.geometry.fonts import bake, clean_text, font_registry
 from app.geometry.generators import clicker, name_clicker, name_keychain
 from app.geometry.layout import keychain_layout
+from app.geometry.toppers import COARSE, FINE, SHAPES, sculpt, topper
 from app.geometry.params import params
 
 
@@ -79,6 +80,21 @@ def test_every_font_prints(key):
         for ch, shape in lay.letters:
             thin = shape.buffer(-p["min_stroke"] / 2).is_empty
             assert not thin, f"{key}: '{ch}' is thinner than {p['min_stroke']} mm"
+
+
+@pytest.mark.parametrize("shape", list(SHAPES))
+def test_character_tops_are_printable(shape):
+    """Y Technologies' own character tops, welded onto the shop's keycap."""
+    t = topper(shape)
+    assert t.is_watertight and t.body_count == 1
+    assert t.volume > 0
+    # must not grow wider than the keycap, or it would overhang the module's rim
+    assert t.extents[0] == pytest.approx(21.2, abs=0.01)
+    assert t.extents[1] == pytest.approx(21.2, abs=0.01)
+    # the preview mesh is coarser, but it has to be the same object
+    rough = sculpt(shape, COARSE)
+    assert rough.is_watertight
+    assert sorted(rough.extents) == pytest.approx(sorted(sculpt(shape, FINE).extents), abs=0.2)
 
 
 CAD = pathlib.Path(__file__).resolve().parents[2] / "assets/cad"

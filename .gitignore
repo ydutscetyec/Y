@@ -18,3 +18,7 @@ venv/
 .DS_Store
 *.log
 generated/
+
+# Bought-in design files: licensed to the shop, not ours to redistribute.
+# See assets/clickers/README.md.
+assets/clickers/*.3mf
