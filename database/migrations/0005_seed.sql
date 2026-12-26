@@ -15,10 +15,11 @@ insert into public.filament_colors (slug, name, hex, sort_order) values ('dark-b
 insert into public.filament_colors (slug, name, hex, sort_order) values ('orange', 'Orange', '#F27B21', 9) on conflict (slug) do nothing;
 insert into public.filament_colors (slug, name, hex, sort_order) values ('yellow', 'Yellow', '#F8CB1C', 10) on conflict (slug) do nothing;
 insert into public.filament_colors (slug, name, hex, sort_order) values ('wood', 'Wood', '#A6764A', 11) on conflict (slug) do nothing;
-insert into public.filament_colors (slug, name, hex, sort_order) values ('matcha-green', 'Matcha Green', '#9CB86B', 12) on conflict (slug) do nothing;
-insert into public.filament_colors (slug, name, hex, sort_order) values ('red', 'Red', '#D1232C', 13) on conflict (slug) do nothing;
-insert into public.filament_colors (slug, name, hex, sort_order) values ('pink', 'Pink', '#F06BA4', 14) on conflict (slug) do nothing;
-insert into public.filament_colors (slug, name, hex, sort_order) values ('sakura-pink', 'Sakura Pink', '#F7C4D2', 15) on conflict (slug) do nothing;
+insert into public.filament_colors (slug, name, hex, sort_order) values ('green', 'Green', '#3E9B4F', 12) on conflict (slug) do nothing;
+insert into public.filament_colors (slug, name, hex, sort_order) values ('matcha-green', 'Matcha Green', '#9CB86B', 13) on conflict (slug) do nothing;
+insert into public.filament_colors (slug, name, hex, sort_order) values ('red', 'Red', '#D1232C', 14) on conflict (slug) do nothing;
+insert into public.filament_colors (slug, name, hex, sort_order) values ('pink', 'Pink', '#F06BA4', 15) on conflict (slug) do nothing;
+insert into public.filament_colors (slug, name, hex, sort_order) values ('sakura-pink', 'Sakura Pink', '#F7C4D2', 16) on conflict (slug) do nothing;
 insert into public.product_categories (slug, name, description, sort_order) values ('name-keychains', 'Name Keychains', 'Raised letters on a backplate cut to follow the name.', 1) on conflict (slug) do nothing;
 insert into public.product_categories (slug, name, description, sort_order) values ('clickers', 'Clickers', 'One mechanical switch, one satisfying key.', 2) on conflict (slug) do nothing;
 insert into public.product_categories (slug, name, description, sort_order) values ('name-clickers', 'Name Clickers', 'A row of real switches that spells a name.', 3) on conflict (slug) do nothing;

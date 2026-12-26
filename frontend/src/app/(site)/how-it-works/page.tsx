@@ -15,7 +15,7 @@ export default async function Page() {
   const lo = Math.min(...products.map((p) => p.productionDays[0])), hi = Math.max(...products.map((p) => p.productionDays[1]));
   const steps = [
     { t: "Choose Your Product", d: "Name keychain, clicker or name clicker. Each one starts blank, so the only question is what you want to carry around.", art: <Image src={blank} alt="" sizes="40vw" className="w-[80%]" /> },
-    { t: "Make It Yours", d: `Type a name and give every part its own color. The preview follows as you go, in 2D or 3D, and tells you right away if something can't be printed.`, art: <Palette15 colors={colors} className="w-[70%] max-w-xs grid-cols-5 gap-3" size={44} /> },
+    { t: "Make It Yours", d: `Type a name and give every part its own color. The preview follows as you go, in 2D or 3D, and tells you right away if something can't be printed.`, art: <Palette15 colors={colors} className="w-[70%] max-w-xs gap-3" size={44} /> },
     { t: "Place Your Order", d: `Pay the ${payment.depositPercent}% down payment with GCash or Maya. Once it's confirmed we check your design and start printing. Most orders take ${lo} to ${hi} days.`, art: <Image src={exploded} alt="" sizes="40vw" className="max-h-[88%] w-auto" /> },
     { t: "Pick It Up", d: `We'll let you know when it's ready. Bring your order number and the remaining balance${pickup.locationName ? ` to ${pickup.locationName}` : ""}.`, art: <Image src={pickupArt} alt="" sizes="40vw" className="w-[76%]" /> },
   ];

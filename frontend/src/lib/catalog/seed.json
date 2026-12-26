@@ -2,7 +2,8 @@
   "colors": [
     ["white", "White", "#F3F2EE"], ["black", "Black", "#1E1E21"], ["purple", "Purple", "#7A4DB8"], ["grape", "Grape", "#4C2B5F"],
     ["skin", "Skin", "#E9BF9C"], ["lake-blue", "Lake Blue", "#1489B8"], ["light-blue", "Light Blue", "#8FCBEE"], ["dark-blue", "Dark Blue", "#1D3578"],
-    ["orange", "Orange", "#F27B21"], ["yellow", "Yellow", "#F8CB1C"], ["wood", "Wood", "#A6764A"], ["matcha-green", "Matcha Green", "#9CB86B"],
+    ["orange", "Orange", "#F27B21"], ["yellow", "Yellow", "#F8CB1C"], ["wood", "Wood", "#A6764A"], ["green", "Green", "#3E9B4F"],
+    ["matcha-green", "Matcha Green", "#9CB86B"],
     ["red", "Red", "#D1232C"], ["pink", "Pink", "#F06BA4"], ["sakura-pink", "Sakura Pink", "#F7C4D2"]
   ],
   "categories": [

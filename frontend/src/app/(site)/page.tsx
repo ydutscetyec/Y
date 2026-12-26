@@ -80,7 +80,7 @@ export default async function Home() {
         <ol className="mt-10 grid gap-x-7 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
           {[
             { t: "Choose Your Product", d: "Browse the collection and select what you want.", art: <Image src={blank} alt="" sizes="320px" className="max-h-[86%] w-[88%] object-contain" /> },
-            { t: "Make It Yours", d: "Choose colors, personalize names, and preview your creation.", art: <Palette15 colors={colors} className="w-[84%] grid-cols-5 gap-2.5" size={34} /> },
+            { t: "Make It Yours", d: "Choose colors, personalize names, and preview your creation.", art: <Palette15 colors={colors} className="w-[84%] gap-2.5" size={34} /> },
             {
               t: "Place Your Order", d: "Review your design and pay the required down payment.",
               art: (

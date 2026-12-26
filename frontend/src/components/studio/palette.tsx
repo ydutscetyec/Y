@@ -5,6 +5,7 @@ import { useRef } from "react";
 import { cn } from "@/lib/cn";
 import type { FilamentColor } from "@/lib/catalog/types";
 import { darken, isLight, lighten } from "@/lib/color";
+import { columnStyle } from "@/lib/palette-grid";
 
 /**
  * The filament colors as keycaps. The chosen one stays pressed down.
@@ -27,7 +28,8 @@ export function Palette({ colors, value, onChange, label, className }: {
   };
   return (
     <div
-      role="radiogroup" aria-label={label} className={cn("grid max-w-sm grid-cols-5 gap-x-1.5 gap-y-3", className)}
+      role="radiogroup" aria-label={label} className={cn("grid max-w-sm gap-x-1.5 gap-y-3", className)}
+      style={columnStyle(colors.length)}
       onKeyDown={(e) => {
         const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
         if (!step) return;
