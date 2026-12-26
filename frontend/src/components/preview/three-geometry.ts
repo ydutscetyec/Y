@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import type { Pt, Ring, Solid } from "@/lib/geometry/types";
+import packed from "@/lib/geometry/data/meshes.json";
+import type { PartName, Pt, Ring, Solid } from "@/lib/geometry/types";
 
 /** Edge softness of a 0.4 mm nozzle. Visual only: the STL keeps sharp edges. */
 const SOFT = 0.22;
@@ -123,8 +124,74 @@ function loft(b: Builder, s: Extract<Solid, { kind: "loft" }>) {
   cap(b, rim, [], s.z1, true);
 }
 
+/**
+ * Parts that come straight out of the shop's CAD. Each is unpacked once into flat
+ * triangles with smoothed normals — sharp where the CAD is sharp, blended across the
+ * tessellated curves, which is the same crease rule the extruded solids use.
+ */
+const unpacked = new Map<PartName, { pos: Float32Array; nor: Float32Array }>();
+
+function bytes(b64: string): Uint8Array {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+function partMesh(name: PartName) {
+  const hit = unpacked.get(name);
+  if (hit) return hit;
+  const src = (packed as Record<string, { bits: number; position: string; index: string }>)[name];
+  const pb = bytes(src.position), ib = bytes(src.index);
+  const v = new Float32Array(pb.buffer, pb.byteOffset, pb.byteLength / 4);
+  const idx = src.bits === 32
+    ? new Uint32Array(ib.buffer, ib.byteOffset, ib.byteLength / 4)
+    : new Uint16Array(ib.buffer, ib.byteOffset, ib.byteLength / 2);
+
+  const faceN = new Float32Array(idx.length);          // one normal per triangle
+  const vertN = new Float32Array(v.length);            // area-weighted sum per vertex
+  for (let t = 0, f = 0; t < idx.length; t += 3, f += 3) {
+    const a = idx[t] * 3, b2 = idx[t + 1] * 3, c = idx[t + 2] * 3;
+    const ux = v[b2] - v[a], uy = v[b2 + 1] - v[a + 1], uz = v[b2 + 2] - v[a + 2];
+    const wx = v[c] - v[a], wy = v[c + 1] - v[a + 1], wz = v[c + 2] - v[a + 2];
+    const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
+    const len = Math.hypot(nx, ny, nz) || 1;
+    faceN[f] = nx / len; faceN[f + 1] = ny / len; faceN[f + 2] = nz / len;
+    for (const o of [a, b2, c]) { vertN[o] += nx; vertN[o + 1] += ny; vertN[o + 2] += nz; }
+  }
+  const pos = new Float32Array(idx.length * 3), nor = new Float32Array(idx.length * 3);
+  for (let t = 0, f = 0; t < idx.length; t += 3, f += 3) {
+    for (let k = 0; k < 3; k++) {
+      const o = idx[t + k] * 3, w = (t + k) * 3;
+      pos[w] = v[o]; pos[w + 1] = v[o + 1]; pos[w + 2] = v[o + 2];
+      const l = Math.hypot(vertN[o], vertN[o + 1], vertN[o + 2]) || 1;
+      const sx = vertN[o] / l, sy = vertN[o + 1] / l, sz = vertN[o + 2] / l;
+      const sharp = sx * faceN[f] + sy * faceN[f + 1] + sz * faceN[f + 2] < CREASE;
+      nor[w] = sharp ? faceN[f] : sx;
+      nor[w + 1] = sharp ? faceN[f + 1] : sy;
+      nor[w + 2] = sharp ? faceN[f + 2] : sz;
+    }
+  }
+  const made = { pos, nor };
+  unpacked.set(name, made);
+  return made;
+}
+
+function placed(b: Builder, s: Extract<Solid, { kind: "part" }>) {
+  const { pos, nor } = partMesh(s.part);
+  const [dx, dy, dz] = s.at;
+  for (let i = 0; i < pos.length; i += 3) {
+    b.pos.push(pos[i] + dx, pos[i + 1] + dy, pos[i + 2] + dz);
+    b.nor.push(nor[i], nor[i + 1], nor[i + 2]);
+  }
+}
+
 export function toGeometry(solids: Solid[]): THREE.BufferGeometry {
   const b = new Builder();
-  for (const s of solids) (s.kind === "extrude" ? extrude(b, s as never) : loft(b, s as never));
+  for (const s of solids) {
+    if (s.kind === "extrude") extrude(b, s);
+    else if (s.kind === "loft") loft(b, s);
+    else placed(b, s);
+  }
   return b.done();
 }

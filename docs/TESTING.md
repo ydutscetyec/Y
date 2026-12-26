@@ -2,7 +2,7 @@
 
 | What | Command | Covers |
 |---|---|---|
-| Geometry | `cd backend && python -m pytest` | Printable meshes, all 36 keycaps, clearances, original dimensions, API keys and input |
+| Geometry | `cd backend && python -m pytest` | Printable meshes, all 26 keycaps, clearances, the built body against the shop's own CAD, API keys and input |
 | Browser logic | `cd frontend && npm test` | Preview against STL to 0.02 mm, prices, deposits, design rules, webhook signatures |
 | Database | `psql $DATABASE_URL -v ON_ERROR_STOP=1 -f database/tests/security.sql` | Row level security, frozen orders, payment rules. Rolls itself back. |
 | Whole site | `bash scripts/local-stack/run.sh node e2e/run.mjs` | Browser run of the customer and administrator journeys, forged payments, phones, no-WebGL fallback |
@@ -16,5 +16,8 @@ psql "$DATABASE_URL" -f database/tests/supabase_shim.sql && node scripts/migrate
 ```
 
 ## What is real and what is a stand-in
+
+The clicker geometry is real: `test_clicker_body_is_the_shops_own_cad` builds bodies and compares them with the files in
+`assets/cad`, so a change that drifts away from the shop's CAD fails rather than ships.
 
 PostgreSQL, the generator, the production build and the browser are real. Supabase Auth, Supabase Storage and PayMongo are replaced by `scripts/local-stack/server.mjs`, which copies the requests, tokens and signatures in their documentation. **Passing here doesn't prove the hosted services are set up correctly.** After deploying, do one registration, one test-mode payment and one STL download by hand.

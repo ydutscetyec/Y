@@ -31,7 +31,11 @@ export type Solid =
       /** which rims get the soft edge a real print has; stacked slabs only soften their free side */
       soft?: "top" | "bottom" | "both";
     }
-  | { kind: "loft"; role: Role | HardwareRole; width: number; topWidth: number; radius: number; at: Pt; z0: number; z1: number; key?: number };
+  | { kind: "loft"; role: Role | HardwareRole; width: number; topWidth: number; radius: number; at: Pt; z0: number; z1: number; key?: number }
+  /** An imported part placed as it is: the shop's own CAD, never re-modelled here. */
+  | { kind: "part"; role: Role | HardwareRole; part: PartName; at: [number, number, number]; key?: number };
+
+export type PartName = "ring_tab" | "keycap_round";
 
 /** Painter's-order layer for the 2D view. `lift` is its thickness, for the drawn edge. */
 export interface FlatLayer {

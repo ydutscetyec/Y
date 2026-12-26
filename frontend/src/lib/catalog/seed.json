@@ -41,15 +41,15 @@
       "category": "clickers",
       "name": "Clicker",
       "short": "A single mechanical key for your pocket. Press it as much as you like.",
-      "description": "A real mechanical keyboard switch sits in a closed 24 mm body, with a full-size keycap on top. Add an initial, or leave the key blank.",
+      "description": "A real mechanical keyboard switch sits in a closed 25 mm body, with a full-size 21 mm keycap on top. Add an initial, or leave the key blank.",
       "generator": "clicker",
       "basePrice": 10000,
       "productionDays": [3, 5],
       "maxQuantity": 15,
-      "source": "Rebuilt from the measured reference rail (24 x 24 x 17 mm) with the MX keycap generator. Not print-tested in this form.",
+      "source": "Built from assets/cad (Name_Clicker_Base_1.stl and A-Z_Round.step). Geometry is the shop\u2019s own; the assembled clicker has not been print-tested.",
       "variants": [{ "key": "standard", "name": "Standard" }],
       "options": [
-        { "key": "text", "kind": "text", "label": "Initial", "config": { "min": 0, "max": 1, "default": "Y", "uppercase": true, "help": "One letter or number. Leave it empty for a plain key.", "charge": { "mode": "tiers", "tiers": [{ "upTo": 1, "amount": 0 }] } } },
+        { "key": "text", "kind": "text", "label": "Initial", "config": { "min": 0, "max": 1, "default": "Y", "uppercase": true, "help": "One letter, A to Z. Leave it empty for a plain key.", "charge": { "mode": "tiers", "tiers": [{ "upTo": 1, "amount": 0 }] } } },
         { "key": "body", "kind": "color", "label": "Main body", "config": { "default": "dark-blue" } },
         { "key": "button", "kind": "color", "label": "Button", "config": { "default": "white" } },
         { "key": "legend", "kind": "color", "label": "Initial", "config": { "default": "dark-blue", "needsText": true } },
@@ -58,7 +58,7 @@
       "presets": [
         { "text": "Y", "colors": { "body": "orange", "button": "white", "legend": "orange" }, "accessory": "split-ring" },
         { "text": "", "colors": { "body": "matcha-green", "button": "white" }, "accessory": "split-ring" },
-        { "text": "7", "colors": { "body": "black", "button": "red", "legend": "white" }, "accessory": "split-ring" }
+        { "text": "K", "colors": { "body": "black", "button": "red", "legend": "white" }, "accessory": "split-ring" }
       ]
     },
     {
@@ -66,15 +66,15 @@
       "category": "name-clickers",
       "name": "Customized Name Clicker",
       "short": "One switch per letter, so every name has its own rhythm.",
-      "description": "Each letter gets its own mechanical switch and keycap on a single rigid body. Letters are separate inserts set into the caps, so the color goes all the way through.",
+      "description": "Each letter gets its own mechanical switch and keycap. The 25 mm modules share a wall and print as one rigid body, 23.5 mm from key to key. Letters are separate pieces on top of the caps, so the color goes all the way through.",
       "generator": "name-clicker",
       "basePrice": 10000,
       "productionDays": [4, 7],
       "maxQuantity": 10,
-      "source": "Refactored from make_clicker_body_v1.py and make_clicker_keycaps_v1.py. Not print-tested in this form.",
+      "source": "Built from assets/cad (Name_Clicker_Base_1-3.stl and A-Z_Round.step). Geometry is the shop\u2019s own; the assembled clicker has not been print-tested.",
       "variants": [{ "key": "standard", "name": "Standard" }],
       "options": [
-        { "key": "text", "kind": "text", "label": "Name", "config": { "min": 1, "max": 10, "default": "LEO", "uppercase": true, "help": "A to Z and 0 to 9, no spaces. Each character is one key.", "charge": { "mode": "perCharacter", "included": 3, "amount": 2000 } } },
+        { "key": "text", "kind": "text", "label": "Name", "config": { "min": 1, "max": 8, "default": "LEO", "uppercase": true, "help": "A to Z, no spaces. Each letter is one key, and eight is the most the printer fits.", "charge": { "mode": "perCharacter", "included": 3, "amount": 2000 } } },
         { "key": "body", "kind": "color", "label": "Main body", "config": { "default": "black" } },
         { "key": "button", "kind": "color", "label": "Buttons", "config": { "default": "yellow" } },
         { "key": "legend", "kind": "color", "label": "Letters", "config": { "default": "black" } },

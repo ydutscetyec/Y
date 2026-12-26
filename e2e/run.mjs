@@ -244,11 +244,11 @@ check("another customer can't poll it", (await ben.api("GET", `/api/orders/${ord
 /* ---------------------------------------------------------------- customer dashboard */
 await go(mika, "/account"); check("overview greets by name", await shows(mika, "Hello, Mika")); await snap(mika, "account", true);
 await go(mika, `/account/orders/${order.order_number}`); check("order page shows progress and balance", await shows(mika, "Remaining balance")); await snap(mika, "account-order", true);
-await go(mika, "/customize/clicker"); await mika.waitForSelector("#design-text"); await mika.fill("#design-text", "7"); await mika.waitForTimeout(300); await mika.click('aside button:has-text("Save")'); await mika.waitForSelector("text=Design saved");
-await go(mika, "/account/designs"); await mika.waitForSelector("main ul li h2"); check("saved design is listed", (await mika.locator("main ul li h2").first().textContent()) === "7");
+await go(mika, "/customize/clicker"); await mika.waitForSelector("#design-text"); await mika.fill("#design-text", "K"); await mika.waitForTimeout(300); await mika.click('aside button:has-text("Save")'); await mika.waitForSelector("text=Design saved");
+await go(mika, "/account/designs"); await mika.waitForSelector("main ul li h2"); check("saved design is listed", (await mika.locator("main ul li h2").first().textContent()) === "K");
 const [saved] = await sql`select id from saved_designs where user_id = ${order.user_id}`;
-await go(ben, `/customize/clicker?saved=${saved.id}`); await ben.waitForSelector("#design-text"); check("saved designs are private", (await ben.inputValue("#design-text")) !== "7");
-await mika.click('a:has-text("Open")'); await mika.waitForSelector("#design-text"); check("saved design reopens", (await mika.inputValue("#design-text")) === "7");
+await go(ben, `/customize/clicker?saved=${saved.id}`); await ben.waitForSelector("#design-text"); check("saved designs are private", (await ben.inputValue("#design-text")) !== "K");
+await mika.click('a:has-text("Open")'); await mika.waitForSelector("#design-text"); check("saved design reopens", (await mika.inputValue("#design-text")) === "K");
 await go(mika, "/account/profile"); await mika.fill("#phone", "0918 222 3333"); await mika.click('button:has-text("Save profile")'); await mika.waitForSelector("text=Profile saved"); check("profile saves", true);
 await go(mika, "/account/payments"); check("payment history has the reference", await shows(mika, "pay_"));
 

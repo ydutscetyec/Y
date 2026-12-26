@@ -1,5 +1,6 @@
 import io
 import json
+import pathlib
 
 import manifold3d
 import numpy as np
@@ -64,26 +65,50 @@ def test_keychain_rejects(text, code):
     assert e.value.code == code
 
 
-def test_name_clicker_body_matches_original_generator():
-    # make_clicker_body_v1.py printed 142.3 x 20.0 x 11.5 mm, 9.2 cm3 for KRYSTAL
-    r = name_clicker("Krystal").report["body"]
-    assert r["size_mm"] == pytest.approx([142.3, 20.0, 11.5], abs=0.05)
-    assert r["volume_cm3"] == pytest.approx(9.2, abs=0.05)
+CAD = pathlib.Path(__file__).resolve().parents[2] / "assets/cad"
 
 
-def test_clicker_body_matches_reference_stl():
-    # measured from the reference rail: 24 x 24 (30 with tab) x 17 mm, 5.7 cm3
-    r = clicker("R").report["body"]
-    assert r["size_mm"] == pytest.approx([24, 30, 17], abs=0.05)
-    assert r["volume_cm3"] == pytest.approx(5.7, abs=0.1)
+def source_body(n: int) -> trimesh.Trimesh:
+    """The shop's own n-key file, welded into one solid the way a slicer would."""
+    scene = trimesh.load(CAD / f"Name_Clicker_Base_{n}.stl")
+    return trimesh.boolean.union(list(scene.split(only_watertight=False)), engine="manifold")
 
 
-def test_all_36_keycaps():
-    for ch in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789":
+@pytest.mark.parametrize("n,text", [(1, "A"), (2, "AB"), (3, "ABC")])
+def test_clicker_body_is_the_shops_own_cad(n, text):
+    """Built bodies must come out as the files in assets/cad, not near them."""
+    theirs = source_body(n)
+    mine = name_clicker(text).print_parts["body"] if n > 1 else clicker(text).print_parts["body"]
+    # the site turns the run of keys a quarter turn so a name reads left to right,
+    # so compare the three sizes rather than which axis each lies on
+    assert sorted(mine.extents) == pytest.approx(sorted(theirs.extents), abs=0.001)
+    assert mine.volume == pytest.approx(theirs.volume, rel=1e-4)
+
+
+def test_clicker_grows_by_one_pitch_per_key():
+    sizes = [clicker("A").report["body"]["size_mm"][0]] + [
+        name_clicker("A" * n).report["body"]["size_mm"][0] for n in range(2, 6)
+    ]
+    assert np.diff(sizes) == pytest.approx([23.5] * 4, abs=0.01)
+    assert sizes[0] == pytest.approx(29.75, abs=0.01)
+
+
+def test_all_26_keycaps():
+    for ch in "ABCDEFGHIJKLMNOPQRSTUVWXYZ":
         g = clicker(ch)
         assert g.report["button"]["bodies"] == 1
+        assert g.report["legend"]["bodies"] == 1
+        # the letter sits on the cap, so it must touch it and not sink into it
         clash = trimesh.boolean.intersection([g.assembly["button"], g.assembly["legend"]], engine="manifold")
         assert abs(clash.volume) < 1e-3, ch
+
+
+def test_letters_stay_on_the_keycap():
+    cap = clicker("A").assembly["button"]
+    top = cap.extents[0]
+    for ch in "ABCDEFGHIJKLMNOPQRSTUVWXYZ":
+        letter = clicker(ch).assembly["legend"]
+        assert letter.extents[0] < top and letter.extents[1] < top, ch
 
 
 def test_keycap_clears_body_through_full_travel():
@@ -94,13 +119,13 @@ def test_keycap_clears_body_through_full_travel():
 
 
 def test_switch_cutouts():
-    """14 mm square openings at 19.05 mm pitch, on the 1.5 mm plate MX clips need."""
-    squares = [b for b in loops(name_clicker("ABC").print_parts["body"], 0.75) if b[0] == pytest.approx(14, abs=0.01)]
+    """14 mm square pockets at the CAD's 23.5 mm pitch, one per key."""
+    squares = [b for b in loops(name_clicker("ABC").print_parts["body"], 4.0) if b[0] == pytest.approx(14, abs=0.01)]
     assert len(squares) == 3 and all(b[1] == pytest.approx(14, abs=0.01) for b in squares)
-    assert np.diff(sorted(b[2] for b in squares)) == pytest.approx([19.05, 19.05], abs=0.01)
+    assert np.diff(sorted(b[2] for b in squares)) == pytest.approx([23.5, 23.5], abs=0.01)
 
 
-@pytest.mark.parametrize("text,code", [("JO SE", "unsupported_character"), ("A-B", "unsupported_character"), ("ABCDEFGHIJK", "too_long")])
+@pytest.mark.parametrize("text,code", [("JO SE", "unsupported_character"), ("A-B", "unsupported_character"), ("ROL7", "unsupported_character"), ("ABCDEFGHIJK", "too_long")])
 def test_name_clicker_rejects(text, code):
     with pytest.raises(DesignError) as e:
         name_clicker(text)

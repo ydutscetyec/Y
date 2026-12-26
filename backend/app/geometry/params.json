@@ -1,11 +1,16 @@
 {
-  "version": "1.0.0",
+  "version": "2.0.0",
   "_notes": [
-    "Single source of truth for every production dimension. All lengths are mm.",
+    "Dimensions that are not in the shop's CAD. All lengths are mm.",
+    "The clicker range is measured out of assets/cad by scripts/import_cad.py into",
+    "backend/app/geometry/parts/ — module, pitch, keycap and letters all live there, not here.",
     "The browser preview reads a generated copy; run scripts/export_geometry.py after editing.",
-    "keychain: name_keychain_v6.py. keycap: make_clicker_keycaps_v1.py. name_clicker: make_clicker_body_v1.py.",
-    "clicker.body: measured from the reference STL (24x24x17 rail). tab_z and tab_r are inferred from its 5.7 cm3 volume and 30 mm overall length; confirm against the original file.",
-    "keycap.seat_above_plate assumes the stem tip sits 9.5 mm above the plate; confirm on a real switch."
+    "keychain: name_keychain_v6.py.",
+    "keycap.seat_above_plate is how far a keycap's underside sits above the switch plate.",
+    "It is the height of an MX top housing, which the cap's skirt rests on, and not a",
+    "measurement from the CAD, because no switch is modelled there. It moves the preview",
+    "only; it never changes what is printed. Confirm it on a real SKYSHIU switch.",
+    "switch.* is the bought-in switch drawn in the preview. Nothing in that block is printed."
   ],
   "print": { "bed_x": 220, "bed_y": 220, "margin": 10, "density_g_cm3": 1.27 },
   "text": { "curve_segments": 12, "round_segments": 16 },
@@ -27,55 +32,7 @@
     "close_step": 0.25,
     "close_limit": 4.0
   },
-  "keycap": {
-    "width": 18.0,
-    "height": 8.0,
-    "taper": 0.88,
-    "corner_r": 2.0,
-    "wall": 1.4,
-    "top_plate": 2.0,
-    "stem_d": 5.6,
-    "stem_h": 4.0,
-    "cross_len": 4.1,
-    "cross_w": 1.35,
-    "cross_depth": 3.6,
-    "legend_cap": 9.0,
-    "legend_max_w": 12.6,
-    "legend_pocket": 0.8,
-    "legend_thick": 1.6,
-    "legend_clearance": 0.25,
-    "seat_above_plate": 3.9,
-    "travel": 3.9
-  },
-  "clicker": {
-    "width": 24.0,
-    "depth": 24.0,
-    "height": 17.0,
-    "corner_r": 2.0,
-    "floor": 1.3,
-    "pocket": 14.0,
-    "ledge_z": 10.3,
-    "upper_pocket": 19.3,
-    "tab_reach": 6.0,
-    "tab_r": 4.0,
-    "tab_z": 5.0,
-    "hole_r": 1.5
-  },
-  "name_clicker": {
-    "pitch": 19.05,
-    "cutout": 14.0,
-    "plate": 1.5,
-    "end_margin": 10.0,
-    "depth": 20.0,
-    "corner_r": 2.0,
-    "wall": 2.0,
-    "wall_h": 10.0,
-    "rib_w": 4.0,
-    "rib_h": 3.0,
-    "tab_r": 5.25,
-    "hole_r": 2.25,
-    "tab_overlap": 2.5
-  },
+  "keycap": { "seat_above_plate": 6.0, "travel": 3.9 },
   "switch": { "housing": 15.6, "housing_top": 11.0, "housing_h": 6.0, "lower": 13.9, "lower_h": 5.0 },
   "ring": { "wire_r": 0.9, "outer_r": 12.5 }
 }

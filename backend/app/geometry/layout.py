@@ -11,6 +11,7 @@ from shapely.ops import unary_union
 from .errors import DesignError
 from .fonts import glyph_shape
 from .params import keychain_params, max_length, params
+from .parts import parts
 
 
 @dataclass
@@ -135,21 +136,52 @@ def keychain_layout(text: str, font: dict, scale: float | None = None) -> Keycha
     return out
 
 
-def legend_shape(ch: str, font: dict):
-    """One character centred on a keycap, narrowed if it is too wide (W, M)."""
+@dataclass
+class ClickerLayout:
+    """Where an n-key clicker's parts sit, centred on the origin, length along +X.
+
+    Modules tile at the CAD's own pitch and overlap by one wall, so neighbours share
+    it. The keyring tab hangs off the −X end, which is why a name reads left to right.
+    """
+
+    n: int
+    length: float
+    depth: float
+    height: float
+    xs: list[float]       # module and keycap centres
+    hole: tuple[float, float]
+    plate_z: float        # rim a switch's shoulder rests on
+    seat_z: float         # underside of a keycap
+    min_x: float
+    max_x: float
+
+
+def clicker_layout(n: int) -> ClickerLayout:
+    p = parts()
+    mod, tab = p["module"], p["tab"]
     k = params()["keycap"]
-    shape = glyph_shape(font, ch)
-    s = k["legend_cap"] / font["cap"]
-    shape = sc(shape, xfact=s, yfact=s, origin=(0, 0))
-    minx, miny, maxx, maxy = shape.bounds
-    if maxx - minx > k["legend_max_w"]:
-        f = k["legend_max_w"] / (maxx - minx)
-        shape = sc(shape, xfact=f, yfact=f, origin=(0, 0))
-        minx, miny, maxx, maxy = shape.bounds
-    return tr(shape, xoff=-(minx + maxx) / 2, yoff=-(miny + maxy) / 2)
+    width = mod["size"][0]
+    min_x = -width / 2 - tab["reach"]
+    max_x = width / 2 + mod["pitch"] * (n - 1)
+    shift = -(min_x + max_x) / 2
+    plate_z = mod["plate_z"]
+    return ClickerLayout(
+        n=n,
+        length=max_x - min_x,
+        depth=mod["size"][1],
+        height=plate_z + k["seat_above_plate"] + p["keycap"]["size"][2],
+        xs=[shift + mod["pitch"] * i for i in range(n)],
+        hole=(tab["hole"][0] + shift, tab["hole"][1]),
+        plate_z=plate_z,
+        seat_z=plate_z + k["seat_above_plate"],
+        min_x=min_x + shift,
+        max_x=max_x + shift,
+    )
 
 
-def slot_centres(n: int) -> tuple[float, list[float]]:
-    p = params()["name_clicker"]
-    length = (n - 1) * p["pitch"] + 2 * p["end_margin"]
-    return length, [-length / 2 + p["end_margin"] + i * p["pitch"] for i in range(n)]
+def max_keys() -> int:
+    """Most keys that still fit the bed."""
+    n = 1
+    while clicker_layout(n + 1).length <= max_length():
+        n += 1
+    return n

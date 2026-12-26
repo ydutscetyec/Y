@@ -13,20 +13,20 @@ No logo file was supplied, so the site uses a **temporary** keycap mark. To repl
 | Asset | Now | To finish |
 |---|---|---|
 | Product photos | Renders of the actual print geometry, labeled as renders | Upload photos in Admin > Products. The first one replaces the render. |
-| Clicker body | Rebuilt from measurements of your reference STL (24 × 24 × 17 mm). The size of the ring tab was worked out from the part's volume. | Compare with the original STL and correct `clicker` in `params.json` if needed |
-| Name clicker, keycaps | Your v1 generator scripts, refactored | Print a test: see below |
+| Clicker body, keycaps, letters | Your own CAD in `assets/cad`, imported by `scripts/import_cad.py`. Nothing re-modelled. | Print a test: see below |
+| Keycaps for 0–9 | Missing. `A-Z_Round.step` has letters only, so clicker names are letters only and the digit preset was dropped. | Send a digit sheet in the same layout and re-run the importer |
 | Filament colors | Approximate values | Compare with printed samples, then save each one in Admin > Colors |
 | Prices | Keychain ₱35 / ₱40 / ₱50 by length, from your Batch 2 orders. Clickers: placeholders. | Confirm each in Admin > Products |
 | Pickup place, contact, social links | Empty | Admin > Pickup Settings and Website Settings |
 
 ## Test prints before selling clickers
 
-Check on a real switch, and change the value in `backend/app/geometry/params.json` if it's off:
+The printed geometry is yours, so the body, the pocket and the keycap need no checking here. What has never been assembled and tested is the three of them together with a switch. Print a two-key clicker and check:
 
-- `keycap.cross_w` 1.35 mm: the keycap pushes onto the stem without splitting or slipping. Adjust by 0.05.
-- `keycap.seat_above_plate` 3.9 mm: assumes the stem tip sits 9.5 mm above the plate. The key should travel fully before the skirt touches.
-- `keycap.legend_clearance` 0.25 mm: the letter presses into its pocket.
-- `name_clicker.plate` 1.5 mm: don't change this. MX clips only latch on 1.5 mm.
+- **The switch holds.** It presses into the 14 mm pocket and seats on the rim at z = 10 mm without rocking. Nothing in the site changes this; if it is loose, the pocket in the CAD is the thing to change.
+- **The key travels fully.** Press it to the bottom. The keycap should not touch the module's rim before the switch bottoms out. If it does, lower `keycap.seat_above_plate` in `backend/app/geometry/params.json` and run `python scripts/export_geometry.py`.
+- **Where the keycap sits.** It should look like it does in the preview, about 1 mm down inside the 22 mm opening. That one number, `keycap.seat_above_plate` (6.0 mm), is the height of an MX top housing rather than anything measured from your files — it is the only dimension on the clicker that the site guesses, and it only moves the preview.
+- **The letter sticks.** It is a separate 0.6 mm piece sitting on a flat cap. Printed in a second colour on the CFS, or glued, it should sit flush with no gap at the edges.
 
 ## Product renders
 

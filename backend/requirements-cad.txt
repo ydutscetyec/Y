@@ -1,0 +1,4 @@
+# Reading assets/cad, for scripts/import_cad.py only.
+# Heavy (an OpenCascade build), and nothing at runtime or in CI needs it: the
+# imported parts are committed, and the tests check them against assets/cad.
+cadquery-ocp==8.0.1.1.0

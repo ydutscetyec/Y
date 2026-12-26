@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { area, bounds } from "./clip";
-import { legendShape, slotCentres } from "./clicker";
+import { alphabet, clickerLayout, letterShape, maxKeys, PARTS } from "./clicker";
 import parity from "./data/parity.json";
 import { cleanText, getFont } from "./font";
 import { buildDesign, DesignError } from "./index";
@@ -25,15 +25,49 @@ describe("browser layout matches the production generator", () => {
     near(area(lay.pockets) / ref.pocketArea, 1, 0.001);
   });
 
-  it.each(parity.legends)("keycap legend $char", ({ char, bounds: ref }) => {
-    const b = bounds(legendShape(char, font));
-    [b.minX, b.minY, b.maxX, b.maxY].forEach((v, i) => near(v, ref[i]));
+  it.each(parity.clickers)("clicker with $n keys", (ref) => {
+    const lay = clickerLayout(ref.n);
+    near(lay.length, ref.length);
+    near(lay.height, ref.height);
+    near(lay.seatZ, ref.seatZ);
+    near(lay.minX, ref.bounds[0]);
+    near(lay.maxX, ref.bounds[1]);
+    lay.hole.forEach((v, i) => near(v, ref.hole[i]));
+    expect(lay.xs).toHaveLength(ref.xs.length);
+    lay.xs.forEach((x, i) => near(x, ref.xs[i]));
   });
 
-  it.each(parity.slots)("name clicker with $n keys", ({ n, length, xs }) => {
-    const s = slotCentres(n);
-    near(s.length, length);
-    s.xs.forEach((x, i) => near(x, xs[i]));
+  it("agrees with the service on how many keys fit the bed", () => {
+    expect(maxKeys()).toBe(parity.maxKeys);
+  });
+});
+
+describe("clicker parts come from the shop's CAD", () => {
+  it("has a keycap for every letter and nothing else", () => {
+    expect(alphabet).toBe("ABCDEFGHIJKLMNOPQRSTUVWXYZ");
+  });
+
+  // Measured off assets/cad: I is the narrowest letter and W the widest, so if the
+  // outlines were ever swapped or rescaled these would move.
+  it.each([
+    ["I", 2.779, 12.894],
+    ["W", 15.412, 12.927],
+    ["O", 12.868, 13.153],
+  ])("letter %s is %s mm wide", (ch, w, h) => {
+    const b = bounds(letterShape(ch));
+    near(b.maxX - b.minX, w);
+    near(b.maxY - b.minY, h);
+  });
+
+  it("keeps every letter on the keycap's top face", () => {
+    const face = bounds([{ outer: PARTS.keycap.top_outline, holes: [] }]);
+    for (const ch of alphabet) {
+      const b = bounds(letterShape(ch));
+      expect(b.minX, `${ch} overhangs the left edge`).toBeGreaterThan(face.minX);
+      expect(b.maxX, `${ch} overhangs the right edge`).toBeLessThan(face.maxX);
+      expect(b.minY, `${ch} overhangs the bottom edge`).toBeGreaterThan(face.minY);
+      expect(b.maxY, `${ch} overhangs the top edge`).toBeLessThan(face.maxY);
+    }
   });
 });
 
@@ -45,6 +79,7 @@ describe("designs the generator would refuse are refused in the browser", () => 
     ["name-keychain", "Bernadette Christopher", "too_long"],
     ["name-clicker", "JO SE", "unsupported_character"],
     ["name-clicker", "A-B", "unsupported_character"],
+    ["name-clicker", "ROL7", "unsupported_character"],
     ["name-clicker", "ABCDEFGHIJK", "too_long"],
   ] as const;
   it.each(cases)("%s %j", (generator, text, code) => {

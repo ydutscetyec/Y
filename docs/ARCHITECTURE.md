@@ -20,6 +20,18 @@ The studio edits it. The 2D view, 3D view, cart, saved designs, order snapshot a
 
 `backend/app/geometry` owns the numbers. `scripts/export_geometry.py` copies the dimensions and flattened letter outlines into `frontend/src/lib/geometry/data`. The browser engine (`keychain.ts`, `clicker.ts`) mirrors `layout.py`, and `parity.test.ts` fails if the two differ by more than 0.02 mm on size, letter positions, ring hole or area.
 
+### Where the clicker geometry comes from
+
+The clicker range is not modelled in this repository. `assets/cad` holds Y Technologies' own CAD — the switch module, the keyring tab and the A–Z round keycaps — and `scripts/import_cad.py` measures it into `backend/app/geometry/parts`: three meshes, 26 letter outlines, and the profiles traced off them. Both sides read that one folder, so:
+
+- the STL a customer's order produces is their CAD, tiled and welded, not a copy of it;
+- `clicker.ts` draws the keyring tab and the keycaps from the same meshes, and draws the body from the traced profiles, because tiled copies of a module share a wall and two coincident faces would fight over every joint;
+- what varies per order is which letters, and nothing else.
+
+`test_clicker_body_is_the_shops_own_cad` builds one-, two- and three-key bodies and checks them against the files in `assets/cad` — same size to a micron, same volume to one part in ten thousand. Change the CAD, re-run the importer and the export, and that test says whether the site still agrees with it.
+
+Two things follow from the CAD rather than from a decision here: keycaps exist for A–Z only, so clicker names are letters; and a name is capped at eight keys, which is what the 220 mm bed takes at the CAD's 23.5 mm pitch.
+
 ## Money
 
 - Amounts are integer centavos.
