@@ -89,6 +89,41 @@ def meshes() -> dict:
     return out
 
 
+# How far a re-bake may drift from the committed copy and still count as current.
+# Outlines and layouts come out of floating point, and a different machine can land a
+# coordinate a hair either side of a rounding boundary. Byte equality would fail CI for
+# a difference far smaller than the printer can place; these are in font units for
+# glyphs (one unit is about 16 microns on a printed letter) and millimetres elsewhere.
+DRIFT = {"parity.json": 0.02, "meshes.json": 0.002}
+GLYPH_DRIFT = 1.0
+
+
+def matches(fresh, saved, tol: float) -> bool:
+    """Same shape, and every number within tol."""
+    if isinstance(fresh, (int, float)) and isinstance(saved, (int, float)) and not isinstance(fresh, bool):
+        return abs(float(fresh) - float(saved)) <= tol
+    if isinstance(fresh, dict) and isinstance(saved, dict):
+        return fresh.keys() == saved.keys() and all(matches(fresh[k], saved[k], tol) for k in fresh)
+    if isinstance(fresh, list) and isinstance(saved, list):
+        return len(fresh) == len(saved) and all(matches(a, b, tol) for a, b in zip(fresh, saved))
+    return fresh == saved
+
+
+def current(name: str, text: str) -> bool:
+    path = OUT / name
+    if not path.exists():
+        return False
+    on_disk = path.read_text(encoding="utf-8")
+    if on_disk == text:
+        return True
+    # params and parts are copied through, so they must match exactly; the rest is baked
+    tol = 0.0 if name in ("params.json", "parts.json") else DRIFT.get(name, GLYPH_DRIFT)
+    try:
+        return matches(json.loads(text), json.loads(on_disk), tol)
+    except json.JSONDecodeError:
+        return False
+
+
 def main():
     dump = lambda d: json.dumps(d, ensure_ascii=False, separators=(",", ":")) + "\n"  # noqa: E731
     files = {
@@ -99,16 +134,16 @@ def main():
     }
     for key in font_registry():
         files[f"{key}.json"] = dump(bake(key))
-    stale = []
-    for name, text in files.items():
-        path = OUT / name
-        if not path.exists() or path.read_text(encoding="utf-8") != text:
-            stale.append(name)
+
     if "--check" in sys.argv:
+        stale = [n for n, text in files.items() if not current(n, text)]
         if stale:
             sys.exit(f"Out of date: {', '.join(stale)}. Run python scripts/export_geometry.py")
         print("Browser geometry data is up to date")
         return
+
+    # writing is byte-exact, so the committed copy is always this machine's bake
+    stale = [n for n, text in files.items() if not (OUT / n).exists() or (OUT / n).read_text(encoding="utf-8") != text]
     OUT.mkdir(parents=True, exist_ok=True)
     for name in stale:
         (OUT / name).write_text(files[name], encoding="utf-8")
