@@ -34,11 +34,11 @@ describe("design checks", () => {
     for (const p of cat.products)
       for (const preset of [undefined, ...p.presets]) expect(checkDesign(p, defaultDesign(p, preset), cat.colors).issues).toEqual([]);
   });
-  it("rejects unavailable colours", () => {
+  it("rejects unavailable colors", () => {
     const colors = cat.colors.map((c) => (c.slug === "white" ? { ...c, isAvailable: false } : c));
     expect(checkDesign(keychain, ok, colors).issues[0].message).toMatch(/White is out of stock/);
   });
-  it("rejects unknown colours, fonts and accessories", () => {
+  it("rejects unknown colors, fonts and accessories", () => {
     const bad = checkDesign(keychain, { ...ok, font: "comic", accessory: "gold", colors: { letters: "neon", plate: "white" } }, cat.colors);
     expect(bad.issues.map((i) => i.field).sort()).toEqual(["accessory", "color", "font"]);
   });
@@ -46,7 +46,7 @@ describe("design checks", () => {
     const dirty = { ...ok, price: 1, colors: { ...ok.colors, body: "red" } } as typeof ok;
     expect(checkDesign(keychain, dirty, cat.colors).design).toEqual(ok);
   });
-  it("uppercases keys and ignores the legend colour on a blank one", () => {
+  it("uppercases keys and ignores the legend color on a blank one", () => {
     expect(checkDesign(clicker, { ...defaultDesign(clicker), text: "r" }, cat.colors).design.text).toBe("R");
     expect(checkDesign(clicker, { ...defaultDesign(clicker), text: "" }, cat.colors).design.colors.legend).toBeUndefined();
   });

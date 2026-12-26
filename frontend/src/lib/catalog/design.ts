@@ -20,7 +20,7 @@ export function defaultDesign(p: Product, preset?: Preset): DesignConfig {
   };
 }
 
-/** Rows to show in the studio: a legend colour means nothing on a blank key. */
+/** Rows to show in the studio: a legend color means nothing on a blank key. */
 export const visibleColorOptions = (p: Product, d: Pick<DesignConfig, "text">) =>
   colorOptions(p).filter((o) => !o.config.needsText || d.text.trim() !== "");
 
@@ -54,8 +54,8 @@ export function checkDesign(
   for (const o of visibleColorOptions(product, { text })) {
     const slug = input.colors[o.key];
     const color = colors.find((c) => c.slug === slug);
-    if (!color) issues.push({ field: "color", message: `Choose a colour for the ${o.label.toLowerCase()}.` });
-    else if (!color.isAvailable) issues.push({ field: "color", message: `${color.name} is out of stock. Pick another colour for the ${o.label.toLowerCase()}.` });
+    if (!color) issues.push({ field: "color", message: `Choose a color for the ${o.label.toLowerCase()}.` });
+    else if (!color.isAvailable) issues.push({ field: "color", message: `${color.name} is out of stock. Pick another color for the ${o.label.toLowerCase()}.` });
     if (slug) clean[o.key] = slug;
   }
 
@@ -92,7 +92,7 @@ export function contrastNote(p: Product, d: DesignConfig, colors: FilamentColor[
   if ((hi + 0.05) / (lo + 0.05) >= 1.6) return null;
   return a.slug === b.slug
     ? `The letters and the part behind them are both ${a.name}, so the name will be hard to read.`
-    : `${a.name} on ${b.name} is hard to read. Try a lighter or darker letter colour.`;
+    : `${a.name} on ${b.name} is hard to read. Try a lighter or darker letter color.`;
 }
 
 /** Same design, same line. Used to merge cart lines and nothing else. */

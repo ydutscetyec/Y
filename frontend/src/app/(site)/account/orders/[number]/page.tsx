@@ -1,0 +1,72 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { OrderItemRow } from "@/components/account/order-item";
+import { PayPanel } from "@/components/account/pay-panel";
+import { Tracker } from "@/components/account/tracker";
+import { Badge, Notice } from "@/components/ui/misc";
+import { formatDateTime, peso } from "@/lib/money";
+import { requireUserPage } from "@/lib/server/auth";
+import { getCatalog } from "@/lib/server/catalog";
+import { asCustomer } from "@/lib/server/db";
+import { ready } from "@/lib/server/env";
+import { reconcileOrder } from "@/lib/server/orders";
+import { KIND, METHOD, ORDER_STATUS, PAYMENT_STATUS, type OrderStatus, type PaymentStatus } from "@/lib/status";
+
+export const metadata: Metadata = { title: "Order details", robots: { index: false } };
+type Props = { params: Promise<{ number: string }>; searchParams: Promise<Record<string, string | undefined>> };
+
+export default async function Page({ params, searchParams }: Props) {
+  const { number } = await params, q = await searchParams;
+  const user = await requireUserPage(`/account/orders/${number}`);
+  const find = () => asCustomer(user.id, (tx) => tx`select * from orders where order_number = ${number} and user_id = ${user.id}`).then((r) => r[0]);
+  let o = await find();
+  if (!o) notFound();
+  if (o.status === "pending_payment") { await reconcileOrder(o.id); o = await find(); }
+  const [{ items, payments, history }, { pickup, payment }] = await Promise.all([
+    asCustomer(user.id, async (tx) => ({
+      items: await tx`select id, snapshot, unit_price, quantity, line_total from order_items where order_id = ${o.id} order by position`,
+      payments: await tx`select id, kind, method, amount, status, reference, created_at, paid_at from payments where order_id = ${o.id} order by created_at desc`,
+      history: await tx`select to_status, created_at from order_status_history where order_id = ${o.id} order by id`,
+    })),
+    getCatalog(),
+  ]);
+  const status = o.status as OrderStatus, s = ORDER_STATUS[status];
+  const depositPaid = o.amount_paid >= o.deposit_due;
+  const canPay = o.balance > 0 && !["cancelled", "completed"].includes(status);
+  return (
+    <>
+      <Link href="/account/orders" className="text-sm font-medium text-muted hover:text-navy hover:underline">All orders</Link>
+      <div className="mb-8 mt-2 flex flex-wrap items-center gap-x-4 gap-y-2"><h1 className="text-h2">{o.order_number}</h1><Badge tone={s.tone}>{s.label}</Badge></div>
+      {q.placed && <Notice tone="ok" className="mb-6">Your order is in. {payment.inPersonInstructions || "Hand over the down payment in person to start production."}</Notice>}
+      {q.payment === "cancelled" && !depositPaid && <Notice tone="warn" className="mb-6">You left the payment page before paying. Your order is saved, so you can pay whenever you&apos;re ready.</Notice>}
+      <Tracker status={status} history={history as never} />
+      <p className="mt-5 text-muted">{s.note}</p>
+      <div className="mt-10 grid gap-x-10 gap-y-10 xl:grid-cols-[1fr_20rem]">
+        <div>
+          <h2 className="text-h3">Items</h2>
+          <ul className="mt-2 divide-y divide-line border-b border-line">{items.map((i) => <OrderItemRow key={i.id} item={i as never} />)}</ul>
+          <h2 className="mt-10 text-h3">Payments</h2>
+          {payments.length ? (
+            <ul className="mt-3 divide-y divide-line border-y border-line">
+              {payments.map((p) => { const ps = PAYMENT_STATUS[p.status as PaymentStatus]; return (
+                <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-5 gap-y-1 py-3.5"><div><p className="font-semibold text-navy">{KIND[p.kind]} <span className="font-normal text-muted">by {METHOD[p.method]}</span></p><p className="text-sm text-muted">{formatDateTime(p.paid_at ?? p.created_at)}{p.reference && <span className="tabular">, ref. {p.reference}</span>}</p></div><div className="flex items-center gap-3"><Badge tone={ps.tone}>{ps.label}</Badge><span className="tabular font-semibold">{peso(p.amount)}</span></div></li>
+              ); })}
+            </ul>
+          ) : <p className="mt-2 text-muted">No payments yet.</p>}
+        </div>
+        <div className="grid content-start gap-5">
+          {canPay && <PayPanel number={o.order_number} depositLeft={o.deposit_due - o.amount_paid} balance={o.balance} depositPaid={depositPaid} gcash={ready.payments && payment.gcashEnabled} maya={ready.payments && payment.mayaEnabled} />}
+          <dl className="tabular grid gap-2.5 rounded-lg border border-line p-6 text-[0.95rem]">
+            <div className="flex justify-between"><dt className="text-muted">Total</dt><dd className="font-semibold">{peso(o.total)}</dd></div>
+            <div className="flex justify-between"><dt className="text-muted">Down payment ({Number(o.deposit_percent)}%)</dt><dd>{peso(o.deposit_due)}</dd></div>
+            <div className="flex justify-between"><dt className="text-muted">Paid</dt><dd>{peso(o.amount_paid)}</dd></div>
+            <div className="flex justify-between border-t border-line pt-3 font-display font-bold text-navy"><dt>Balance</dt><dd>{peso(Math.max(0, o.balance))}</dd></div>
+          </dl>
+          <div className="rounded-lg border border-line p-6 text-[0.95rem]"><h2 className="text-base">Pickup</h2><p className="mt-2 font-semibold">{pickup.locationName || "Location to be confirmed"}</p>{pickup.address && <p className="text-muted">{pickup.address}</p>}{pickup.hours.map((h) => <p key={h.days} className="text-muted">{h.days}: {h.time}</p>)}<p className="mt-1.5 text-muted">{pickup.instructions}</p></div>
+          {o.notes && <div className="rounded-lg border border-line p-6 text-[0.95rem]"><h2 className="text-base">Your notes</h2><p className="mt-2 whitespace-pre-line text-muted">{o.notes}</p></div>}
+        </div>
+      </div>
+    </>
+  );
+}

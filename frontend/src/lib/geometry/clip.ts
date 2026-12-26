@@ -171,9 +171,31 @@ export function leftEdgeAt(polys: Poly[], y: number): number | null {
   return left;
 }
 
+/** Ramer-Douglas-Peucker on a closed ring; 0.03 mm is invisible at any zoom we offer. */
+function simplify(ring: Ring, tol = 0.03): Ring {
+  if (ring.length < 8) return ring;
+  const keep = new Uint8Array(ring.length);
+  const mid = ring.length >> 1;
+  keep[0] = keep[mid] = 1;
+  const stack: [number, number][] = [[0, mid], [mid, ring.length]];
+  while (stack.length) {
+    const [a, b] = stack.pop()!;
+    let far = -1, best = tol;
+    for (let i = a + 1; i < b; i++) {
+      const d = pointSegment(ring[i][0], ring[i][1], ring[a], ring[b % ring.length]);
+      if (d > best) [best, far] = [d, i];
+    }
+    if (far > 0) {
+      keep[far] = 1;
+      stack.push([a, far], [far, b]);
+    }
+  }
+  return ring.filter((_, i) => keep[i]);
+}
+
 /** SVG path data, Y flipped to screen space. */
 export function pathData(polys: Poly[]): string {
   const f = (n: number) => String(Math.round(n * 100) / 100);
-  const ring = (r: Ring) => `M${r.map(([x, y]) => `${f(x)} ${f(-y)}`).join("L")}Z`;
+  const ring = (r: Ring) => `M${simplify(r).map(([x, y]) => `${f(x)} ${f(-y)}`).join("L")}Z`;
   return polys.map((p) => ring(p.outer) + p.holes.map(ring).join("")).join("");
 }

@@ -7,7 +7,7 @@ export { fontOptions } from "./font";
 export { P as params } from "./font";
 export { maxLength } from "./keychain";
 
-/** The colourable parts each product really has, in the order the studio lists them. */
+/** The colorable parts each product really has, in the order the studio lists them. */
 export const PARTS: Record<GeneratorKey, { role: Role; label: string }[]> = {
   "name-keychain": [
     { role: "letters", label: "Letters" },
@@ -28,7 +28,7 @@ export const PARTS: Record<GeneratorKey, { role: Role; label: string }[]> = {
 type BuildInput = Pick<DesignConfig, "generator" | "text" | "font"> & { scale?: number };
 const cache = new Map<string, BuiltDesign>();
 
-/** Shape only: colours are applied by the renderers, so recolouring never rebuilds. */
+/** Shape only: colors are applied by the renderers, so recoloring never rebuilds. */
 export function buildDesign({ generator, text, font, scale }: BuildInput): BuiltDesign {
   const id = `${generator}|${font}|${scale ?? ""}|${text}`;
   const hit = cache.get(id);

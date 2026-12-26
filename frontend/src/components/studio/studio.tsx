@@ -1,0 +1,242 @@
+"use client";
+
+import { ChevronDown, Download, Heart, Shuffle } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
+import { Quantity } from "@/components/cart/cart-line";
+import { useCatalog } from "@/components/layout/catalog-context";
+import { useSession } from "@/components/layout/session";
+import { DesignSvg } from "@/components/preview/design-svg";
+import { Preview } from "@/components/preview/preview";
+import { Button } from "@/components/ui/button";
+import { Field, Input } from "@/components/ui/form";
+import { Notice } from "@/components/ui/misc";
+import { accessoryOption, checkDesign, contrastNote, defaultDesign, fontOption, partLabel, textOption } from "@/lib/catalog/design";
+import type { Product } from "@/lib/catalog/types";
+import { draft, keyOf, useCart, type CartLine } from "@/lib/cart/store";
+import { cn } from "@/lib/cn";
+import { fontOptions } from "@/lib/geometry";
+import type { DesignConfig } from "@/lib/geometry/types";
+import { peso } from "@/lib/money";
+import { ColorTabs } from "./color-tabs";
+import { Swatch } from "./palette";
+import { useDesigner } from "./use-designer";
+
+export interface StudioStart { design: DesignConfig; variantKey: string | null; quantity: number; editing: string | null }
+
+/** Decides what to open: a cart line, a saved design, the last draft, or the product default. */
+export function StudioLoader({ product, editKey, saved }: { product: Product; editKey: string | null; saved: { design: DesignConfig; variantKey: string | null } | null }) {
+  const [start, setStart] = useState<StudioStart | null>(null);
+  useEffect(() => {
+    const line = editKey ? useCart.getState().lines.find((l) => keyOf(l) === editKey) : null;
+    const d = line ?? (saved ? { ...saved, quantity: 1 } : draft.read(product.slug));
+    // a stored design may predate a catalogue change; fill any gaps from the default
+    const base = defaultDesign(product);
+    const ok = d?.design?.generator === product.generator;
+    setStart({
+      design: ok ? { ...base, ...d!.design, colors: { ...base.colors, ...d!.design.colors } } : base,
+      variantKey: d?.variantKey ?? product.variants[0]?.key ?? null,
+      quantity: d?.quantity ?? 1,
+      editing: line ? editKey : null,
+    });
+  }, [product, editKey, saved]);
+  if (!start) return <div className="grid min-h-[70vh] place-items-center text-muted" role="status">Opening the studio</div>;
+  return <Studio key={editKey ?? "new"} product={product} start={start} />;
+}
+
+function Section({ title, value, children, open = true }: { title: string; value?: React.ReactNode; children: React.ReactNode; open?: boolean }) {
+  return (
+    <details open={open} className="group border-b border-line last:border-0">
+      <summary className="flex list-none items-center justify-between gap-3 py-4 [&::-webkit-details-marker]:hidden">
+        <h2 className="text-base">{title}</h2>
+        <span className="flex min-w-0 items-center gap-2 text-sm text-muted"><span className="truncate">{value}</span><ChevronDown className="size-4 shrink-0 transition-transform duration-200 group-open:rotate-180" aria-hidden /></span>
+      </summary>
+      <div className="pb-6">{children}</div>
+    </details>
+  );
+}
+
+const pill = "flex w-full items-center justify-between gap-3 rounded-md border px-3.5 py-3 text-left text-[0.95rem] transition-colors duration-150 disabled:opacity-45";
+
+export function Studio({ product, start }: { product: Product; start: StudioStart }) {
+  const { colors } = useCatalog();
+  const { user, authReady } = useSession();
+  const router = useRouter();
+  const cart = useCart();
+  const d = useDesigner(product, colors, start);
+  const [quantity, setQuantity] = useState(start.quantity);
+  const [saving, setSaving] = useState(false);
+  const svgBox = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!start.editing) draft.save(product.slug, { design: d.design, variantKey: d.variantKey, quantity });
+  }, [d.design, d.variantKey, quantity, product.slug, start.editing]);
+
+  const t = textOption(product), font = fontOption(product), acc = accessoryOption(product);
+  const accessory = acc?.config.choices.find((c) => c.key === d.design.accessory);
+  const available = useMemo(() => colors.filter((c) => c.isAvailable), [colors]);
+  const showRing = d.design.accessory !== "none";
+  const label = `${product.name}${d.design.text ? ` that says ${d.design.text}` : ""}, ${d.roles.map((r) => `${colors.find((c) => c.slug === d.design.colors[r.key])?.name ?? ""} ${r.label.toLowerCase()}`).join(", ")}`;
+  const blocker = d.issues[0]?.message ?? null;
+  const total = d.price.unit * quantity;
+
+  function shuffle() {
+    for (let tries = 0; tries < 40; tries++) {
+      const next = { ...d.design, colors: Object.fromEntries(d.roles.map((r) => [r.key, available[Math.floor(Math.random() * available.length)].slug])) };
+      const used = Object.values(next.colors);
+      if (new Set(used).size === used.length && !contrastNote(product, next, colors)) return d.setDesign({ ...d.design, colors: { ...d.design.colors, ...next.colors } });
+    }
+  }
+
+  function addToCart() {
+    // read the live text, not the deferred copy, in case the button is pressed mid-keystroke
+    const { design, issues } = checkDesign(product, d.design, colors, d.variantKey);
+    if (issues.length) return toast.error(issues[0].message);
+    const line: CartLine = { productSlug: product.slug, variantKey: d.variantKey, design, quantity };
+    if (start.editing) {
+      cart.replace(start.editing, line);
+      toast.success("Design updated");
+      router.push("/cart");
+    } else {
+      cart.add(line);
+      draft.clear(product.slug);
+      cart.setOpen(true);
+    }
+  }
+
+  async function saveDesign() {
+    if (!user) return router.push(`/login?next=${encodeURIComponent(`/customize/${product.slug}`)}`);
+    setSaving(true);
+    const r = await fetch("/api/designs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ productSlug: product.slug, variantKey: d.variantKey, design: d.design }) }).catch(() => null);
+    const j = await r?.json().catch(() => null);
+    setSaving(false);
+    if (r?.ok) toast.success("Design saved", { action: { label: "View", onClick: () => router.push("/account/designs") } });
+    else toast.error(j?.error ?? "The design wasn't saved. Check your connection and try again.");
+  }
+
+  async function downloadPng() {
+    const svg = svgBox.current?.querySelector("svg");
+    if (!svg) return;
+    const [, , w, h] = svg.getAttribute("viewBox")!.split(" ").map(Number);
+    const k = 1600 / w;
+    const copy = svg.cloneNode(true) as SVGSVGElement;
+    copy.setAttribute("width", String(w * k));
+    copy.setAttribute("height", String(h * k));
+    const img = new Image();
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(copy))}`;
+    await img.decode();
+    const canvas = Object.assign(document.createElement("canvas"), { width: w * k, height: h * k });
+    const g = canvas.getContext("2d")!;
+    g.fillStyle = "#fff";
+    g.fillRect(0, 0, canvas.width, canvas.height);
+    g.drawImage(img, 0, 0);
+    const a = Object.assign(document.createElement("a"), { href: canvas.toDataURL("image/png"), download: `${product.slug}-${d.design.text || "plain"}.png`.toLowerCase().replace(/[^a-z0-9.-]+/g, "-") });
+    a.click();
+  }
+
+  const cta = start.editing ? "Update design" : "Add to cart";
+  return (
+    <div className="border-t border-line lg:grid lg:h-[calc(100dvh-4.25rem)] lg:min-h-[41rem] lg:grid-cols-[23rem_minmax(0,1fr)_20rem]">
+      {/* preview: first on phones, centre on desktop */}
+      <section aria-label="Preview" className="sticky top-17 z-20 h-[44dvh] min-h-72 border-b border-line bg-[radial-gradient(120%_90%_at_50%_30%,#fff,var(--color-soft)_70%,var(--color-sky))] lg:static lg:order-2 lg:h-auto lg:border-0">
+        <Preview design={d.built} colors={d.hex} showRing={showRing} label={label} className="size-full" busy={d.pending} />
+        <div ref={svgBox} className="hidden">{d.built && <DesignSvg design={d.built} colors={d.hex} showRing={showRing} title={label} />}</div>
+      </section>
+
+      <section aria-label="Customize" className="overflow-y-auto border-line px-5 pb-6 lg:order-1 lg:border-r">
+        <div className="flex items-center justify-between gap-3 pt-5">
+          <h1 className="text-h3">{product.name}</h1>
+          <button type="button" onClick={shuffle} className="flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-2 text-sm font-semibold text-blue hover:bg-sky"><Shuffle className="size-4" aria-hidden />Shuffle colors</button>
+        </div>
+        {t && (
+          <Section title={t.label} value={d.design.text || "Blank"}>
+            <Field id="design-text" label={t.config.max === 1 ? "Letter or number" : "What should it say?"} error={d.issue("text")} hint={t.config.help}>
+              <div className="relative">
+                <Input id="design-text" value={d.design.text} maxLength={t.config.max} autoComplete="off" autoCapitalize={t.config.uppercase ? "characters" : "words"} spellCheck={false} className="pr-16" aria-invalid={!!d.issue("text") || undefined} aria-describedby="design-text-note"
+                  onChange={(e) => d.setText(t.config.uppercase ? e.target.value.toUpperCase() : e.target.value)} />
+                <span className="tabular pointer-events-none absolute inset-y-0 right-3.5 grid place-items-center text-sm text-muted">{[...d.design.text].length}/{t.config.max}</span>
+              </div>
+            </Field>
+            {font && (
+              <fieldset className="mt-5">
+                <legend className="mb-1.5 text-sm font-semibold text-navy">Font</legend>
+                <div className="grid gap-2">
+                  {font.config.choices.map((k) => (
+                    <button key={k} type="button" aria-pressed={d.design.font === k} onClick={() => d.setFont(k)} className={cn(pill, d.design.font === k ? "border-blue bg-sky font-semibold text-navy" : "border-line hover:border-faint")}>
+                      {fontOptions.find((f) => f.key === k)?.label ?? k}<span className="text-sm font-normal text-muted">Rounded, bold</span>
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+            )}
+          </Section>
+        )}
+        <Section title="Colors" value={<span className="flex gap-1">{d.roles.map((r) => <Swatch key={r.key} hex={d.hex[r.key] ?? "#ccc"} />)}</span>}>
+          <ColorTabs d={d} colors={colors} idPrefix="studio" />
+          <p className="mt-3 text-xs leading-relaxed text-muted">Screens vary, so expect the printed shade to differ a little.</p>
+        </Section>
+        {product.variants.length > 1 && (
+          <Section title="Size" value={d.variant?.name}>
+            <div className="grid gap-2">
+              {product.variants.map((v) => (
+                <button key={v.key} type="button" aria-pressed={v.key === d.variantKey} onClick={() => d.setVariantKey(v.key)} className={cn(pill, v.key === d.variantKey ? "border-blue bg-sky font-semibold text-navy" : "border-line hover:border-faint")}>
+                  {v.name}<span className="tabular text-sm font-normal text-muted">{v.priceDelta ? `${v.priceDelta > 0 ? "+" : "−"}${peso(Math.abs(v.priceDelta))}` : "Included"}</span>
+                </button>
+              ))}
+            </div>
+          </Section>
+        )}
+        {acc && (
+          <Section title={acc.label} value={accessory?.label}>
+            <div className="grid gap-2">
+              {acc.config.choices.map((c) => (
+                <button key={c.key} type="button" disabled={c.unavailable} aria-pressed={c.key === d.design.accessory} onClick={() => d.setAccessory(c.key)} className={cn(pill, c.key === d.design.accessory ? "border-blue bg-sky font-semibold text-navy" : "border-line hover:border-faint")}>
+                  {c.label}<span className="tabular text-sm font-normal text-muted">{c.unavailable ? "Out of stock" : c.amount ? `+${peso(c.amount)}` : "Included"}</span>
+                </button>
+              ))}
+            </div>
+          </Section>
+        )}
+      </section>
+
+      <aside aria-label="Design summary" className="flex flex-col overflow-y-auto border-line px-5 py-5 max-lg:border-t max-lg:pb-32 lg:order-3 lg:border-l">
+        <h2 className="text-base">Your design</h2>
+        <dl className="mt-4 grid gap-3 text-[0.95rem]">
+          {d.design.text && <div className="flex justify-between gap-4"><dt className="text-muted">{t?.label}</dt><dd className="truncate font-semibold">{d.design.text}</dd></div>}
+          {d.roles.map((r) => {
+            const c = colors.find((x) => x.slug === d.design.colors[r.key]);
+            return <div key={r.key} className="flex justify-between gap-4"><dt className="text-muted">{partLabel(product, r.key)}</dt><dd className="flex items-center gap-2 font-medium">{c?.name}<Swatch hex={c?.hex ?? "#ccc"} /></dd></div>;
+          })}
+          {accessory && <div className="flex justify-between gap-4"><dt className="text-muted">Ring</dt><dd className="font-medium">{accessory.label}</dd></div>}
+          {d.built && <div className="flex justify-between gap-4"><dt className="text-muted">Printed size</dt><dd className="tabular font-medium">{d.built.size.map((n) => Math.round(n)).join(" × ")} mm</dd></div>}
+          <div className="flex justify-between gap-4"><dt className="text-muted">Production</dt><dd className="font-medium">{product.productionDays[0] === product.productionDays[1] ? product.productionDays[0] : product.productionDays.join(" to ")} days</dd></div>
+        </dl>
+
+        <div className="mt-6 border-t border-line pt-5">
+          <dl className="tabular grid gap-2 text-[0.95rem]">
+            {d.price.lines.map((l) => <div key={l.label} className="flex justify-between gap-4"><dt className="text-muted">{l.label}</dt><dd>{peso(l.amount)}</dd></div>)}
+          </dl>
+          <div className="mt-4 flex items-center justify-between"><span className="text-[0.95rem] text-muted">Quantity</span><Quantity value={quantity} max={product.maxQuantity} onChange={setQuantity} /></div>
+        </div>
+
+        <div className="mt-auto grid gap-3 pt-7">
+          <div className="flex items-baseline justify-between"><span className="font-display font-bold text-navy">Total</span><span className="tabular font-display text-[1.7rem] font-extrabold leading-none text-navy" aria-live="polite">{peso(total)}</span></div>
+          {blocker && <Notice tone="bad">{blocker}</Notice>}
+          <Button size="lg" onClick={addToCart} disabled={!!blocker} className="max-lg:hidden">{cta}</Button>
+          <div className="grid grid-cols-2 gap-2">
+            <Button variant="outline" size="sm" onClick={saveDesign} loading={saving} disabled={!authReady && !user} title={authReady || user ? undefined : "Accounts aren't connected yet"}><Heart className="size-4" aria-hidden />Save</Button>
+            <Button variant="outline" size="sm" onClick={downloadPng} disabled={!d.built}><Download className="size-4" aria-hidden />Image</Button>
+          </div>
+          <Link href={`/product/${product.slug}`} className="py-1 text-center text-sm font-medium text-muted underline-offset-4 hover:text-navy hover:underline">Product details</Link>
+        </div>
+      </aside>
+
+      <div className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-4 border-t border-line bg-white px-5 pb-[max(0.9rem,env(safe-area-inset-bottom))] pt-3 lg:hidden">
+        <div className="min-w-0 leading-tight"><p className="text-sm text-muted">{quantity > 1 ? `${quantity} pieces` : "Total"}</p><p className="tabular font-display text-xl font-extrabold text-navy">{peso(total)}</p></div>
+        <Button size="lg" className="flex-1" onClick={addToCart} disabled={!!blocker}>{cta}</Button>
+      </div>
+    </div>
+  );
+}

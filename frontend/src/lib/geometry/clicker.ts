@@ -37,7 +37,7 @@ function key(at: Pt, deck: number, legend: Poly[] | null, index: number): { soli
   if (legend) {
     const polys = transform(legend, 1, at[0], at[1]);
     const proud = K.legend_thick - K.legend_pocket;
-    solids.push({ kind: "extrude", role: "legend", polys, z0: z + K.height - 0.1, z1: z + K.height + proud, key: index });
+    solids.push({ kind: "extrude", role: "legend", polys, z0: z + K.height - 0.1, z1: z + K.height + proud, key: index, soft: "top" });
     flat.push({ role: "legend", d: pathData(polys), lift: 0.7 });
   }
   return { solids, flat };
@@ -63,10 +63,10 @@ export function buildClicker(rawText: string, fontKey: string): BuiltDesign {
     size: [c.width, c.depth + c.tab_reach, topZ],
     bounds: { minX: -c.width / 2, maxX: c.width / 2, minY: -c.depth / 2, maxY: c.depth / 2 + c.tab_reach },
     solids: [
-      { kind: "extrude", role: "body", polys: base, z0: 0, z1: c.floor },
+      { kind: "extrude", role: "body", polys: base, z0: 0, z1: c.floor, soft: "bottom" },
       { kind: "extrude", role: "body", polys: difference(base, [rect(-half, -half, half, half)]), z0: c.floor, z1: c.tab_z },
       { kind: "extrude", role: "body", polys: difference([outline], [rect(-half, -half, half, half)]), z0: c.tab_z, z1: c.ledge_z },
-      { kind: "extrude", role: "body", polys: difference([outline], [well]), z0: c.ledge_z, z1: c.height },
+      { kind: "extrude", role: "body", polys: difference([outline], [well]), z0: c.ledge_z, z1: c.height, soft: "top" },
       ...k.solids,
     ],
     flat: [
@@ -118,9 +118,9 @@ export function buildNameClicker(rawText: string, fontKey: string): BuiltDesign 
     size: [overall, p.depth, high + K.seat_above_plate + K.height],
     bounds: { minX, maxX: length / 2, minY: -p.depth / 2, maxY: p.depth / 2 },
     solids: [
-      { kind: "extrude", role: "body", polys: wall, z0: 0, z1: p.wall_h },
+      { kind: "extrude", role: "body", polys: wall, z0: 0, z1: p.wall_h, soft: "bottom" },
       ...(ribs.length ? [{ kind: "extrude" as const, role: "body" as const, polys: ribs, z0: p.wall_h - p.rib_h, z1: p.wall_h }] : []),
-      { kind: "extrude", role: "body", polys: difference(deck, slots), z0: p.wall_h, z1: high },
+      { kind: "extrude", role: "body", polys: difference(deck, slots), z0: p.wall_h, z1: high, soft: "top" },
       ...keys.flatMap((k) => k.solids),
     ],
     flat: [{ role: "body", d: pathData(deck), lift: 2.6 }, ...keys.flatMap((k) => k.flat)],

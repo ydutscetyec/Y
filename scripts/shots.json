@@ -1,0 +1,722 @@
+{
+ "hero": {
+  "size": [
+   2300,
+   2300
+  ],
+  "scene": {
+   "cam": [
+    0,
+    230,
+    175
+   ],
+   "look": [
+    1,
+    0,
+    -4
+   ],
+   "fov": 44,
+   "shadow": false,
+   "items": [
+    {
+     "g": "name-clicker",
+     "text": "MAKE",
+     "c": {
+      "body": "white",
+      "button": "lake-blue",
+      "legend": "white"
+     },
+     "at": [
+      12,
+      18,
+      4
+     ],
+     "rot": [
+      0.16,
+      0.3,
+      -0.06
+     ],
+     "s": 1.18
+    },
+    {
+     "g": "name-keychain",
+     "text": "Mika",
+     "c": {
+      "letters": "white",
+      "plate": "orange"
+     },
+     "at": [
+      4,
+      2,
+      -88
+     ],
+     "rot": [
+      0.1,
+      -0.14,
+      0.1
+     ]
+    },
+    {
+     "g": "name-keychain",
+     "text": "Andi",
+     "c": {
+      "letters": "dark-blue",
+      "plate": "sakura-pink"
+     },
+     "at": [
+      26,
+      8,
+      66
+     ],
+     "rot": [
+      0.12,
+      0.12,
+      -0.08
+     ],
+     "s": 1.05
+    },
+    {
+     "g": "clicker",
+     "text": "Y",
+     "c": {
+      "body": "yellow",
+      "button": "white",
+      "legend": "dark-blue"
+     },
+     "at": [
+      -62,
+      12,
+      58
+     ],
+     "rot": [
+      0.25,
+      0.55,
+      -0.14
+     ],
+     "s": 1.12
+    },
+    {
+     "g": "clicker",
+     "text": "",
+     "c": {
+      "body": "red",
+      "button": "sakura-pink"
+     },
+     "at": [
+      -66,
+      0,
+      -46
+     ],
+     "rot": [
+      0.2,
+      -0.5,
+      0.12
+     ]
+    },
+    {
+     "g": "clicker",
+     "text": "8",
+     "c": {
+      "body": "matcha-green",
+      "button": "white",
+      "legend": "matcha-green"
+     },
+     "at": [
+      84,
+      14,
+      -62
+     ],
+     "rot": [
+      0.12,
+      -0.35,
+      0.2
+     ],
+     "ring": false
+    }
+   ]
+  }
+ },
+ "card-customized-name-keychain": {
+  "size": [
+   1400,
+   1200
+  ],
+  "scene": {
+   "cam": [
+    -30,
+    150,
+    120
+   ],
+   "look": [
+    -6,
+    0,
+    2
+   ],
+   "fov": 32,
+   "items": [
+    {
+     "g": "name-keychain",
+     "text": "Mika",
+     "c": {
+      "letters": "white",
+      "plate": "lake-blue"
+     },
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "rot": [
+      0,
+      0.22,
+      0
+     ]
+    }
+   ]
+  }
+ },
+ "card-clicker": {
+  "size": [
+   1400,
+   1200
+  ],
+  "scene": {
+   "cam": [
+    -60,
+    95,
+    95
+   ],
+   "look": [
+    0,
+    6,
+    -3
+   ],
+   "fov": 26,
+   "items": [
+    {
+     "g": "clicker",
+     "text": "Y",
+     "c": {
+      "body": "orange",
+      "button": "white",
+      "legend": "orange"
+     },
+     "rot": [
+      0,
+      0.15,
+      0
+     ]
+    }
+   ]
+  }
+ },
+ "card-customized-name-clicker": {
+  "size": [
+   1400,
+   1200
+  ],
+  "scene": {
+   "cam": [
+    -40,
+    125,
+    125
+   ],
+   "look": [
+    -5,
+    4,
+    2
+   ],
+   "fov": 32,
+   "items": [
+    {
+     "g": "name-clicker",
+     "text": "LEO",
+     "c": {
+      "body": "black",
+      "button": "yellow",
+      "legend": "black"
+     },
+     "rot": [
+      0,
+      0.2,
+      0
+     ]
+    }
+   ]
+  }
+ },
+ "exploded": {
+  "size": [
+   1500,
+   1500
+  ],
+  "scene": {
+   "cam": [
+    -120,
+    120,
+    170
+   ],
+   "look": [
+    -4,
+    12,
+    0
+   ],
+   "fov": 29,
+   "items": [
+    {
+     "g": "name-keychain",
+     "text": "Kai",
+     "c": {
+      "letters": "yellow",
+      "plate": "purple"
+     },
+     "explode": 2.1,
+     "at": [
+      0,
+      0,
+      0
+     ],
+     "rot": [
+      0,
+      0.1,
+      0
+     ],
+     "s": 1.35
+    }
+   ]
+  }
+ },
+ "blank": {
+  "size": [
+   1200,
+   900
+  ],
+  "scene": {
+   "cam": [
+    -30,
+    150,
+    150
+   ],
+   "look": [
+    0,
+    0,
+    4
+   ],
+   "fov": 30,
+   "items": [
+    {
+     "g": "name-keychain",
+     "text": "Name",
+     "c": {
+      "letters": "#e6e9f0",
+      "plate": "#d3d9e6"
+     },
+     "at": [
+      2,
+      0,
+      -28
+     ],
+     "rot": [
+      0,
+      0.1,
+      0
+     ],
+     "s": 0.82,
+     "ring": false
+    },
+    {
+     "g": "clicker",
+     "text": "",
+     "c": {
+      "body": "#d3d9e6",
+      "button": "#e6e9f0"
+     },
+     "at": [
+      -32,
+      0,
+      22
+     ],
+     "rot": [
+      0,
+      0.3,
+      0
+     ],
+     "ring": false
+    },
+    {
+     "g": "name-clicker",
+     "text": "ABC",
+     "c": {
+      "body": "#d3d9e6",
+      "button": "#e6e9f0",
+      "legend": "#c3cbdb"
+     },
+     "at": [
+      24,
+      0,
+      20
+     ],
+     "rot": [
+      0,
+      0.1,
+      0
+     ],
+     "s": 0.82,
+     "ring": false
+    }
+   ]
+  }
+ },
+ "pickup": {
+  "size": [
+   1200,
+   900
+  ],
+  "scene": {
+   "cam": [
+    -30,
+    150,
+    110
+   ],
+   "look": [
+    -6,
+    0,
+    0
+   ],
+   "fov": 29,
+   "items": [
+    {
+     "g": "name-keychain",
+     "text": "Ella",
+     "c": {
+      "letters": "white",
+      "plate": "red"
+     },
+     "rot": [
+      0,
+      0.3,
+      0
+     ]
+    }
+   ]
+  }
+ },
+ "gallery-1": {
+  "size": [
+   1600,
+   2000
+  ],
+  "scene": {
+   "cam": [
+    0,
+    330,
+    60
+   ],
+   "look": [
+    -3,
+    0,
+    0
+   ],
+   "fov": 26,
+   "items": [
+    {
+     "g": "name-keychain",
+     "text": "Bea",
+     "c": {
+      "letters": "red",
+      "plate": "sakura-pink"
+     },
+     "at": [
+      4,
+      0,
+      -52
+     ],
+     "rot": [
+      0,
+      0.12,
+      0
+     ]
+    },
+    {
+     "g": "name-keychain",
+     "text": "Kiko",
+     "c": {
+      "letters": "sakura-pink",
+      "plate": "red"
+     },
+     "at": [
+      -2,
+      0,
+      -8
+     ],
+     "rot": [
+      0,
+      -0.08,
+      0
+     ]
+    },
+    {
+     "g": "name-keychain",
+     "text": "Yana",
+     "c": {
+      "letters": "white",
+      "plate": "pink"
+     },
+     "at": [
+      4,
+      0,
+      40
+     ],
+     "rot": [
+      0,
+      0.1,
+      0
+     ]
+    }
+   ]
+  }
+ },
+ "gallery-2": {
+  "size": [
+   2000,
+   1200
+  ],
+  "scene": {
+   "cam": [
+    -70,
+    90,
+    170
+   ],
+   "look": [
+    -6,
+    4,
+    0
+   ],
+   "fov": 30,
+   "items": [
+    {
+     "g": "name-clicker",
+     "text": "JOSH",
+     "c": {
+      "body": "white",
+      "button": "dark-blue",
+      "legend": "white"
+     },
+     "rot": [
+      0,
+      0.14,
+      0
+     ]
+    }
+   ]
+  }
+ },
+ "gallery-3": {
+  "size": [
+   1400,
+   1400
+  ],
+  "scene": {
+   "cam": [
+    -50,
+    140,
+    100
+   ],
+   "look": [
+    0,
+    4,
+    0
+   ],
+   "fov": 28,
+   "items": [
+    {
+     "g": "clicker",
+     "text": "A",
+     "c": {
+      "body": "matcha-green",
+      "button": "white",
+      "legend": "matcha-green"
+     },
+     "at": [
+      -22,
+      0,
+      -14
+     ],
+     "rot": [
+      0,
+      0.4,
+      0
+     ],
+     "ring": false
+    },
+    {
+     "g": "clicker",
+     "text": "J",
+     "c": {
+      "body": "wood",
+      "button": "skin",
+      "legend": "wood"
+     },
+     "at": [
+      18,
+      0,
+      -18
+     ],
+     "rot": [
+      0,
+      -0.2,
+      0
+     ],
+     "ring": false
+    },
+    {
+     "g": "clicker",
+     "text": "",
+     "c": {
+      "body": "yellow",
+      "button": "orange"
+     },
+     "at": [
+      0,
+      0,
+      22
+     ],
+     "rot": [
+      0,
+      0.15,
+      0
+     ],
+     "ring": false
+    }
+   ]
+  }
+ },
+ "gallery-4": {
+  "size": [
+   1800,
+   1200
+  ],
+  "scene": {
+   "cam": [
+    20,
+    190,
+    130
+   ],
+   "look": [
+    -4,
+    0,
+    0
+   ],
+   "fov": 30,
+   "items": [
+    {
+     "g": "name-keychain",
+     "text": "Marco",
+     "c": {
+      "letters": "yellow",
+      "plate": "grape"
+     },
+     "at": [
+      4,
+      0,
+      -20
+     ],
+     "rot": [
+      0,
+      -0.1,
+      0
+     ]
+    },
+    {
+     "g": "name-keychain",
+     "text": "Lia",
+     "c": {
+      "letters": "grape",
+      "plate": "yellow"
+     },
+     "at": [
+      -10,
+      0,
+      26
+     ],
+     "rot": [
+      0,
+      0.16,
+      0
+     ]
+    }
+   ]
+  }
+ },
+ "gallery-5": {
+  "size": [
+   1400,
+   1400
+  ],
+  "scene": {
+   "cam": [
+    -60,
+    110,
+    130
+   ],
+   "look": [
+    -4,
+    4,
+    0
+   ],
+   "fov": 30,
+   "items": [
+    {
+     "g": "name-clicker",
+     "text": "ANA",
+     "c": {
+      "body": "purple",
+      "button": "sakura-pink",
+      "legend": "purple"
+     },
+     "rot": [
+      0,
+      0.35,
+      0
+     ]
+    }
+   ]
+  }
+ },
+ "yours": {
+  "size": [
+   2200,
+   900
+  ],
+  "scene": {
+   "cam": [
+    -10,
+    175,
+    165
+   ],
+   "look": [
+    -5,
+    4,
+    0
+   ],
+   "fov": 24,
+   "shadow": false,
+   "items": [
+    {
+     "g": "name-clicker",
+     "text": "YOURS",
+     "c": {
+      "body": "white",
+      "button": "sakura-pink",
+      "legend": "dark-blue"
+     },
+     "rot": [
+      0,
+      0.06,
+      0
+     ]
+    }
+   ]
+  }
+ }
+}

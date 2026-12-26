@@ -126,9 +126,9 @@ export function buildKeychain(rawText: string, fontKey: string, scale?: number):
     size: [w, h, seat + k.letter],
     bounds: { minX: -w / 2, minY: -h / 2, maxX: w / 2, maxY: h / 2 },
     solids: [
-      { kind: "extrude", role: "plate", polys: plate, z0: 0, z1: seat },
-      { kind: "extrude", role: "plate", polys: difference(plate, c(lay.pockets)), z0: seat, z1: k.plate },
-      { kind: "extrude", role: "letters", polys: letters, z0: seat, z1: seat + k.letter },
+      { kind: "extrude", role: "plate", polys: plate, z0: 0, z1: seat, soft: "bottom" },
+      { kind: "extrude", role: "plate", polys: difference(plate, c(lay.pockets)), z0: seat, z1: k.plate, soft: "top" },
+      { kind: "extrude", role: "letters", polys: letters, z0: seat, z1: seat + k.letter, soft: "top" },
     ],
     flat: [
       { role: "plate", d: pathData(plate), lift: k.plate },

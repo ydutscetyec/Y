@@ -163,7 +163,7 @@ create table public.order_items (
   id uuid primary key default gen_random_uuid(),
   order_id uuid not null references public.orders (id) on delete restrict,
   product_id uuid references public.products (id) on delete set null,
-  -- product name, design, colour names and hex, price breakdown: as they were when ordered
+  -- product name, design, color names and hex, price breakdown: as they were when ordered
   snapshot jsonb not null check (jsonb_typeof(snapshot) = 'object'),
   unit_price int not null check (unit_price >= 0),
   quantity int not null check (quantity > 0),

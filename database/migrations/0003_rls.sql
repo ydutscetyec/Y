@@ -21,7 +21,7 @@ create policy "variants of active products are public" on public.product_variant
   using (public.is_admin() or (is_active and exists (select 1 from public.products p where p.id = product_id and p.status = 'active')));
 create policy "options of active products are public" on public.customization_options for select
   using (public.is_admin() or (is_active and exists (select 1 from public.products p where p.id = product_id and p.status = 'active')));
-create policy "colours are public" on public.filament_colors for select using (true);
+create policy "colors are public" on public.filament_colors for select using (true);
 create policy "deposit terms are public" on public.payment_settings for select using (true);
 create policy "pickup details are public" on public.pickup_settings for select using (true);
 create policy "site details are public" on public.site_settings for select using (true);

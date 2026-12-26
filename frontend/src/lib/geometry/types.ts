@@ -8,14 +8,14 @@ export interface Poly {
 
 export type GeneratorKey = "name-keychain" | "clicker" | "name-clicker";
 
-/** Colour roles a customer can set. */
+/** Color roles a customer can set. */
 export type Role = "plate" | "letters" | "body" | "button" | "legend";
-/** Bought-in hardware: shown in the preview, never coloured or printed. */
+/** Bought-in hardware: shown in the preview, never colored or printed. */
 export type HardwareRole = "switch" | "ring";
 
 /**
  * The one object both previews, the cart, the order and the STL generator read.
- * Colour values are filament slugs; the hex comes from the colour table.
+ * Color values are filament slugs; the hex comes from the color table.
  */
 export interface DesignConfig {
   generator: GeneratorKey;
@@ -26,7 +26,11 @@ export interface DesignConfig {
 }
 
 export type Solid =
-  | { kind: "extrude"; role: Role | HardwareRole; polys: Poly[]; z0: number; z1: number; key?: number }
+  | {
+      kind: "extrude"; role: Role | HardwareRole; polys: Poly[]; z0: number; z1: number; key?: number;
+      /** which rims get the soft edge a real print has; stacked slabs only soften their free side */
+      soft?: "top" | "bottom" | "both";
+    }
   | { kind: "loft"; role: Role | HardwareRole; width: number; topWidth: number; radius: number; at: Pt; z0: number; z1: number; key?: number };
 
 /** Painter's-order layer for the 2D view. `lift` is its thickness, for the drawn edge. */

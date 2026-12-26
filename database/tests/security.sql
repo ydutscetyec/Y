@@ -49,7 +49,7 @@ insert into saved_designs (user_id, product_id, name, config)
 -- visitor
 select pg_temp.act_as(null);
 select pg_temp.is('visitors see 3 products', (select count(*)::int from products), 3);
-select pg_temp.is('visitors see 15 colours', (select count(*)::int from filament_colors), 15);
+select pg_temp.is('visitors see 15 colors', (select count(*)::int from filament_colors), 15);
 select pg_temp.blocked('visitor reads orders', 'select * from orders');
 select pg_temp.blocked('visitor reads profiles', 'select * from profiles');
 select pg_temp.blocked('visitor edits a price', 'update products set base_price = 1');
