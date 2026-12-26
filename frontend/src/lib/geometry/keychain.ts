@@ -61,7 +61,10 @@ export function keychainLayout(text: string, font: BakedFont, scale?: number) {
   // Closing by a larger radius contains every smaller one, so each try starts from
   // the original outline. Chaining them doubles the vertex count at every step.
   const loose = plate;
-  for (let a = k.close_step; plate.length > 1 && a <= k.close_limit; a += k.close_step) plate = offset(offset(loose, a), -a);
+  // A gap of g needs at least g/2, so skip the steps that cannot work.
+  const gap = loose.length > 1 ? Math.min(...loose.slice(1).map((p) => distance([p], loose.filter((q) => q !== p)))) : 0;
+  const first = Math.max(1, Math.ceil(gap / 2 / k.close_step));
+  for (let a = first * k.close_step; plate.length > 1 && a <= k.close_limit; a += k.close_step) plate = offset(offset(loose, a), -a);
   if (plate.length > 1) throw new DesignError("plate_split", "The gap between words is too wide for one backplate.");
 
   const tabR = k.hole_r + k.ring_wall;

@@ -1,0 +1,93 @@
+{
+  "colors": [
+    ["white", "White", "#F3F2EE"], ["black", "Black", "#1E1E21"], ["purple", "Purple", "#7A4DB8"], ["grape", "Grape", "#4C2B5F"],
+    ["skin", "Skin", "#E9BF9C"], ["lake-blue", "Lake Blue", "#1489B8"], ["light-blue", "Light Blue", "#8FCBEE"], ["dark-blue", "Dark Blue", "#1D3578"],
+    ["orange", "Orange", "#F27B21"], ["yellow", "Yellow", "#F8CB1C"], ["wood", "Wood", "#A6764A"], ["matcha-green", "Matcha Green", "#9CB86B"],
+    ["red", "Red", "#D1232C"], ["pink", "Pink", "#F06BA4"], ["sakura-pink", "Sakura Pink", "#F7C4D2"]
+  ],
+  "categories": [
+    { "slug": "name-keychains", "name": "Name Keychains", "description": "Raised letters on a backplate cut to follow the name." },
+    { "slug": "clickers", "name": "Clickers", "description": "One mechanical switch, one satisfying key." },
+    { "slug": "name-clickers", "name": "Name Clickers", "description": "A row of real switches that spells a name." }
+  ],
+  "products": [
+    {
+      "slug": "customized-name-keychain",
+      "category": "name-keychains",
+      "name": "Customized Name Keychain",
+      "short": "Your name in raised letters, on a backplate shaped to match.",
+      "description": "Every letter is printed as its own piece and seated into a pocket in the backplate, so the two colours stay crisp. The backplate follows the outline of the name, which means no two are the same shape.",
+      "generator": "name-keychain",
+      "basePrice": 3500,
+      "productionDays": [3, 5],
+      "maxQuantity": 15,
+      "source": "Refactored from name_keychain_v6.py.",
+      "variants": [{ "key": "standard", "name": "Standard", "scale": 1.8 }],
+      "options": [
+        { "key": "text", "kind": "text", "label": "Name", "config": { "min": 1, "max": 15, "default": "Mika", "help": "Letters, numbers and spaces. Capitals and small letters both work.", "charge": { "mode": "tiers", "tiers": [{ "upTo": 5, "amount": 0 }, { "upTo": 10, "amount": 500 }, { "upTo": 15, "amount": 1500 }] } } },
+        { "key": "font", "kind": "font", "label": "Font", "config": { "choices": ["fredoka-one"], "default": "fredoka-one" } },
+        { "key": "letters", "kind": "color", "label": "Letters", "config": { "default": "white" } },
+        { "key": "plate", "kind": "color", "label": "Backplate", "config": { "default": "lake-blue" } },
+        { "key": "accessory", "kind": "accessory", "label": "Keychain ring", "config": { "default": "split-ring", "choices": [{ "key": "split-ring", "label": "25 mm split ring", "amount": 0 }, { "key": "none", "label": "No ring", "amount": 0 }] } }
+      ],
+      "presets": [
+        { "text": "Mika", "colors": { "letters": "white", "plate": "lake-blue" }, "accessory": "split-ring" },
+        { "text": "Andi", "colors": { "letters": "yellow", "plate": "grape" }, "accessory": "split-ring" },
+        { "text": "Kai", "colors": { "letters": "red", "plate": "sakura-pink" }, "accessory": "split-ring" }
+      ]
+    },
+    {
+      "slug": "clicker",
+      "category": "clickers",
+      "name": "Clicker",
+      "short": "A single mechanical key for your pocket. Press it as much as you like.",
+      "description": "A real mechanical keyboard switch sits in a closed 24 mm body, with a full-size keycap on top. Add an initial, or leave the key blank.",
+      "generator": "clicker",
+      "basePrice": 10000,
+      "productionDays": [3, 5],
+      "maxQuantity": 15,
+      "source": "Rebuilt from the measured reference rail (24 x 24 x 17 mm) with the MX keycap generator. Not print-tested in this form.",
+      "variants": [{ "key": "standard", "name": "Standard" }],
+      "options": [
+        { "key": "text", "kind": "text", "label": "Initial", "config": { "min": 0, "max": 1, "default": "Y", "uppercase": true, "help": "One letter or number. Leave it empty for a plain key.", "charge": { "mode": "tiers", "tiers": [{ "upTo": 1, "amount": 0 }] } } },
+        { "key": "body", "kind": "color", "label": "Main body", "config": { "default": "dark-blue" } },
+        { "key": "button", "kind": "color", "label": "Button", "config": { "default": "white" } },
+        { "key": "legend", "kind": "color", "label": "Initial", "config": { "default": "dark-blue", "needsText": true } },
+        { "key": "accessory", "kind": "accessory", "label": "Keychain ring", "config": { "default": "split-ring", "choices": [{ "key": "split-ring", "label": "25 mm split ring", "amount": 0 }, { "key": "none", "label": "No ring", "amount": 0 }] } }
+      ],
+      "presets": [
+        { "text": "Y", "colors": { "body": "orange", "button": "white", "legend": "orange" }, "accessory": "split-ring" },
+        { "text": "", "colors": { "body": "matcha-green", "button": "white" }, "accessory": "split-ring" },
+        { "text": "7", "colors": { "body": "black", "button": "red", "legend": "white" }, "accessory": "split-ring" }
+      ]
+    },
+    {
+      "slug": "customized-name-clicker",
+      "category": "name-clickers",
+      "name": "Customized Name Clicker",
+      "short": "One switch per letter, so every name has its own rhythm.",
+      "description": "Each letter gets its own mechanical switch and keycap on a single rigid body. Letters are separate inserts set into the caps, so the colour goes all the way through.",
+      "generator": "name-clicker",
+      "basePrice": 10000,
+      "productionDays": [4, 7],
+      "maxQuantity": 10,
+      "source": "Refactored from make_clicker_body_v1.py and make_clicker_keycaps_v1.py. Not print-tested in this form.",
+      "variants": [{ "key": "standard", "name": "Standard" }],
+      "options": [
+        { "key": "text", "kind": "text", "label": "Name", "config": { "min": 1, "max": 10, "default": "LEO", "uppercase": true, "help": "A to Z and 0 to 9, no spaces. Each character is one key.", "charge": { "mode": "perCharacter", "included": 3, "amount": 2000 } } },
+        { "key": "body", "kind": "color", "label": "Main body", "config": { "default": "black" } },
+        { "key": "button", "kind": "color", "label": "Buttons", "config": { "default": "yellow" } },
+        { "key": "legend", "kind": "color", "label": "Letters", "config": { "default": "black" } },
+        { "key": "accessory", "kind": "accessory", "label": "Keychain ring", "config": { "default": "split-ring", "choices": [{ "key": "split-ring", "label": "25 mm split ring", "amount": 0 }, { "key": "none", "label": "No ring", "amount": 0 }] } }
+      ],
+      "presets": [
+        { "text": "LEO", "colors": { "body": "black", "button": "yellow", "legend": "black" }, "accessory": "split-ring" },
+        { "text": "ANA", "colors": { "body": "purple", "button": "sakura-pink", "legend": "purple" }, "accessory": "split-ring" },
+        { "text": "JOSH", "colors": { "body": "white", "button": "dark-blue", "legend": "white" }, "accessory": "split-ring" }
+      ]
+    }
+  ],
+  "paymentSettings": { "depositPercent": 50, "gcashEnabled": true, "mayaEnabled": true, "allowFullPayment": true, "minimumOnlineAmount": 100 },
+  "pickupSettings": { "locationName": "", "address": "", "instructions": "Bring your order number. We'll message you once it's ready.", "hours": [] },
+  "siteSettings": { "announcement": "Make your ideas tangible. Explore our customizable 3D-printed products.", "announcementEnabled": true, "supportEmail": "", "supportPhone": "", "facebookUrl": "", "instagramUrl": "", "tiktokUrl": "" }
+}
