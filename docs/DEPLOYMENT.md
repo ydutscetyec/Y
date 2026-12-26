@@ -24,6 +24,15 @@ git push -u origin main
 | `SUPABASE_SERVICE_ROLE_KEY` | The `service_role` key, or a new secret key. Never put it in client code. |
 
 3. `cd frontend`, `npm install`, `npm run migrate`. This also creates the two storage buckets.
+
+   > **Changing the catalogue later.** `npm run migrate` applies each file in
+   > `database/migrations` once and records it, so editing `0005_seed.sql` after a
+   > database has been seeded changes nothing on that database. Seed files describe a
+   > *new* shop. To change a shop that already exists, either edit it in the admin
+   > dashboard, or add a numbered migration that brings older databases forward —
+   > `0006_catalog_catchup.sql` is the worked example, and shows the two rules such a
+   > file should follow: never change a price an administrator has confirmed, and
+   > merge lists rather than replacing them.
 4. Authentication > URL Configuration: set Site URL to your site's address, and add `https://YOUR-SITE/auth/confirm**` and `http://localhost:3000/auth/confirm**` to Redirect URLs.
 5. Authentication > Emails: point the links at this site, so they also work when the email is opened on another device.
    - Confirm signup: `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=signup`
