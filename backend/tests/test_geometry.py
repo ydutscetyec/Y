@@ -1,0 +1,111 @@
+import io
+
+import numpy as np
+import pytest
+import trimesh
+
+from app.export import glb, stl_files
+from app.geometry.errors import DesignError
+from app.geometry.generators import clicker, name_clicker, name_keychain
+from app.geometry.params import params
+
+
+@pytest.mark.parametrize(
+    "name",
+    # Lisha: dotted letter. Ylly/Vyne/TAWIL/Wynter/J: tab used to detach. Rest: apostrophe, space, accents.
+    ["Lisha", "Ylly", "Vyne", "TAWIL", "Wynter", "J", "Jovely", "Ma'am Tan", "Sir Lau", "Ñino", "José", "Jean-Luc", "Christopher"],
+)
+def test_keychain_is_printable(name):
+    g = name_keychain(name)
+    assert g.report["plate"]["bodies"] == 1
+    for mesh in g.print_parts.values():
+        assert mesh.is_watertight and mesh.volume > 0
+        assert mesh.bounds[0][2] == pytest.approx(0, abs=1e-6)  # sits on the bed
+
+
+def test_letters_do_not_collide_with_plate():
+    g = name_keychain("Bernard")
+    overlap = trimesh.boolean.intersection([g.assembly["plate"], g.assembly["letters"]], engine="manifold")
+    assert abs(overlap.volume) < 1e-3
+
+
+def test_pocket_floor_has_no_see_through_holes():
+    g = name_keychain("BOB")
+    plate = g.print_parts["plate"]
+    section = plate.section(plane_origin=[0, 0, 0.4], plane_normal=[0, 0, 1]).to_2D()[0]
+    assert sum(len(p.interiors) for p in section.polygons_full) == 1  # only the ring hole
+
+
+def test_ring_hole_is_open_and_right_size():
+    g = name_keychain("Ylly")
+    section = g.print_parts["plate"].section(plane_origin=[0, 0, 0.4], plane_normal=[0, 0, 1]).to_2D()[0]
+    hole = section.polygons_full[0].interiors[0]
+    assert np.ptp(np.array(hole.coords)[:, 0]) == pytest.approx(4.5, abs=0.02)
+
+
+@pytest.mark.parametrize("text,code", [("", "empty_text"), ("...", "empty_text"), ("Мария", "unsupported_character"), ("A😀", "unsupported_character"), ("Bernadette Christopher", "too_long")])
+def test_keychain_rejects(text, code):
+    with pytest.raises(DesignError) as e:
+        name_keychain(text)
+    assert e.value.code == code
+
+
+def test_name_clicker_body_matches_original_generator():
+    # make_clicker_body_v1.py printed 142.3 x 20.0 x 11.5 mm, 9.2 cm3 for KRYSTAL
+    r = name_clicker("Krystal").report["body"]
+    assert r["size_mm"] == pytest.approx([142.3, 20.0, 11.5], abs=0.05)
+    assert r["volume_cm3"] == pytest.approx(9.2, abs=0.05)
+
+
+def test_clicker_body_matches_reference_stl():
+    # measured from the reference rail: 24 x 24 (30 with tab) x 17 mm, 5.7 cm3
+    r = clicker("R").report["body"]
+    assert r["size_mm"] == pytest.approx([24, 30, 17], abs=0.05)
+    assert r["volume_cm3"] == pytest.approx(5.7, abs=0.1)
+
+
+def test_all_36_keycaps():
+    for ch in "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789":
+        g = clicker(ch)
+        assert g.report["button"]["bodies"] == 1
+        clash = trimesh.boolean.intersection([g.assembly["button"], g.assembly["legend"]], engine="manifold")
+        assert abs(clash.volume) < 1e-3, ch
+
+
+def test_keycap_clears_body_through_full_travel():
+    g, travel = clicker("A"), params()["keycap"]["travel"]
+    cap = g.assembly["button"].copy()
+    cap.apply_translation([0, 0, -travel])
+    assert abs(trimesh.boolean.intersection([cap, g.assembly["body"]], engine="manifold").volume) < 1e-3
+
+
+def test_switch_cutouts():
+    """14 mm square openings at 19.05 mm pitch, on the 1.5 mm plate MX clips need."""
+    section = name_clicker("ABC").print_parts["body"].section(plane_origin=[0, 0, 0.75], plane_normal=[0, 0, 1]).to_2D()[0]
+    squares = [np.array(i.coords) for p in section.polygons_full for i in p.interiors if len(i.coords) < 12]
+    assert len(squares) == 3
+    xs = sorted(c[:, 0].mean() for c in squares)
+    assert all(np.ptp(c[:, 0]) == pytest.approx(14, abs=0.01) for c in squares)
+    assert np.diff(xs) == pytest.approx([19.05, 19.05], abs=0.2)
+
+
+@pytest.mark.parametrize("text,code", [("JO SE", "unsupported_character"), ("A-B", "unsupported_character"), ("ABCDEFGHIJK", "too_long")])
+def test_name_clicker_rejects(text, code):
+    with pytest.raises(DesignError) as e:
+        name_clicker(text)
+    assert e.value.code == code
+
+
+@pytest.mark.parametrize("g,roles", [
+    (lambda: name_keychain("Mika"), {"plate", "letters"}),
+    (lambda: clicker("K"), {"body", "button", "legend", "switch"}),
+    (lambda: name_clicker("LEO"), {"body", "button", "legend", "switch"}),
+])
+def test_exports_round_trip(g, roles):
+    g = g()
+    for name, data in stl_files(g).values():
+        again = trimesh.load(io.BytesIO(data), file_type="stl")
+        assert again.is_watertight and name.endswith(".stl")
+    scene = trimesh.load(io.BytesIO(glb(g, {"plate": "#FF0000"})), file_type="glb")
+    assert set(scene.geometry) == roles
+    assert "switch" not in g.print_parts  # hardware is bought, not printed

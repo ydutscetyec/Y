@@ -1,0 +1,4 @@
+-r requirements.txt
+pytest==9.2.0
+networkx>=3
+rtree>=1.3

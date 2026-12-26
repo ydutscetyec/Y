@@ -1,0 +1,155 @@
+"""2D layout shared by the generators. The browser engine mirrors this file."""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+from shapely.affinity import scale as sc
+from shapely.affinity import translate as tr
+from shapely.geometry import LineString, MultiPolygon, Point, Polygon
+from shapely.ops import unary_union
+
+from .errors import DesignError
+from .fonts import glyph_shape
+from .params import keychain_params, max_length, params
+
+
+@dataclass
+class KeychainLayout:
+    letters: list[tuple[str, object]]
+    plate: Polygon
+    pockets: object
+    hole: tuple[float, float]
+    dims: dict
+    warnings: list[str] = field(default_factory=list)
+
+    @property
+    def size(self) -> tuple[float, float]:
+        minx, miny, maxx, maxy = self.plate.bounds
+        return maxx - minx, maxy - miny
+
+
+def place_letters(text: str, font: dict, p: dict) -> list[tuple[str, object]]:
+    """Set the name in mm, pushing neighbours apart until they clear letter_gap."""
+    scale = p["cap"] / font["cap"]
+    track = p["track_em"] * font["upem"] * scale
+    pen, placed = 0.0, []
+    for ch in text:
+        adv = font["glyphs"][ch]["adv"] * scale + track
+        shape = glyph_shape(font, ch)
+        if shape is None:
+            pen += adv
+            continue
+        shape = tr(sc(shape, xfact=scale, yfact=scale, origin=(0, 0)), xoff=pen)
+        if placed:
+            gap = placed[-1][1].distance(shape)
+            if gap < p["letter_gap"]:
+                push = p["letter_gap"] - gap
+                shape = tr(shape, xoff=push)
+                pen += push
+        placed.append((ch, shape))
+        pen += adv
+    return placed
+
+
+def close_gaps(shape, p: dict, seg: int):
+    """Grow then shrink until the plate is one piece (words with a space)."""
+    amount = 0.0
+    while isinstance(shape, MultiPolygon) and amount < p["close_limit"]:
+        amount += p["close_step"]
+        shape = shape.buffer(amount, quad_segs=seg).buffer(-amount, quad_segs=seg)
+    return shape
+
+
+def attach_tab(plate: Polygon, tab_r: float, overlap: float):
+    """Put the ring tab on the plate's real left edge at tab height.
+
+    plate.bounds[0] is the widest point, which for Y, V, W, T and J is an arm far
+    from the centreline - that left the tab floating before v6.
+    """
+    minx, miny, maxx, maxy = plate.bounds
+    cy = (miny + maxy) / 2
+    scan = LineString([(minx - 1, cy), (maxx + 1, cy)]).intersection(plate)
+    left = minx if scan.is_empty else scan.bounds[0]
+    cx, nudge = left - tab_r + overlap, 0.0
+    while nudge <= tab_r:
+        joined = unary_union([plate, Point(cx + nudge, cy).buffer(tab_r, quad_segs=64)])
+        if not isinstance(joined, MultiPolygon):
+            return joined, cx + nudge, cy
+        nudge += 0.25
+    raise DesignError("tab_detached", "The keyring tab can't reach this name. Try different letters.")
+
+
+def keychain_layout(text: str, font: dict, scale: float | None = None) -> KeychainLayout:
+    p = keychain_params(scale)
+    seg = params()["text"]["round_segments"]
+    placed = place_letters(text, font, p)
+    if not placed:
+        raise DesignError("empty_text", "Enter a name to personalize.")
+
+    everything = unary_union([s for _, s in placed])
+    dx, dy = -everything.bounds[0], -everything.bounds[1]
+    placed = [(ch, tr(s, xoff=dx, yoff=dy)) for ch, s in placed]
+
+    plate = unary_union([s.buffer(p["outline"], quad_segs=seg) for _, s in placed])
+    plate = close_gaps(plate, p, seg)
+    if isinstance(plate, MultiPolygon):
+        raise DesignError("plate_split", "The gap between words is too wide for one backplate.")
+
+    tab_r = p["hole_r"] + p["ring_wall"]
+    plate, cx, cy = attach_tab(plate, tab_r, p["tab_overlap"])
+    # solid behind the letters: no see-through counters
+    plate = Polygon(plate.exterior)
+
+    pockets_each = [s.buffer(p["clearance"], quad_segs=seg) for _, s in placed]
+    hole_zone = Point(cx, cy).buffer(p["hole_r"] + 0.8)
+    if any(q.intersects(hole_zone) for q in pockets_each):
+        # the nudged tab sits too close to a letter: move it out and bridge it
+        clear = min(q.bounds[0] for q in pockets_each) - p["hole_r"] - 0.8
+        bridge = LineString([(clear, cy), (cx, cy)]).buffer(tab_r, quad_segs=64)
+        plate = Polygon(unary_union([plate, bridge]).exterior)
+        cx = clear
+    plate = plate.difference(Point(cx, cy).buffer(p["hole_r"], quad_segs=64))
+
+    minx, miny, maxx, maxy = plate.bounds
+    move = lambda g: tr(g, xoff=-minx, yoff=-miny)  # noqa: E731
+    out = KeychainLayout(
+        letters=[(ch, move(s)) for ch, s in placed],
+        plate=move(plate),
+        pockets=move(unary_union(pockets_each)),
+        hole=(cx - minx, cy - miny),
+        dims=p,
+    )
+    length = maxx - minx
+    if length > max_length():
+        raise DesignError(
+            "too_long",
+            f"This name would be {length:.0f} mm long. The longest we can print is {max_length():.0f} mm.",
+        )
+    for ch, s in out.letters:
+        for g in getattr(s, "geoms", [s]):
+            if g.area < p["min_piece_mm2"]:
+                out.warnings.append(f"'{ch}' has a piece under {p['min_piece_mm2']:.0f} mm2; handle with tweezers")
+                break
+        if s.buffer(-p["min_stroke"] / 2).is_empty:
+            out.warnings.append(f"'{ch}' has strokes thinner than {p['min_stroke']} mm")
+    return out
+
+
+def legend_shape(ch: str, font: dict):
+    """One character centred on a keycap, narrowed if it is too wide (W, M)."""
+    k = params()["keycap"]
+    shape = glyph_shape(font, ch)
+    s = k["legend_cap"] / font["cap"]
+    shape = sc(shape, xfact=s, yfact=s, origin=(0, 0))
+    minx, miny, maxx, maxy = shape.bounds
+    if maxx - minx > k["legend_max_w"]:
+        f = k["legend_max_w"] / (maxx - minx)
+        shape = sc(shape, xfact=f, yfact=f, origin=(0, 0))
+        minx, miny, maxx, maxy = shape.bounds
+    return tr(shape, xoff=-(minx + maxx) / 2, yoff=-(miny + maxy) / 2)
+
+
+def slot_centres(n: int) -> tuple[float, list[float]]:
+    p = params()["name_clicker"]
+    length = (n - 1) * p["pitch"] + 2 * p["end_margin"]
+    return length, [-length / 2 + p["end_margin"] + i * p["pitch"] for i in range(n)]
