@@ -71,6 +71,29 @@ describe("clicker parts come from the shop's CAD", () => {
   });
 });
 
+describe("every part of a design reaches the 3-D scene", () => {
+  // The renderer puts keyed solids inside a pressable key and only draws a button
+  // and its legend there. Anything else given a key is dropped from the scene, which
+  // is how the switch once vanished and left an empty socket when a key went down.
+  it.each([
+    ["name-keychain", 0],
+    ["clicker", 2],
+    ["name-clicker", 4],
+  ] as const)("%s keys only hold a button and its legend", (generator, pressable) => {
+    const { solids } = buildDesign({ generator, text: "AB", font: "fredoka-one" });
+    const keyed = solids.filter((s) => s.key !== undefined);
+    expect(keyed).toHaveLength(pressable);
+    for (const s of keyed) expect(["button", "legend"]).toContain(s.role);
+  });
+
+  it("keeps the switch in place while the cap travels", () => {
+    const { solids } = buildDesign({ generator: "name-clicker", text: "AB", font: "fredoka-one" });
+    const switches = solids.filter((s) => s.role === "switch");
+    expect(switches).toHaveLength(2);
+    for (const s of switches) expect(s.key).toBeUndefined();
+  });
+});
+
 describe("designs the generator would refuse are refused in the browser", () => {
   const cases = [
     ["name-keychain", "", "empty_text"],

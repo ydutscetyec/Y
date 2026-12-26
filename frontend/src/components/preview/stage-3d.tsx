@@ -75,8 +75,9 @@ function Rig({ design, view, nonce, ring }: { design: BuiltDesign; view: View; n
   return null;
 }
 
-export default function Stage3D({ design, colors, showRing, view, nonce, onPress, onLost, label, zoom = true }: {
-  design: BuiltDesign; colors: HexMap; showRing: boolean; view: View; nonce: number; onPress?: (key: number) => void; onLost?: () => void; label: string; zoom?: boolean;
+export default function Stage3D({ design, colors, showRing, view, nonce, onPress, onRelease, onLost, label, zoom = true }: {
+  design: BuiltDesign; colors: HexMap; showRing: boolean; view: View; nonce: number; onPress?: (key: number) => void;
+  onRelease?: (key: number) => void; onLost?: () => void; label: string; zoom?: boolean;
 }) {
   // closing the canvas also "loses" its context; only a loss while on screen is a crash
   const alive = useRef(true);
@@ -100,7 +101,7 @@ export default function Stage3D({ design, colors, showRing, view, nonce, onPress
     >
       <StudioLighting />
       <group rotation={[-Math.PI / 2, 0, 0]}>
-        <DesignModel design={design} colors={colors} showRing={showRing} onPress={onPress} />
+        <DesignModel design={design} colors={colors} showRing={showRing} onPress={onPress} onRelease={onRelease} />
       </group>
       <ContactShadows position={[0, -0.05, 0]} scale={320} blur={1.8} far={36} opacity={0.4} resolution={small ? 256 : 512} color="#081b49" />
       <OrbitControls makeDefault enablePan={false} enableZoom={zoom} minDistance={45} maxDistance={900} dampingFactor={0.12} rotateSpeed={0.8} />

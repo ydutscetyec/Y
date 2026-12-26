@@ -17,6 +17,7 @@ interface Props {
   /** 0 assembled, 1 pulled apart along Z */
   explode?: number;
   onPress?: (key: number) => void;
+  onRelease?: (key: number) => void;
 }
 
 function Part({ geometry, role, color }: { geometry: THREE.BufferGeometry; role: Role | HardwareRole; color?: string }) {
@@ -53,7 +54,7 @@ function SplitRing({ design }: { design: BuiltDesign }) {
   );
 }
 
-function Key({ children, travel, index, onPress }: { children: React.ReactNode; travel: number; index: number; onPress?: (k: number) => void }) {
+function Key({ children, travel, index, onPress, onRelease }: { children: React.ReactNode; travel: number; index: number; onPress?: (k: number) => void; onRelease?: (k: number) => void }) {
   const ref = useRef<THREE.Group>(null);
   const down = useRef(false);
   useFrame((state, dt) => {
@@ -70,6 +71,7 @@ function Key({ children, travel, index, onPress }: { children: React.ReactNode; 
     down.current = true;
     onPress(index);
     const up = () => {
+      if (down.current) onRelease?.(index);
       down.current = false;
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", up);
@@ -90,7 +92,7 @@ function Key({ children, travel, index, onPress }: { children: React.ReactNode; 
 }
 
 /** One product in its own millimetre space, face up along +Z, centred on X and Y. */
-export function DesignModel({ design, colors, showRing = true, explode = 0, onPress }: Props) {
+export function DesignModel({ design, colors, showRing = true, explode = 0, onPress, onRelease }: Props) {
   const { fixed, keys } = useMemo(() => {
     const pick = (role: Role | HardwareRole, key?: number) => design.solids.filter((s) => s.role === role && s.key === key);
     const roles = [...new Set(design.solids.filter((s) => s.key === undefined).map((s) => s.role))];
@@ -117,7 +119,7 @@ export function DesignModel({ design, colors, showRing = true, explode = 0, onPr
         </group>
       ))}
       {keys.map((k) => (
-        <Key key={k.index} index={k.index} travel={design.travel} onPress={onPress}>
+        <Key key={k.index} index={k.index} travel={design.travel} onPress={onPress} onRelease={onRelease}>
           {k.parts.map(({ role, geometry }) => (
             <group key={role} position={[0, 0, lift[role] * explode]}>
               <Part geometry={geometry} role={role} color={colors[role]} />

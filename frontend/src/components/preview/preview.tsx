@@ -4,7 +4,7 @@ import { Box, RotateCcw, Square, Volume2, VolumeX } from "lucide-react";
 import dynamic from "next/dynamic";
 import { Component, useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { cn } from "@/lib/cn";
-import { playClick } from "@/lib/click-sound";
+import { playClick, primeClicks } from "@/lib/click-sound";
 import type { BuiltDesign } from "@/lib/geometry/types";
 import { DesignSvg } from "./design-svg";
 import type { HexMap } from "./model";
@@ -57,6 +57,9 @@ export function Preview({ design, colors, showRing, label, className, initial = 
   const mode = can3d ? wanted : "2d";
   const fail = useCallback(() => setFailed(true), []);
   const clicks = shown && shown.generator !== "name-keychain";
+  // decode the click samples before anyone presses a key, so the first press
+  // sounds the same as the rest
+  useEffect(() => { if (clicks && sound) primeClicks(); }, [clicks, sound]);
   const go = (v: View) => { setView(v); setNonce((n) => n + 1); };
 
   return (
@@ -80,7 +83,8 @@ export function Preview({ design, colors, showRing, label, className, initial = 
         {shown && mode === "3d" && (
           <Guard onFail={fail}>
             <Stage3D design={shown} colors={colors} showRing={showRing} view={view} nonce={nonce} onLost={fail} label={label} zoom={zoom}
-              onPress={clicks ? () => { if (sound) playClick(); } : undefined} />
+              onPress={clicks ? () => { if (sound) playClick("down"); } : undefined}
+              onRelease={clicks ? () => { if (sound) playClick("up"); } : undefined} />
           </Guard>
         )}
         {shown && mode === "2d" && (

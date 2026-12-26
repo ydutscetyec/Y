@@ -102,9 +102,12 @@ function assemble(generator: "clicker" | "name-clicker", chars: string[]): Built
     { kind: "extrude", role: "body", polys: footprint, z0: 0, z1: mod.floor, soft: "bottom" },
     { kind: "extrude", role: "body", polys: difference(footprint, pockets), z0: mod.floor, z1: lay.plateZ },
     { kind: "extrude", role: "body", polys: difference(footprint, wells), z0: lay.plateZ, z1: mod.size[2], soft: "top" },
-    ...lay.xs.map((x, i): Solid => ({
+    // no key: the switch is bought-in hardware that stays put while the cap travels.
+    // Giving it one would file it under a key, and the renderer only draws the cap
+    // and its letter there, so the socket would come up empty when a key is pressed.
+    ...lay.xs.map((x): Solid => ({
       kind: "loft", role: "switch", width: SW.housing, topWidth: SW.housing_top, radius: 1,
-      at: [x, 0], z0: lay.plateZ, z1: lay.plateZ + SW.housing_h, key: i,
+      at: [x, 0], z0: lay.plateZ, z1: lay.plateZ + SW.housing_h,
     })),
     ...lay.xs.map((x, i): Solid => ({ kind: "part", role: "button", part: "keycap_round", at: [x, 0, lay.seatZ], key: i })),
   ];
