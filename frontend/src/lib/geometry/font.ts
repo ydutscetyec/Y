@@ -1,8 +1,13 @@
+import bangers from "./data/bangers.json";
 import bungee from "./data/bungee.json";
+import chewy from "./data/chewy.json";
 import fredoka from "./data/fredoka-one.json";
 import lilita from "./data/lilita-one.json";
+import lobster from "./data/lobster.json";
+import luckiest from "./data/luckiest-guy.json";
 import pacifico from "./data/pacifico.json";
 import titan from "./data/titan-one.json";
+import yeseva from "./data/yeseva-one.json";
 import params from "./data/params.json";
 import { DesignError, type Poly, type Ring } from "./types";
 
@@ -19,7 +24,7 @@ export interface BakedFont {
 /** Add a font: drop the file in backend/app/geometry/fonts, add it to fonts.json,
  * run scripts/export_geometry.py, then list it here and tick it in the admin dashboard. */
 const FONTS: Record<string, BakedFont> = Object.fromEntries(
-  [fredoka, titan, lilita, bungee, pacifico].map((f) => [(f as unknown as BakedFont).key, f as unknown as BakedFont]),
+  [fredoka, chewy, luckiest, bangers, titan, lilita, bungee, lobster, pacifico, yeseva].map((f) => [(f as unknown as BakedFont).key, f as unknown as BakedFont]),
 );
 
 export const fontOptions = Object.values(FONTS).map(({ key, label, note }) => ({ key, label, note }));

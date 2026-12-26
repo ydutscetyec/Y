@@ -26,7 +26,7 @@
       "variants": [{ "key": "standard", "name": "Standard", "scale": 1.8 }],
       "options": [
         { "key": "text", "kind": "text", "label": "Name", "config": { "min": 1, "max": 15, "default": "Mika", "help": "Letters, numbers and spaces. Capitals and small letters both work.", "charge": { "mode": "tiers", "tiers": [{ "upTo": 5, "amount": 0 }, { "upTo": 10, "amount": 500 }, { "upTo": 15, "amount": 1500 }] } } },
-        { "key": "font", "kind": "font", "label": "Font", "config": { "choices": ["fredoka-one", "titan-one", "lilita-one", "bungee", "pacifico"], "default": "fredoka-one" } },
+        { "key": "font", "kind": "font", "label": "Font", "config": { "choices": ["fredoka-one", "chewy", "luckiest-guy", "bangers", "titan-one", "lilita-one", "bungee", "lobster", "pacifico", "yeseva-one"], "default": "fredoka-one" } },
         { "key": "letters", "kind": "color", "label": "Letters", "config": { "default": "white" } },
         { "key": "plate", "kind": "color", "label": "Backplate", "config": { "default": "lake-blue" } },
         { "key": "accessory", "kind": "accessory", "label": "Keychain ring", "config": { "default": "split-ring", "choices": [{ "key": "split-ring", "label": "25 mm split ring", "amount": 0 }, { "key": "none", "label": "No ring", "amount": 0 }] } }

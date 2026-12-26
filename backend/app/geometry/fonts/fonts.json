@@ -1,7 +1,12 @@
 {
   "fredoka-one": { "label": "Fredoka One", "note": "Rounded, bold", "file": "FredokaOne.woff2", "license": "OFL-FredokaOne.txt" },
+  "chewy": { "label": "Chewy", "note": "Bubbly and soft", "file": "Chewy.ttf", "license": "APACHE-Chewy.txt" },
+  "luckiest-guy": { "label": "Luckiest Guy", "note": "Cartoon, chunky", "file": "LuckiestGuy.ttf", "license": "APACHE-LuckiestGuy.txt" },
+  "bangers": { "label": "Bangers", "note": "Comic book", "file": "Bangers.ttf", "license": "OFL-Bangers.txt" },
   "titan-one": { "label": "Titan One", "note": "Chunky, playful", "file": "TitanOne.ttf", "license": "OFL-TitanOne.txt" },
-  "lilita-one": { "label": "Lilita One", "note": "Tall, narrow", "file": "LilitaOne.ttf", "license": "OFL-LilitaOne.txt" },
+  "lilita-one": { "label": "Lilita One", "note": "Tall and narrow", "file": "LilitaOne.ttf", "license": "OFL-LilitaOne.txt" },
   "bungee": { "label": "Bungee", "note": "Square, heavy", "file": "Bungee.ttf", "license": "OFL-Bungee.txt" },
-  "pacifico": { "label": "Pacifico", "note": "Handwritten script", "file": "Pacifico.ttf", "license": "OFL-Pacifico.txt" }
+  "lobster": { "label": "Lobster", "note": "Fancy script", "file": "Lobster.ttf", "license": "OFL-Lobster.txt" },
+  "pacifico": { "label": "Pacifico", "note": "Handwritten script", "file": "Pacifico.ttf", "license": "OFL-Pacifico.txt" },
+  "yeseva-one": { "label": "Yeseva One", "note": "Elegant serif", "file": "YesevaOne.ttf", "license": "OFL-YesevaOne.txt" }
 }

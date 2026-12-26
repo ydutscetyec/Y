@@ -28,6 +28,25 @@ The printed geometry is yours, so the body, the pocket and the keycap need no ch
 - **Where the keycap sits.** It should look like it does in the preview, about 1 mm down inside the 22 mm opening. That one number, `keycap.seat_above_plate` (6.0 mm), is the height of an MX top housing rather than anything measured from your files — it is the only dimension on the clicker that the site guesses, and it only moves the preview.
 - **The letter sticks.** It is a separate 0.6 mm piece sitting on a flat cap. Printed in a second colour on the CFS, or glued, it should sit flush with no gap at the edges.
 
+## Fonts
+
+Ten, all free to use commercially: Fredoka One, Chewy, Luckiest Guy, Bangers, Titan One,
+Lilita One, Bungee, Lobster, Pacifico and Yeseva One. Eight are under the SIL Open Font
+Licence and two, Chewy and Luckiest Guy, under Apache 2.0; each licence sits next to its
+font file in `backend/app/geometry/fonts`.
+
+Bungee and Luckiest Guy are capitals-only by design, so a lower-case name comes out in
+capitals. Both are wide, and a long name in them can pass the 200 mm the bed takes — the
+studio says so rather than letting it through.
+
+A test refuses any font whose letters come out thinner than 2 mm at the printed size, so
+a font that cannot be printed cannot be offered. Tick which ones a product offers in
+Admin > Products.
+
+All ten travel with the studio page, about 170 KB compressed of its 754 KB. If that
+starts costing customers on mobile, the fix is to fetch a font when it is chosen rather
+than shipping all ten up front.
+
 ## Product renders
 
 ```powershell
