@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import { Badge } from "@/components/ui/misc";
 import { formatDate, peso } from "@/lib/money";
 import type { OrderSnapshot } from "@/lib/server/orders";

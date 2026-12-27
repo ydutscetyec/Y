@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import { ProductForm } from "@/components/admin/product-form";
 import { PageHead } from "@/components/ui/misc";
 import { fontOptions } from "@/lib/geometry";

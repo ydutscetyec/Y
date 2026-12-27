@@ -8,7 +8,7 @@ import type { DesignConfig } from "@/lib/geometry/types";
 import { getUser } from "@/lib/server/auth";
 import { getCatalog } from "@/lib/server/catalog";
 import { asCustomer } from "@/lib/server/db";
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 
 type Props = { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
 const find = async (slug: string) => (await getCatalog()).products.find((p) => p.slug === slug);

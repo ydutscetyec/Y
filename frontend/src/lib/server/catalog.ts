@@ -5,6 +5,7 @@ import { sql } from "./db";
 import { ready } from "./env";
 
 const TTL = 30_000;
+const KEEP = 15 * 60_000;
 interface Memory { cached: { at: number; value: Catalog } | null; loading: Promise<Catalog> | null; version: number }
 // Pages and API routes are separate bundles with their own copy of this module. The memory
 // has to be shared, or a product saved through the API stays invisible on the pages.
@@ -34,7 +35,8 @@ function load(): Promise<Catalog> {
 }
 
 /**
- * Pages may be up to 30 s old. Checkout passes fresh: true.
+ * Pages may be a little old. Checkout passes fresh: true, and saving in the admin clears it.
+ * After 30 s the next visitor still gets the copy at once, and it is read again behind them.
  *
  * If the database can't be read, browsing carries on with the last good catalogue. With
  * nothing cached it fails visibly: the bundled starter catalogue has other products and
@@ -45,6 +47,10 @@ export async function getCatalog({ fresh = false } = {}): Promise<Catalog> {
   if (fresh) return load();
   const last = memory.cached;
   if (last && Date.now() - last.at < TTL) return last.value;
+  if (last && Date.now() - last.at < KEEP) {
+    void (memory.loading ?? load()).catch((error) => console.error("[catalog] refresh failed, still serving the last copy", error));
+    return last.value;
+  }
   try {
     return await (memory.loading ?? load());
   } catch (error) {
@@ -108,7 +114,7 @@ async function loadWallets(): Promise<Catalog["wallets"]> {
 }
 
 async function loadCatalog(): Promise<Catalog> {
-  const [r] = await sql().unsafe(CATALOG);
+  const [[r], wallets] = await Promise.all([sql().unsafe(CATALOG), loadWallets()]);
   // never cache something that isn't a catalogue, whatever the connection handed back
   const sane = Array.isArray(r?.products) && r.products.every((p: Row) => p.id && p.slug && p.name && Number.isInteger(p.base_price))
     && Array.isArray(r.colors) && r.colors.length > 0 && Array.isArray(r.categories) && (!r.payment || Number.isFinite(r.payment.depositPercent));
@@ -116,6 +122,6 @@ async function loadCatalog(): Promise<Catalog> {
   const base = starterCatalog();
   return {
     live: true, categories: r.categories, products: r.products.map(toProduct), colors: r.colors,
-    payment: r.payment ?? base.payment, pickup: r.pickup ?? base.pickup, site: r.site ?? base.site, wallets: await loadWallets(),
+    payment: r.payment ?? base.payment, pickup: r.pickup ?? base.pickup, site: r.site ?? base.site, wallets,
   };
 }

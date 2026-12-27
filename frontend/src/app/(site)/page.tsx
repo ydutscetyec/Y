@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Image, { type StaticImageData } from "next/image";
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import { LazyShowcase } from "@/components/home/lazy-showcase";
 import { ProductCard } from "@/components/shop/product-card";
 import { Palette15 } from "@/components/home/palette-strip";

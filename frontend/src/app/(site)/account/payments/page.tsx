@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import { Badge, Empty, PageHead } from "@/components/ui/misc";
 import { formatDateTime, peso } from "@/lib/money";
 import { requireUserPage } from "@/lib/server/auth";
-import { asCustomer } from "@/lib/server/db";
+import { id, quickAs } from "@/lib/server/quick";
 import { KIND, METHOD, paymentLabel } from "@/lib/status";
 
 export const metadata: Metadata = { title: "Payment history", robots: { index: false } };
 export default async function Page() {
   const user = await requireUserPage("/account/payments");
-  const rows = await asCustomer(user.id, (tx) => tx`select p.id, p.kind, p.method, p.provider, p.failure_reason, p.amount, p.status, p.reference, p.created_at, p.paid_at, o.order_number from payments p join orders o on o.id = p.order_id where o.user_id = ${user.id} order by p.created_at desc limit 200`);
+  const [rows] = await quickAs(user.id, `select p.id, p.kind, p.method, p.provider, p.failure_reason, p.amount, p.status, p.reference, p.created_at, p.paid_at, o.order_number from payments p join orders o on o.id = p.order_id where o.user_id = ${id(user.id)} order by p.created_at desc limit 200`);
   return (
     <>
       <PageHead title="Payment History" />

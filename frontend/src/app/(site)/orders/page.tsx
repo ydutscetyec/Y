@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import { OrderCard, type OrderRow } from "@/components/account/order-card";
 import { SnapshotArt } from "@/components/account/order-item";
 import { PickupDetails } from "@/components/orders/pickup-details";

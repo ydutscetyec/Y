@@ -1,5 +1,6 @@
 "use client";
 
+import { thumbOf } from "@/lib/catalog/photos";
 import { useState } from "react";
 import { cn } from "@/lib/cn";
 
@@ -15,7 +16,7 @@ export function ProductGallery({ images, name }: { images: { url: string; alt: s
         <ul className="mt-4 grid grid-cols-5 gap-3 sm:grid-cols-6">
           {images.map((m, i) => (
             <li key={m.url}><button type="button" onClick={() => setAt(i)} aria-label={m.alt || `Photo ${i + 1}`} aria-pressed={i === at} className={cn("block aspect-square w-full overflow-hidden rounded-md border-2 transition-colors duration-150", i === at ? "border-blue" : "border-transparent hover:border-line")}>
-              <img src={m.url} alt="" loading="lazy" className="size-full object-cover" />
+              <img src={thumbOf(m.url)} alt="" loading="lazy" className="size-full object-cover" />
             </button></li>
           ))}
         </ul>

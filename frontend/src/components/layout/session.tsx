@@ -23,7 +23,9 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<Omit<Session, "refresh">>({ user: null, updates: null, authReady: false, loaded: false });
   const path = usePathname(), router = useRouter();
   const seen = useRef<string | null | undefined>(undefined);
+  const asked = useRef(0);
   const refresh = useCallback(async () => {
+    asked.current = Date.now();
     try {
       const r = await fetch("/api/session", { cache: "no-store" });
       if (!r.ok) throw new Error(String(r.status)); // a failed check doesn't mean logged out
@@ -47,8 +49,9 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       setState((s) => ({ ...s, loaded: true }));
     }
   }, [router]);
-  // signing in or out always ends in a navigation
-  useEffect(() => { void refresh(); }, [path, refresh]);
+  // Signing in or out reloads the whole page, so moving around inside the shop doesn't have
+  // to ask again every time.
+  useEffect(() => { if (Date.now() - asked.current > (onOrders(path) ? 5_000 : 60_000)) void refresh(); }, [path, refresh]);
 
   const userId = state.user?.id;
   // An order can become ready while its page is open. Ask often there, seldom elsewhere, and

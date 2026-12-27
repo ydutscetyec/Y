@@ -13,6 +13,9 @@ export function photosOf(p: Pick<Product, "slug" | "name" | "images">): Photo[] 
   return RENDERED.has(p.slug) ? [{ url: `/renders/card-${p.slug}.webp`, alt: `${p.name}, 3D render` }] : [];
 }
 
+/** Uploads come in two sizes, "…-l.webp" and "…-s.webp". Older ones have only the large one. */
+export const thumbOf = (url: string) => url.replace(/(-[0-9a-f]{12})-l\.(webp|jpg|png)$/, "$1-s.$2");
+
 /** The chosen version's own photo if it has one, otherwise the main photo. */
 export function photoFor(p: Pick<Product, "slug" | "name" | "images">, variantKey?: string | null): Photo | null {
   const all = photosOf(p);

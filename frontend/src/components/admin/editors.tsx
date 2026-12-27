@@ -1,5 +1,6 @@
 "use client";
 
+import { thumbOf } from "@/lib/catalog/photos";
 import { ImagePlus, LoaderCircle, Plus, Trash2, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
@@ -43,7 +44,7 @@ export function PhotoButton({ url, onChange, canUpload, label }: { url?: string;
       <button type="button" disabled={!canUpload || busy} onClick={() => input.current?.click()} aria-label={url ? `Change the photo of ${label}` : `Add a photo of ${label}`} title={url ? "Change photo" : "Add photo"}
         className={cn("grid size-10 place-items-center overflow-hidden rounded-md border text-muted hover:border-blue hover:text-blue", url ? "border-line" : "border-dashed border-faint/60")}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        {busy ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : url ? <img src={url} alt="" className="size-full object-cover" /> : <ImagePlus className="size-4" aria-hidden />}
+        {busy ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : url ? <img src={thumbOf(url)} alt="" className="size-full object-cover" /> : <ImagePlus className="size-4" aria-hidden />}
       </button>
       {url && <button type="button" onClick={() => onChange(undefined)} aria-label={`Remove the photo of ${label}`} className="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-navy text-white hover:bg-bad"><X className="size-3" /></button>}
       <input ref={input} type="file" accept="image/*" className="sr-only" tabIndex={-1} aria-hidden onChange={async (e) => {

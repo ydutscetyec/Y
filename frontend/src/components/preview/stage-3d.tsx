@@ -2,7 +2,7 @@
 
 import { ContactShadows, OrbitControls } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { params } from "@/lib/geometry";
 import type { BuiltDesign } from "@/lib/geometry/types";
@@ -75,6 +75,17 @@ function Rig({ design, view, nonce, ring }: { design: BuiltDesign; view: View; n
   return null;
 }
 
+/**
+ * Shadows are drawn when the product changes, not on every frame. Turning the camera doesn't
+ * move them, and redrawing the shadow map twice a frame was most of the work on a phone.
+ * A key being pressed asks for its own update (Key in model.tsx).
+ */
+function StillShadows({ design, ring }: { design: BuiltDesign; ring: boolean }) {
+  const { gl, invalidate } = useThree();
+  useLayoutEffect(() => { gl.shadowMap.autoUpdate = false; gl.shadowMap.needsUpdate = true; invalidate(); }, [gl, design, ring, invalidate]);
+  return null;
+}
+
 export default function Stage3D({ design, colors, showRing, view, nonce, onPress, onRelease, onLost, label, zoom = true }: {
   design: BuiltDesign; colors: HexMap; showRing: boolean; view: View; nonce: number; onPress?: (key: number) => void;
   onRelease?: (key: number) => void; onLost?: () => void; label: string; zoom?: boolean;
@@ -100,10 +111,12 @@ export default function Stage3D({ design, colors, showRing, view, nonce, onPress
       style={{ touchAction: zoom ? "none" : "pan-y" }}
     >
       <StudioLighting />
+      <StillShadows design={design} ring={showRing} />
       <group rotation={[-Math.PI / 2, 0, 0]}>
         <DesignModel design={design} colors={colors} showRing={showRing} onPress={onPress} onRelease={onRelease} />
       </group>
-      <ContactShadows position={[0, -0.05, 0]} scale={320} blur={1.8} far={36} opacity={0.4} resolution={small ? 256 : 512} color="#081b49" />
+      {/* "frames" counts from the last time the product or a color changed */}
+      <ContactShadows frames={2} position={[0, -0.05, 0]} scale={320} blur={1.8} far={36} opacity={0.4} resolution={small ? 256 : 512} color="#081b49" />
       <OrbitControls makeDefault enablePan={false} enableZoom={zoom} minDistance={45} maxDistance={900} dampingFactor={0.12} rotateSpeed={0.8} />
       <Rig design={design} view={view} nonce={nonce} ring={showRing} />
     </Canvas>

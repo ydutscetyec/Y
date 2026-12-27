@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import { OrderCard } from "@/components/account/order-card";
 import { SeenNews } from "@/components/orders/seen-news";
 import { Button } from "@/components/ui/button";
@@ -7,7 +7,7 @@ import { Empty, PageHead } from "@/components/ui/misc";
 import { formatDateTime } from "@/lib/money";
 import { listOrders } from "@/lib/server/account";
 import { requireUserPage } from "@/lib/server/auth";
-import { asCustomer } from "@/lib/server/db";
+import { id, quickAs } from "@/lib/server/quick";
 import { ACTIVE } from "@/lib/status";
 
 export const metadata: Metadata = { title: "Your account", robots: { index: false } };
@@ -15,7 +15,7 @@ export default async function Page() {
   const user = await requireUserPage("/account");
   const [orders, news] = await Promise.all([
     listOrders(user.id),
-    asCustomer(user.id, (tx) => tx`select n.id, n.title, n.body, n.created_at, n.read_at, o.order_number from notifications n left join orders o on o.id = n.order_id where n.user_id = ${user.id} order by n.created_at desc limit 6`),
+    quickAs(user.id, `select n.id, n.title, n.body, n.created_at, n.read_at, o.order_number from notifications n left join orders o on o.id = n.order_id where n.user_id = ${id(user.id)} order by n.created_at desc limit 6`).then(([r]) => r),
   ]);
   const active = orders.filter((o) => ACTIVE.includes(o.status));
   const stats = [["Active orders", active.length], ["Completed orders", orders.filter((o) => o.status === "completed").length], ["Pending payments", active.filter((o) => o.balance > 0).length]] as const;

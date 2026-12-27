@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import { Palette15 } from "@/components/home/palette-strip";
 import { Button } from "@/components/ui/button";
 import { getCatalog } from "@/lib/server/catalog";

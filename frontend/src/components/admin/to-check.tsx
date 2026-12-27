@@ -1,5 +1,5 @@
 import { ReceiptText } from "lucide-react";
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import { formatDateTime, peso } from "@/lib/money";
 import { METHOD } from "@/lib/status";
 import { Panel } from "./ui";

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import { DeleteDesign } from "@/components/account/delete-design";
 import { ItemArt } from "@/components/shop/item-art";
 import { Button } from "@/components/ui/button";

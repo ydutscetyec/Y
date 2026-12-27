@@ -3,7 +3,7 @@
 import { ImageOff } from "lucide-react";
 import { useState } from "react";
 import { Swatch } from "@/components/studio/palette";
-import { photoFor, photosOf } from "@/lib/catalog/photos";
+import { photoFor, photosOf, thumbOf } from "@/lib/catalog/photos";
 import type { Product } from "@/lib/catalog/types";
 import { cn } from "@/lib/cn";
 
@@ -26,7 +26,7 @@ export function PhotoPreview({ product, variantKey, parts, className }: { produc
           {photos.map((p, i) => (
             <li key={p.url}><button type="button" aria-label={p.alt || `Photo ${i + 1}`} aria-pressed={p.url === shown?.url} onClick={() => setPicked({ url: p.url, variant: variantKey })} className="block size-12 overflow-hidden rounded-md border-2 border-transparent bg-white aria-pressed:border-blue lg:size-15">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={p.url} alt="" loading="lazy" className="size-full object-cover" />
+              <img src={thumbOf(p.url)} alt="" loading="lazy" className="size-full object-cover" />
             </button></li>
           ))}
         </ul>

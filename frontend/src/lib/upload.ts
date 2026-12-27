@@ -3,9 +3,9 @@
  * without the location a phone writes into the file. Returns the photo's address.
  */
 export async function uploadPhoto(file: File): Promise<string> {
-  const small = await shrinkPhoto(file);
   const body = new FormData();
-  body.set("file", small);
+  body.set("file", await shrinkPhoto(file));
+  body.set("thumb", await shrinkPhoto(file, 640)); // for cards and lists
   const r = await fetch("/api/admin/upload", { method: "POST", body }).catch(() => null);
   const j = await r?.json().catch(() => null);
   if (r?.ok && j?.url) return j.url;

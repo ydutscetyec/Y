@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import { OptionEditor } from "@/components/admin/editors";
 import { Panel } from "@/components/admin/ui";
 import { PageHead } from "@/components/ui/misc";

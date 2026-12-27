@@ -6,6 +6,7 @@ import { getCatalog } from "@/lib/server/catalog";
 import { sql } from "@/lib/server/db";
 import { alreadyMail, confirmMail, resetMail, send, sendLater } from "@/lib/server/email";
 import { env, ready } from "@/lib/server/env";
+import { id, quick } from "@/lib/server/quick";
 import { route } from "@/lib/server/http";
 import { clientIp, forgive, limit } from "@/lib/server/limit";
 import { supabaseServer, supabaseService } from "@/lib/supabase/server";
@@ -67,7 +68,7 @@ const actions: Record<string, (req: Request, body: unknown) => Promise<Response>
     if (error?.status === 429) return no(429, "Too many tries. Wait a minute, then try again.");
     if (error || !data.user) return no(400, "That email and password don't match. Check both, or reset your password.");
     forgive(key);
-    const [p] = v.next ? [] : await sql()`select role from profiles where id = ${data.user.id}`;
+    const [p] = v.next ? [] : await quick(`select role from public.profiles where id = ${id(data.user.id)}`);
     return ok({ redirect: safeNext(v.next, p?.role === "admin" ? "/admin" : "/account") });
   },
 

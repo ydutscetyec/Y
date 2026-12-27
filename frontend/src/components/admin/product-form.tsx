@@ -1,7 +1,8 @@
 "use client";
 
+import { thumbOf } from "@/lib/catalog/photos";
 import { ArrowLeft, ArrowRight, ExternalLink, ImagePlus, LoaderCircle, Plus, Star, Trash2 } from "lucide-react";
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -116,7 +117,7 @@ export function ProductForm({ initial, blanks, categories, colors, fonts, canUpl
           <div className="flex items-center gap-3">
             <div className="grid size-18 shrink-0 place-items-center overflow-hidden rounded-md bg-soft">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              {p.images[0] || p.builtInPhoto ? <img src={p.images[0]?.url ?? p.builtInPhoto!} alt="" className="size-full object-cover" /> : <ImagePlus className="size-5 text-faint" aria-hidden />}
+              {p.images[0] || p.builtInPhoto ? <img src={thumbOf(p.images[0]?.url ?? p.builtInPhoto!)} alt="" className="size-full object-cover" /> : <ImagePlus className="size-5 text-faint" aria-hidden />}
             </div>
             <div className="min-w-0"><p className="truncate font-display font-bold text-navy">{p.name || "No name yet"}</p><p className="tabular text-sm text-muted">{p.options.length || p.variants.length > 1 ? "From " : ""}{peso(lowest)}</p></div>
           </div>

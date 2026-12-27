@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import { notFound } from "next/navigation";
 import { OrderItemRow } from "@/components/account/order-item";
 import { PayPanel } from "@/components/account/pay-panel";
@@ -11,8 +11,9 @@ import { Badge, Notice } from "@/components/ui/misc";
 import { formatDateTime, peso } from "@/lib/money";
 import { requireUserPage } from "@/lib/server/auth";
 import { getCatalog } from "@/lib/server/catalog";
-import { asCustomer } from "@/lib/server/db";
+import { ready } from "@/lib/server/env";
 import { reconcileOrder } from "@/lib/server/orders";
+import { id, isOrderNumber, orderNumber, quickAs } from "@/lib/server/quick";
 import { waysOf } from "@/lib/server/ways";
 import { KIND, METHOD, ORDER_STATUS, paymentLabel, type OrderStatus } from "@/lib/status";
 
@@ -22,20 +23,20 @@ type Props = { params: Promise<{ number: string }>; searchParams: Promise<Record
 export default async function Page({ params, searchParams }: Props) {
   const { number } = await params, q = await searchParams;
   const user = await requireUserPage(`/account/orders/${number}`);
-  const find = () => asCustomer(user.id, (tx) => tx`select * from orders where order_number = ${number} and user_id = ${user.id}`).then((r) => r[0]);
-  let o = await find();
-  if (!o) notFound();
-  if (o.status === "pending_payment") { await reconcileOrder(o.id); o = await find(); }
-  const [{ items, payments, history, news }, catalog] = await Promise.all([
-    asCustomer(user.id, async (tx) => ({
-      items: await tx`select id, snapshot, unit_price, quantity, line_total from order_items where order_id = ${o.id} order by position`,
-      // proof_path through jsonb, so this page also works before migration 0009 has run
-      payments: await tx`select p.id, p.kind, p.method, p.provider, p.amount, p.status, p.reference, p.failure_reason, p.created_at, p.paid_at, to_jsonb(p) ->> 'proof_path' is not null as has_proof from payments p where order_id = ${o.id} order by created_at desc`,
-      history: await tx`select to_status, created_at from order_status_history where order_id = ${o.id} order by id`,
-      news: await tx`select id, title, body, created_at from notifications where order_id = ${o.id} order by created_at desc limit 12`,
-    })),
-    getCatalog(),
-  ]);
+  if (!isOrderNumber(number)) notFound();
+  // everything about the order in one trip to the database
+  const mine = `order_number = ${orderNumber(number)} and user_id = ${id(user.id)}`, its = `order_id = (select id from orders where ${mine})`;
+  const read = () => quickAs(user.id, `select * from orders where ${mine}`,
+    `select id, snapshot, unit_price, quantity, line_total from order_items where ${its} order by position`,
+    // proof_path through jsonb, so this page also works before migration 0009 has run
+    `select p.id, p.kind, p.method, p.provider, p.amount, p.status, p.reference, p.failure_reason, p.created_at, p.paid_at, to_jsonb(p) ->> 'proof_path' is not null as has_proof from payments p where ${its} order by created_at desc`,
+    `select to_status, created_at from order_status_history where ${its} order by id`,
+    `select id, title, body, created_at from notifications where ${its} order by created_at desc limit 12`);
+  const catalog = await getCatalog();
+  let found = await read();
+  if (!found[0][0]) notFound();
+  if (ready.payments && found[0][0].status === "pending_payment") { await reconcileOrder(found[0][0].id); found = await read(); }
+  const [[o], items, payments, history, news] = found;
   const { pickup, payment, site, wallets } = catalog, ways = waysOf(catalog);
   const status = o.status as OrderStatus, s = ORDER_STATUS[status];
   const depositPaid = o.amount_paid >= o.deposit_due;

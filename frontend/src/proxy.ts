@@ -28,10 +28,12 @@ export async function proxy(req: NextRequest) {
       },
     },
   });
-  const { data, error } = await supabase.auth.getUser();
+  // Reads the cookie and only calls Supabase when the session has to be renewed. It isn't
+  // proof of who this is: the page behind it verifies the token.
+  const { data: { session }, error } = await supabase.auth.getSession();
   if (error && isAuthRetryableFetchError(error)) return res; // the page decides; don't log anyone out over a hiccup
   const { pathname, search } = req.nextUrl;
-  if (!data.user && /^\/(account|admin|checkout)(\/|$)/.test(pathname)) {
+  if (!session && /^\/(account|admin|checkout)(\/|$)/.test(pathname)) {
     const to = req.nextUrl.clone();
     to.pathname = "/login";
     to.search = `?next=${encodeURIComponent(pathname + search)}`;
@@ -41,4 +43,4 @@ export async function proxy(req: NextRequest) {
 }
 
 export const config = { matcher: [{ source: "/", has: [{ type: "query", key: "code" }] }, { source: "/", has: [{ type: "query", key: "error_code" }] },
-  "/orders/:path*", "/account/:path*", "/customize/:path*", "/admin/:path*", "/checkout/:path*", "/login", "/register", "/reset-password", "/forgot-password", "/api/((?!webhooks|health|catalog).*)"] };
+  "/orders/:path*", "/account/:path*", "/customize/:path*", "/admin/:path*", "/checkout/:path*", "/login", "/register", "/reset-password", "/forgot-password"] }; // API routes renew the session themselves

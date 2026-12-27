@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, Download, Heart, Shuffle } from "lucide-react";
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/form";
 import { Notice, Skeleton } from "@/components/ui/misc";
 import { accessoryOption, checkDesign, choiceOptions, colorsFor, contrastNote, defaultDesign, fontOption, isCustomizable, partLabel, textOption, variantLabel, variantOf } from "@/lib/catalog/design";
-import { photoFor } from "@/lib/catalog/photos";
+import { photoFor, thumbOf } from "@/lib/catalog/photos";
 import type { Choice, Product } from "@/lib/catalog/types";
 import { draft, keyOf, useCart, type CartLine } from "@/lib/cart/store";
 import { cn } from "@/lib/cn";
@@ -88,7 +88,7 @@ function Choices({ list, value, onPick }: { list: Choice[]; value: string | null
       {list.map((c) => (
         <button key={c.key} type="button" disabled={c.unavailable} aria-pressed={c.key === value} onClick={() => onPick(c.key)} className={cn(pill, c.image && "py-2 pl-2", c.key === value ? "border-blue bg-sky font-semibold text-navy" : "border-line hover:border-faint")}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <span className="flex min-w-0 items-center gap-3">{c.image && <img src={c.image} alt="" loading="lazy" className="size-12 shrink-0 rounded-[5px] bg-soft object-cover" />}{c.label}</span>
+          <span className="flex min-w-0 items-center gap-3">{c.image && <img src={thumbOf(c.image)} alt="" loading="lazy" className="size-12 shrink-0 rounded-[5px] bg-soft object-cover" />}{c.label}</span>
           <span className="tabular shrink-0 text-sm font-normal text-muted">{c.unavailable ? "Out of stock" : c.amount ? `${c.amount > 0 ? "+" : "−"}${peso(Math.abs(c.amount))}` : "Included"}</span>
         </button>
       ))}

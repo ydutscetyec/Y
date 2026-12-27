@@ -4,15 +4,17 @@ import { checkDesign, lineKey, variantOf } from "@/lib/catalog/design";
 import type { DesignConfig } from "@/lib/geometry/types";
 import { getCatalog } from "./catalog";
 import { asCustomer } from "./db";
+import { id, quickAs } from "./quick";
 import type { lineSchema } from "./orders";
 
 type Line = z.infer<typeof lineSchema>;
 
-export function readCart(userId: string) {
-  return asCustomer(userId, (tx) => tx`
+export async function readCart(userId: string) {
+  const [rows] = await quickAs(userId, `
     select p.slug as "productSlug", i.variant_key as "variantKey", i.config as design, i.quantity
     from cart_items i join carts c on c.id = i.cart_id join products p on p.id = i.product_id
-    where c.user_id = ${userId} order by i.created_at`);
+    where c.user_id = ${id(userId)} order by i.created_at`);
+  return rows;
 }
 
 /** Replaces the saved cart, or folds the visitor's cart into it right after signing in. */

@@ -63,6 +63,7 @@ function Key({ children, travel, index, onPress, onRelease }: { children: React.
     const target = down.current ? -travel : 0;
     if (Math.abs(g.position.z - target) < 0.01) return;
     g.position.z = THREE.MathUtils.damp(g.position.z, target, down.current ? 38 : 24, dt);
+    state.gl.shadowMap.needsUpdate = true;
     state.invalidate();
   });
   if (!onPress) return <group>{children}</group>;

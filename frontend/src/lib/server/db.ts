@@ -11,7 +11,10 @@ export function sql(): Sql {
   if (!env.databaseUrl) throw new Error("DATABASE_URL is not set");
   return (globals.__sql ??= postgres(env.databaseUrl, {
     max: 8,
-    idle_timeout: 30,
+    // Opening a connection takes several trips to the database. Closing them after 30 s made
+    // nearly every visit to a quiet shop pay for that again.
+    idle_timeout: 600,
+    keep_alive: 30,
     connect_timeout: 8,
     prepare: false, // Supabase's transaction pooler can't keep prepared statements
     // One query at a time per connection. Supabase's pooler (Supavisor before 2.10) never

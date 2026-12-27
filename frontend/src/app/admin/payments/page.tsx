@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import { ActionForm } from "@/components/admin/action-form";
 import { ToCheck } from "@/components/admin/to-check";
 import { Pager, Panel, Table } from "@/components/admin/ui";

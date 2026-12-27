@@ -1,7 +1,7 @@
 "use client";
 
 import { Boxes, ClipboardList, ExternalLink, LayoutDashboard, MapPin, Menu, Palette, ScrollText, Settings, SlidersHorizontal, Tags, Users, Wallet } from "lucide-react";
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { SignOutButton } from "@/components/auth/forms";

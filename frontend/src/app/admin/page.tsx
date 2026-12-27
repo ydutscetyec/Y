@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import { ToCheck } from "@/components/admin/to-check";
 import { Panel } from "@/components/admin/ui";
 import { Badge, PageHead } from "@/components/ui/misc";

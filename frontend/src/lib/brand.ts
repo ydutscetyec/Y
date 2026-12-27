@@ -8,5 +8,5 @@ export const brand = {
   message: "Your ideas, your colors, your design. Create something uniquely yours with Y Technologies.",
   description:
     "Discover personalized 3D-printed keychains, clickers, and customized creations. Choose your colors, design your product, and make it yours with Y Technologies.",
-  logo: { onLight: "/brand/logo.png", onDark: "/brand/logo-white.png", ratio: 928 / 780, temporary: false },
+  logo: { onLight: "/brand/logo.webp", onDark: "/brand/logo-white.webp", ratio: 928 / 780, temporary: false },
 };

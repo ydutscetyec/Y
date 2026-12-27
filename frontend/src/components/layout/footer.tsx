@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import { Logo } from "@/components/ui/logo";
 import { brand } from "@/lib/brand";
 import type { Catalog } from "@/lib/catalog/types";

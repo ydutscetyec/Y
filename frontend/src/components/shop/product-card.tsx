@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import { Badge } from "@/components/ui/misc";
 import { buttonStyles } from "@/components/ui/button";
 import { isCustomizable, startingPrice } from "@/lib/catalog/design";

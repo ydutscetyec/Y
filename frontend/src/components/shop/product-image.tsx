@@ -1,6 +1,7 @@
 import Image, { type StaticImageData } from "next/image";
 import { DesignSvg } from "@/components/preview/design-svg";
 import { defaultDesign } from "@/lib/catalog/design";
+import { thumbOf } from "@/lib/catalog/photos";
 import type { FilamentColor, Product } from "@/lib/catalog/types";
 import { hexMap, lighten } from "@/lib/color";
 import { cn } from "@/lib/cn";
@@ -29,7 +30,7 @@ export function ProductImage({ product, colors, className, sizes, priority, zoom
   const photo = product.images[0];
   if (photo)
     // eslint-disable-next-line @next/next/no-img-element
-    return <div className={cn("overflow-hidden", className)}><img src={photo.url} alt={photo.alt || product.name} className={cn("size-full object-cover", motion)} loading={priority ? "eager" : "lazy"} /></div>;
+    return <div className={cn("overflow-hidden", className)}><img src={thumbOf(photo.url)} srcSet={thumbOf(photo.url) === photo.url ? undefined : `${thumbOf(photo.url)} 640w, ${photo.url} 1600w`} sizes={sizes} alt={photo.alt || product.name} className={cn("size-full object-cover", motion)} loading={priority ? "eager" : "lazy"} /></div>;
   const render = RENDERS[product.slug];
   const d = defaultDesign(product, product.presets[0]);
   // A preset has no geometry to draw, so it shows its uploaded photo or the bare panel.

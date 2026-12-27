@@ -1,11 +1,11 @@
 import { ImageOff, Plus } from "lucide-react";
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import { ActionForm } from "@/components/admin/action-form";
 import { Table } from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
 import { Badge, Notice, PageHead } from "@/components/ui/misc";
-import { photosOf } from "@/lib/catalog/photos";
+import { photosOf, thumbOf } from "@/lib/catalog/photos";
 import { peso } from "@/lib/money";
 import { confirmPrices } from "@/lib/server/admin-actions";
 import { requireAdminPage } from "@/lib/server/auth";
@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Products" };
 const Thumb = ({ url }: { url?: string }) => (
   <span className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-md bg-soft">
     {/* eslint-disable-next-line @next/next/no-img-element */}
-    {url ? <img src={url} alt="" loading="lazy" className="size-full object-cover" /> : <ImageOff className="size-4 text-faint" aria-hidden />}
+    {url ? <img src={thumbOf(url)} alt="" loading="lazy" className="size-full object-cover" /> : <ImageOff className="size-4 text-faint" aria-hidden />}
   </span>
 );
 const TONE = { active: "ok", draft: "neutral", archived: "bad" } as const;

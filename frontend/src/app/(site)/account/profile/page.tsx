@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import { ProfileForm } from "@/components/account/profile-form";
 import { SignOutButton } from "@/components/auth/forms";
 import { Notice, PageHead } from "@/components/ui/misc";

@@ -1,3 +1,4 @@
+import { NavProgress } from "@/components/ui/nav-progress";
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { Toaster } from "sonner";
@@ -27,6 +28,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={`${manrope.variable} ${inter.variable}`}>
       <body>
         {children}
+        <NavProgress />
         <Toaster position="bottom-center" toastOptions={{ classNames: { description: "!text-white/80", actionButton: "!bg-white !text-navy !font-semibold" }, style: { background: "#081b49", color: "#fff", border: "none", borderRadius: 8, fontFamily: "var(--font-sans)" } }} />
       </body>
     </html>

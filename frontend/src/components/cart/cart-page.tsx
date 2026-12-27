@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "@/components/ui/link";
 import { useCatalog } from "@/components/layout/catalog-context";
 import { Button } from "@/components/ui/button";
 import { Empty, Skeleton } from "@/components/ui/misc";

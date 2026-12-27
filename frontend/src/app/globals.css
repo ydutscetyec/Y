@@ -78,6 +78,7 @@
 }
 
 @keyframes fade { from { opacity: 0; } }
+@keyframes loading { from { transform: scaleX(0.04); } to { transform: scaleX(0.92); } }
 @keyframes from-right { from { transform: translateX(100%); } }
 @keyframes from-left { from { transform: translateX(-100%); } }
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } }

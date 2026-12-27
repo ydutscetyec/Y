@@ -363,6 +363,7 @@ await step("Publish to the shop"); check("a product without a photo can't be pub
 await boss.setInputFiles("#photo-files", [await photo("#202638"), await photo("#e9b7c4")]); await boss.waitForFunction(() => document.querySelectorAll('input[aria-label^="Describe photo"]').length === 2);
 const stored = await boss.locator('li:has(input[aria-label="Describe photo 1"]) img').first().evaluate((i) => [i.naturalWidth, i.naturalHeight, i.src]);
 check("phone photos are made smaller before they're sent", stored[0] === 1600 && stored[1] === 1067, stored.join());
+{ const small = await boss.evaluate((src) => new Promise((done) => { const i = new Image(); i.onload = () => done(i.naturalWidth); i.onerror = () => done(0); i.src = src; }), stored[2].replace("-l.", "-s.")); check("and a small copy is kept for cards", /-l\.webp$/.test(stored[2]) && small === 640, `${small} ${stored[2]}`); }
 await step("Add version"); await boss.fill('[aria-label="Name of version 1"]', "Sleepy"); await step("Add version"); await boss.fill('[aria-label="Name of version 2"]', "Awake"); await boss.fill('[aria-label="Price difference of version 2"]', "15");
 await step("Add version"); await boss.fill('[aria-label="Name of version 3"]', "Winking"); await boss.locator('li:has([aria-label="Name of version 3"]) input[type=checkbox]').uncheck();
 await boss.selectOption('[aria-label="Version shown in photo 2"]', { label: "Awake" });
@@ -494,6 +495,16 @@ const weak = await person(); await weak.addInitScript(() => { const g = HTMLCanv
 await go(weak, "/customize/customized-name-keychain"); await weak.waitForSelector('section[aria-label="Preview"] svg[role=img]');
 check("without WebGL the studio falls back to 2D", await weak.isVisible("text=3D isn't supported on this device"));
 await weak.waitForFunction(() => document.querySelector("aside button.key")?.disabled === false); await weak.click('aside button:has-text("Add to cart")'); await weak.waitForSelector("[role=dialog] >> text=Checkout"); check("and ordering still works", true);
+
+/* ---------------------------------------------------------------- speed: things that made the live site slow */
+{ const p = await person(), early = []; p.on("request", (q) => { if (new URL(q.url()).searchParams.has("_rsc")) early.push(q.url()); });
+  await go(p, "/"); await p.waitForTimeout(1500); await go(p, "/shop"); await p.waitForTimeout(1500);
+  check("pages aren't requested before anyone presses their link", early.length === 0, early.slice(0, 3).join(" "));
+  await p.addInitScript(() => { let n = 0; window.__draws = () => { const x = n; n = 0; return x; }; for (const f of ["drawArrays", "drawElements"]) { const o = WebGL2RenderingContext.prototype[f]; WebGL2RenderingContext.prototype[f] = function (...a) { n++; return o.apply(this, a); }; } });
+  await go(p, "/customize/customized-name-keychain"); await p.waitForTimeout(5000); await p.evaluate(() => __draws());
+  await p.evaluate(() => [...document.querySelectorAll('[role="radio"][aria-label][aria-checked="false"]')].at(-1).click()); await p.waitForTimeout(2000);
+  const n = await p.evaluate(() => __draws()); check("a color press draws one frame, not the lighting again", n > 0 && n <= 20, `${n} draws`);
+  await p.context().close(); }
 
 const pool = await fetch("http://127.0.0.1:6544/").then((x) => x.json()).catch(() => null);
 check("no database connection got stuck in the pooler", pool?.stuck === 0, JSON.stringify(pool));

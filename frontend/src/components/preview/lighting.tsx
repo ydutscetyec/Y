@@ -1,9 +1,15 @@
 "use client";
 
 import { Environment, Lightformer } from "@react-three/drei";
+import { memo } from "react";
 
-/** A small photo studio built from light cards, so nothing is downloaded. */
-export function StudioLighting({ shadows = true, intensity = 1 }: { shadows?: boolean; intensity?: number }) {
+/**
+ * A small photo studio built from light cards, so nothing is downloaded.
+ *
+ * memo matters here: <Environment> photographs the light cards again, in six directions,
+ * whenever it re-renders. Without it every color press and every typed letter paid for that.
+ */
+export const StudioLighting = memo(function StudioLighting({ shadows = true, intensity = 1 }: { shadows?: boolean; intensity?: number }) {
   return (
     <>
       <ambientLight intensity={0.35 * intensity} />
@@ -21,4 +27,4 @@ export function StudioLighting({ shadows = true, intensity = 1 }: { shadows?: bo
       </Environment>
     </>
   );
-}
+});

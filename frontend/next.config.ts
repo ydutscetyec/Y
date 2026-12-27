@@ -22,9 +22,14 @@ const config: NextConfig = {
   turbopack: { root: path.join(import.meta.dirname) },
   poweredByHeader: false,
   agentRules: false,
-  experimental: { agentUpgrade: false },
-  images: { remotePatterns: [{ protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/**" }] },
+  // The pictures are prepared at the right size already (public/renders, and photos when they
+  // are uploaded). Resizing them again on request kept a small server busy for seconds, and it
+  // forgot the results every time it went to sleep.
+  images: { unoptimized: true },
+  // going back to a page seen in the last half minute doesn't need the server
+  experimental: { agentUpgrade: false, staleTimes: { dynamic: 30 } },
   headers: async () => [
+    { source: "/:dir(renders|brand)/:file*", headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=2592000" }] },
     {
       source: "/:path*",
       headers: [
