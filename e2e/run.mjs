@@ -89,8 +89,8 @@ await cups.context().close();
 await go(mika, "/customize/customized-name-keychain");
 await mika.waitForSelector("canvas");
 await mika.fill("#design-text", "Bernard");
-await mika.waitForFunction(() => document.querySelector('aside[aria-label="Design summary"]').textContent.includes("₱40"));
-check("price follows name length (7 letters, ₱40)", true);
+await mika.waitForFunction(() => document.querySelector('aside[aria-label="Design summary"]').textContent.includes("₱45"));
+check("price follows name length (7 letters, ₱45)", true);
 await mika.click('[role=tab]:has-text("Letters")');
 await mika.click('[role=radio][aria-label="Yellow"]');
 await mika.click('[role=tab]:has-text("Backplate")');
@@ -165,8 +165,8 @@ await go(mika, "/cart"); await mika.waitForSelector("main li");
 check("the cart names the font", (await mika.textContent('main li:has-text("JOSH")')).includes("Font: Lobster"));
 check("same name in other colors is a separate line", (await mika.locator("main ul.divide-y > li").count()) === 3);
 await mika.locator('main li:has-text("JOSH") >> button[aria-label="One more"]').click();
-await mika.waitForSelector("text=₱370");
-check("quantity changes the total (40 + 145×2 + 40 = ₱370)", true);
+await mika.waitForSelector("text=₱380");
+check("quantity changes the total (45 + 145×2 + 45 = ₱380)", true);
 await snap(mika, "cart", true);
 await mika.locator("main li").filter({ hasText: ": Red" }).locator('button:has-text("Remove")').click();
 check("remove works", (await mika.locator("main ul.divide-y > li").count()) === 2);
@@ -207,18 +207,18 @@ const cookies = await mika.context().cookies();
 check("session cookie is hidden from scripts", cookies.filter((c) => c.name.includes("auth-token")).every((c) => c.httpOnly) && cookies.some((c) => c.name.includes("auth-token")));
 
 /* ---------------------------------------------------------------- checkout */
-check("deposit is 50% of ₱330", (await mika.textContent('aside[aria-label="Order summary"]')).includes("₱165"));
-await mika.fill("#phone", "12345"); await mika.click('aside button:has-text("Pay ₱165")');
+check("deposit is 50% of ₱335, rounded up to a whole peso", (await mika.textContent('aside[aria-label="Order summary"]')).includes("₱168"));
+await mika.fill("#phone", "12345"); await mika.click('aside button:has-text("Pay ₱168")');
 check("bad phone number is explained", await mika.locator("text=Philippine mobile number").waitFor().then(() => true));
 await mika.fill("#phone", "0917 123 4567"); await mika.fill("#notes", "Please wrap them separately");
 await snap(mika, "checkout", true);
-await mika.click('aside button:has-text("Pay ₱165")');
+await mika.click('aside button:has-text("Pay ₱168")');
 await mika.waitForURL("**/pay/cs_*");
 const sid = mika.url().split("/pay/")[1];
 let [order] = await sql`select o.*, u.id as uid from orders o join profiles u on u.id = o.user_id where u.email = ${EMAIL}`;
 const pmSession = await (await fetch(`${STACK}/debug/session?id=${sid}`)).json();
-check("PayMongo was asked for exactly the deposit, by GCash", pmSession.attributes.line_items[0].amount === 16500 && pmSession.attributes.payment_method_types[0] === "gcash");
-check("order starts as pending payment", order.status === "pending_payment" && order.total === 33000 && order.deposit_due === 16500 && order.amount_paid === 0);
+check("PayMongo was asked for exactly the deposit, by GCash", pmSession.attributes.line_items[0].amount === 16800 && pmSession.attributes.payment_method_types[0] === "gcash");
+check("order starts as pending payment", order.status === "pending_payment" && order.total === 33500 && order.deposit_due === 16800 && order.amount_paid === 0);
 
 /* a browser coming back proves nothing */
 await go(mika, `/checkout/return?order=${order.order_number}`);
@@ -228,7 +228,7 @@ check("visiting the return page does not mark it paid", order.status === "pendin
 
 /* forged webhooks */
 const secret = process.env.PAYMONGO_WEBHOOK_SECRET;
-const event = (over = {}, live = false) => JSON.stringify({ event_type: "send.webhook", data: { type: "checkout_session.payment.paid", livemode: live, data: { id: sid, attributes: { payments: [{ id: "pay_forged", attributes: { status: "paid", amount: 16500, currency: "PHP", source: { type: "gcash" }, ...over } }] } } } });
+const event = (over = {}, live = false) => JSON.stringify({ event_type: "send.webhook", data: { type: "checkout_session.payment.paid", livemode: live, data: { id: sid, attributes: { payments: [{ id: "pay_forged", attributes: { status: "paid", amount: 16800, currency: "PHP", source: { type: "gcash" }, ...over } }] } } } });
 const sig = (raw, key = secret, field = "te") => { const t = Math.floor(Date.now() / 1000); return `t=${t},te=${field === "te" ? createHmac("sha256", key).update(`${t}.${raw}`).digest("hex") : ""},li=${field === "li" ? createHmac("sha256", key).update(`${t}.${raw}`).digest("hex") : ""}`; };
 const hook = async (raw, header) => { const r = await fetch(`${BASE}/api/webhooks/paymongo`, { method: "POST", headers: { "Content-Type": "application/json", ...(header ? { "Paymongo-Signature": header } : {}) }, body: raw }); return { status: r.status, ...(await r.json()) }; };
 check("unsigned webhook is refused", (await hook(event())).status === 401);
@@ -245,12 +245,12 @@ await mika.goto(`${STACK}/pay/${sid}/fail`);
 await mika.click("#pay"); await mika.waitForURL("**/checkout/return*");
 await mika.waitForSelector("text=Payment received");
 [order] = await sql`select * from orders where id = ${order.id}`;
-check("signed webhook confirms the deposit", order.status === "down_payment_received" && order.amount_paid === 16500 && order.balance === 16500);
+check("signed webhook confirms the deposit", order.status === "down_payment_received" && order.amount_paid === 16800 && order.balance === 16700);
 await snap(mika, "payment-received");
 const real = (await (await fetch(`${STACK}/debug/session?id=${sid}`)).json()).webhook;
 const again = await Promise.all([1, 2, 3].map(() => hook(real, sig(real))));
 [order] = await sql`select * from orders where id = ${order.id}`;
-check("replayed webhooks change nothing", again.every((r) => r.outcome === "duplicate") && order.amount_paid === 16500);
+check("replayed webhooks change nothing", again.every((r) => r.outcome === "duplicate") && order.amount_paid === 16800);
 check("the cart is empty after ordering", (await mika.api("GET", "/api/cart")).body.items.length === 0);
 
 /* ---------------------------------------------------------------- tampering with a real session */
@@ -258,7 +258,7 @@ const design = (await sql`select snapshot from order_items where order_id = ${or
 const place = (over) => ({ checkoutKey: crypto.randomUUID(), items: [{ productSlug: "customized-name-keychain", variantKey: "standard", design, quantity: 1, price: 1, unit: 1, ...over.item }], name: "Mika Santos", email: EMAIL, phone: "09171234567", notes: "", method: "gcash", payInFull: false, total: 1, deposit: 1, ...over.body });
 let r = await mika.api("POST", "/api/checkout", place({}));
 let [o2] = await sql`select * from orders where order_number = ${r.body.orderNumber}`;
-check("prices sent by the browser are ignored", r.status === 200 && o2.total === 4000 && o2.deposit_due === 2000);
+check("prices sent by the browser are ignored", r.status === 200 && o2.total === 4500 && o2.deposit_due === 2300);
 r = await mika.api("POST", "/api/checkout", place({ item: { productSlug: "coffee-cups-clicker", variantKey: "face", design: { generator: "preset", text: "", font: "fredoka-one", colors: { body: "wood" }, accessory: "split-ring" } } }));
 check("a photo product can be ordered", r.status === 200, JSON.stringify(r));
 await go(mika, `/account/orders/${r.body.orderNumber}`); check("its order page shows the picture and version", await mika.waitForSelector("main ul li img").then(() => true, () => false) && await shows(mika, "With a face"));
@@ -331,21 +331,21 @@ await boss.fill('input[name="note"]', "It came out great!"); await step("Mark re
 check("order moves through production", true);
 check("the shop is told that the customer was emailed", await shows(boss, `Emailed ${EMAIL}`, "[data-sonner-toast]"));
 const pickup = await mail(EMAIL, "Ready for Pickup");
-check("the ready email says what to bring", pickup?.text.includes("It came out great! Bring your order number and the remaining ₱165") && pickup.link.endsWith(`/account/orders/${order.order_number}`), JSON.stringify(pickup?.text));
+check("the ready email says what to bring", pickup?.text.includes("It came out great! Bring your order number and the remaining ₱167") && pickup.link.endsWith(`/account/orders/${order.order_number}`), JSON.stringify(pickup?.text));
 if (shots) writeFileSync(path.join(shots, "email-ready.html"), pickup.html);
 await mika.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
 check("an open orders page updates by itself", await shows(mika, "It came out great!") && await mika.locator('section[aria-label="Ready for pickup"]').count() === 1);
 check("and says so in a message", await shows(mika, "Ready for Pickup", "[data-sonner-toast]")); await snap(mika, "orders-ready", true);
 check("news is marked as read once seen", await mika.waitForFunction(() => !document.querySelector("header nav")?.textContent.includes("new"), null, { timeout: 9000 }).then(() => true, () => false) && (await sql`select count(*)::int as n from notifications where user_id = ${order.user_id} and read_at is null`)[0].n === 0);
 await go(mika, "/shop"); check("every other page shows the pickup banner", await shows(mika, `Order ${order.order_number} is ready for pickup`, "[role=status]")); await snap(mika, "pickup-banner");
-await go(mika, `/account/orders/${order.order_number}`); check("the order page has the pickup details and the updates", await shows(mika, "₱165 left to pay") && await shows(mika, "Updates")); await snap(mika, "order-ready", true);
+await go(mika, `/account/orders/${order.order_number}`); check("the order page has the pickup details and the updates", await shows(mika, "₱167 left to pay") && await shows(mika, "Updates")); await snap(mika, "order-ready", true);
 check("other customers see none of it", (await ben.api("GET", "/api/session")).body.updates.ready.length === 0 && !(await ben.api("GET", "/api/session")).body.updates.latest);
 await boss.waitForSelector('button:has-text("Record pickup")'); await step("Record pickup");
 check("pickup is blocked while money is owed", await boss.locator("text=The balance must be paid before pickup").waitFor().then(() => true));
 /* customer pays the balance online with Maya */
 await go(mika, `/account/orders/${order.order_number}`); await mika.click('button:has-text("Pay with Maya")'); await mika.waitForURL("**/pay/cs_*");
 const bal = await (await fetch(`${STACK}/debug/session?id=${mika.url().split("/pay/")[1]}`)).json();
-check("balance checkout is for the remaining ₱165 by Maya", bal.attributes.line_items[0].amount === 16500 && bal.attributes.payment_method_types[0] === "paymaya");
+check("balance checkout is for the remaining ₱167 by Maya", bal.attributes.line_items[0].amount === 16700 && bal.attributes.payment_method_types[0] === "paymaya");
 const oldLink = mika.url();
 await go(mika, `/account/orders/${order.order_number}`); await mika.click('button:has-text("Pay with GCash")'); await mika.waitForURL((u) => u.href.includes("/pay/cs_") && u.href !== oldLink);
 check("switching method closes the first payment link", (await (await fetch(oldLink)).text()).includes("expired"));
@@ -359,9 +359,9 @@ await go(boss, `/admin/orders/${order.id}`); await step("Record pickup"); await 
 await go(boss, `/admin/orders/${o2.id}`); await boss.selectOption("#method", "gcash"); await boss.check('input[name=seen]'); await step("Record payment");
 check("manual GCash payment needs a reference", await boss.locator("text=Enter the GCash reference number").waitFor().then(() => true));
 await fetch(`${STACK}/debug/brevo?down=1`);
-await boss.fill("#reference", "1234567890"); await step("Record payment"); await boss.waitForSelector("text=₱20 recorded");
+await boss.fill("#reference", "1234567890"); await step("Record payment"); await boss.waitForSelector("text=₱23 recorded");
 check("a failed email is reported and doesn't undo the payment", await shows(boss, "didn't go out", "[data-sonner-toast]")); await fetch(`${STACK}/debug/brevo?down=0`);
-[o2] = await sql`select * from orders where id = ${o2.id}`; check("recorded deposit moves the order on", o2.status === "down_payment_received" && o2.amount_paid === 2000);
+[o2] = await sql`select * from orders where id = ${o2.id}`; check("recorded deposit moves the order on", o2.status === "down_payment_received" && o2.amount_paid === 2300);
 /* settings that customers see */
 await go(boss, "/admin/payments"); await snap(boss, "admin-payments", true); await boss.fill("#percent", "30"); await step("Save payment settings"); await boss.waitForSelector("text=Payment settings saved");
 await go(boss, "/admin/settings"); await boss.fill("#announcement", `Hello ${run}`); await step("Save website settings"); await boss.waitForSelector("text=Website settings saved");
@@ -372,7 +372,7 @@ await go(ben, "/customize/customized-name-keychain"); await ben.waitForSelector(
 check("announcement, stock changes reach customers at once", (await ben.textContent("body")).includes(`Hello ${run}`) && (await ben.locator('[role=radio][aria-label="White, out of stock"]').getAttribute("aria-disabled")) === "true");
 r = await mika.api("POST", "/api/checkout", place({ item: { design: { ...design, colors: { letters: "white", plate: "grape" } } } })); check("server refuses an out-of-stock color", r.status === 409 && r.body.error.includes("White is out of stock"), JSON.stringify(r));
 r = await mika.api("POST", "/api/checkout", place({ item: { design: { ...design, colors: { letters: "red", plate: "sakura-pink" } } } })); const [o3] = await sql`select * from orders where order_number = ${r.body.orderNumber}`;
-check("new orders use the new 30% deposit", o3?.deposit_due === 1200, JSON.stringify(r)); check("old orders keep their terms", Number((await sql`select deposit_percent from orders where id = ${o2.id}`)[0].deposit_percent) === 50);
+check("new orders use the new 30% deposit", o3?.deposit_due === 1400, JSON.stringify(r)); check("old orders keep their terms", Number((await sql`select deposit_percent from orders where id = ${o2.id}`)[0].deposit_percent) === 50);
 await white.locator("input[name=available]").check(); await white.locator('button:has-text("Save")').click(); await boss.waitForTimeout(600);
 /* products: a photo product from nothing to a paid order */
 const photo = async (color) => ({ name: "from phone.jpg", mimeType: "image/jpeg", buffer: await sharp({ create: { width: 3000, height: 2000, channels: 3, background: color } }).jpeg().toBuffer() });

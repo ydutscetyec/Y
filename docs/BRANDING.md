@@ -17,7 +17,7 @@ No logo file was supplied, so the site uses a **temporary** keycap mark. To repl
 | Clicker letters in other fonts | The same fonts as the keychains, fitted to the keycap, no stroke under 1 mm | Print one letter in Yeseva One, Lobster and Pacifico: they have the finest strokes |
 | Keycaps for 0–9 | Missing. `A-Z_Round.step` has letters only, so clicker names are letters only and the digit preset was dropped. | Send a digit sheet in the same layout and re-run the importer |
 | Filament colors | Approximate values. Green (#3E9B4F) was added alongside Matcha Green and has not been matched to a real spool at all. | Compare with printed samples, then save each one in Admin > Colors |
-| Prices | Clickers are your own figures and ship confirmed: ₱40 a clicker, and ₱40 for the first key plus ₱35 a key after that. Keychain ₱35 / ₱40 / ₱50 by length, from your Batch 2 orders, still unconfirmed. | Confirm the keychain in Admin > Products |
+| Prices | Clickers are your own figures and ship confirmed: ₱40 a clicker, and ₱40 for the first key plus ₱35 a key after that. Keychain ₱35 / ₱45 / ₱60 by length, your figures of 27 December 2026. | Run migration 0013 on the live database |
 | Pickup place, contact, social links | Empty | Admin > Pickup Settings and Website Settings |
 
 ## Test prints before selling clickers

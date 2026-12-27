@@ -578,7 +578,7 @@ do $seed$ declare pid uuid; begin
   if pid is null then return; end if;
   insert into public.product_models (product_id, source_note) values (pid, 'Refactored from name_keychain_v6.py.');
   insert into public.product_variants (product_id, key, name, scale, sort_order) values (pid, 'standard', 'Standard', 1.8, 1);
-  insert into public.customization_options (product_id, key, kind, label, config, sort_order) values (pid, 'text', 'text', 'Name', '{"min": 1, "max": 15, "default": "Mika", "help": "Letters, numbers and spaces. Capitals and small letters both work.", "charge": {"mode": "tiers", "tiers": [{"upTo": 5, "amount": 0}, {"upTo": 10, "amount": 500}, {"upTo": 15, "amount": 1500}]}}', 1);
+  insert into public.customization_options (product_id, key, kind, label, config, sort_order) values (pid, 'text', 'text', 'Name', '{"min": 1, "max": 15, "default": "Mika", "help": "Letters, numbers and spaces. Capitals and small letters both work.", "charge": {"mode": "tiers", "tiers": [{"upTo": 5, "amount": 0}, {"upTo": 10, "amount": 1000}, {"upTo": 15, "amount": 2500}]}}', 1);
   insert into public.customization_options (product_id, key, kind, label, config, sort_order) values (pid, 'font', 'font', 'Font', '{"choices": ["fredoka-one", "chewy", "luckiest-guy", "bangers", "titan-one", "lilita-one", "bungee", "lobster", "pacifico", "yeseva-one"], "default": "fredoka-one"}', 2);
   insert into public.customization_options (product_id, key, kind, label, config, sort_order) values (pid, 'letters', 'color', 'Letters', '{"default": "white"}', 3);
   insert into public.customization_options (product_id, key, kind, label, config, sort_order) values (pid, 'plate', 'color', 'Backplate', '{"default": "lake-blue"}', 4);
@@ -959,6 +959,27 @@ begin
 end $$;
 
 insert into public.schema_migrations (name) values ('0012_clicker_fonts.sql')
+  on conflict (name) do nothing;
+
+
+-- ========================================================================
+-- 0013_keychain_prices.sql
+-- ========================================================================
+
+-- Name keychain prices by length, from 27 December 2026:
+--   1 to 5 characters 35 pesos, 6 to 10 characters 45, 11 to 15 characters 60.
+-- The amounts are in centavos, on top of the 35 peso base price. Orders already placed
+-- keep the price they were placed at.
+
+update public.customization_options o
+set config = jsonb_set(o.config, '{charge}',
+  '{"mode": "tiers", "tiers": [{"upTo": 5, "amount": 0}, {"upTo": 10, "amount": 1000}, {"upTo": 15, "amount": 2500}]}'::jsonb)
+from public.products p
+where o.product_id = p.id and p.slug = 'customized-name-keychain' and o.key = 'text';
+
+update public.products set base_price = 3500, price_confirmed = true where slug = 'customized-name-keychain';
+
+insert into public.schema_migrations (name) values ('0013_keychain_prices.sql')
   on conflict (name) do nothing;
 
 

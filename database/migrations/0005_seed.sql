@@ -31,7 +31,7 @@ do $seed$ declare pid uuid; begin
   if pid is null then return; end if;
   insert into public.product_models (product_id, source_note) values (pid, 'Refactored from name_keychain_v6.py.');
   insert into public.product_variants (product_id, key, name, scale, sort_order) values (pid, 'standard', 'Standard', 1.8, 1);
-  insert into public.customization_options (product_id, key, kind, label, config, sort_order) values (pid, 'text', 'text', 'Name', '{"min": 1, "max": 15, "default": "Mika", "help": "Letters, numbers and spaces. Capitals and small letters both work.", "charge": {"mode": "tiers", "tiers": [{"upTo": 5, "amount": 0}, {"upTo": 10, "amount": 500}, {"upTo": 15, "amount": 1500}]}}', 1);
+  insert into public.customization_options (product_id, key, kind, label, config, sort_order) values (pid, 'text', 'text', 'Name', '{"min": 1, "max": 15, "default": "Mika", "help": "Letters, numbers and spaces. Capitals and small letters both work.", "charge": {"mode": "tiers", "tiers": [{"upTo": 5, "amount": 0}, {"upTo": 10, "amount": 1000}, {"upTo": 15, "amount": 2500}]}}', 1);
   insert into public.customization_options (product_id, key, kind, label, config, sort_order) values (pid, 'font', 'font', 'Font', '{"choices": ["fredoka-one", "chewy", "luckiest-guy", "bangers", "titan-one", "lilita-one", "bungee", "lobster", "pacifico", "yeseva-one"], "default": "fredoka-one"}', 2);
   insert into public.customization_options (product_id, key, kind, label, config, sort_order) values (pid, 'letters', 'color', 'Letters', '{"default": "white"}', 3);
   insert into public.customization_options (product_id, key, kind, label, config, sort_order) values (pid, 'plate', 'color', 'Backplate', '{"default": "lake-blue"}', 4);

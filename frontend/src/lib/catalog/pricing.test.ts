@@ -15,7 +15,7 @@ describe("pricing", () => {
   });
   it("charges by name length", () => {
     const at = (text: string) => priceOf(keychain, { ...defaultDesign(keychain), text }).unit;
-    expect([at("Mika"), at("Bernard"), at("Christopher")]).toEqual([3500, 4000, 5000]);
+    expect([at("Mika"), at("Bernard"), at("Christopher")]).toEqual([3500, 4500, 6000]);
   });
   it("charges P40 for the first key and P35 for each one after", () => {
     const at = (text: string) => priceOf(nameClicker, { ...defaultDesign(nameClicker), text }).unit;
