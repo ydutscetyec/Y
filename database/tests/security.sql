@@ -49,12 +49,14 @@ insert into saved_designs (user_id, product_id, name, config)
 -- what the catalogue actually holds, read before dropping to a visitor's rights.
 -- Counted rather than written down: the shop adds products and colours, and a test
 -- that has to be edited every time one is added is a test people learn to edit.
-select set_config('t.products', (select count(*)::text from products), true);
+select set_config('t.products', (select count(*)::text from products where status = 'active'), true);
+select set_config('t.hidden', (select id::text from products where status <> 'active' limit 1), true);
 select set_config('t.colors', (select count(*)::text from filament_colors), true);
 
 -- visitor
 select pg_temp.act_as(null);
-select pg_temp.is('visitors see every product', (select count(*)::int from products), current_setting('t.products')::int);
+select pg_temp.is('visitors see every product on sale', (select count(*)::int from products), current_setting('t.products')::int);
+select pg_temp.is('visitors can''t see an archived product', (select count(*)::int from products where id = current_setting('t.hidden')::uuid), 0);
 select pg_temp.is('visitors see every colour', (select count(*)::int from filament_colors), current_setting('t.colors')::int);
 select pg_temp.blocked('visitor reads orders', 'select * from orders');
 select pg_temp.blocked('visitor reads profiles', 'select * from profiles');
