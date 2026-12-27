@@ -33,7 +33,7 @@ export function GroupedChoices({ list, value, onPick }: { list: Choice[]; value:
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {f.image && <img src={thumbOf(f.image)} alt="" loading="lazy" className="aspect-[4/3] w-full rounded-[5px] bg-soft object-contain p-1.5" />}
               <span className={cn("leading-snug", picked && "font-semibold", f.image && "px-1")}>{g.name}</span>
-              <span className={cn("tabular text-sm text-muted", f.image && "px-1 pb-0.5")}>{g.list.length > 1 ? `${g.list.length} colors · ` : ""}{extra(f)}</span>
+              <span className={cn("tabular text-sm text-muted", f.image && "px-1 pb-0.5")}>{[g.list.length > 1 ? `${g.list.length} colors` : f.group && shortLabel(f), extra(f)].filter(Boolean).join(" · ")}</span>
             </button>
             {open && i === after && (
               <div ref={colors} className="col-span-2 rounded-md bg-soft p-3 max-lg:scroll-mb-28 max-lg:scroll-mt-[calc(44dvh+5rem)]">

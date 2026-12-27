@@ -1,6 +1,6 @@
 "use client";
 
-import { groupChoices } from "@/lib/catalog/design";
+import { groupChoices, shortLabel } from "@/lib/catalog/design";
 import { thumbOf } from "@/lib/catalog/photos";
 import { ImagePlus, LoaderCircle, Plus, Trash2, X } from "lucide-react";
 import { useRef, useState } from "react";
@@ -87,6 +87,9 @@ export function TextEditor({ c, set, photo }: { c: TextOption["config"]; set: (c
 /** A pick-one list: rings, scents, gift boxes. Each choice can have its own photo, price and stock. */
 export function ChoicesEditor({ c, set, ring, canUpload, name }: { c: AccessoryOption["config"]; set: (c: AccessoryOption["config"]) => void; ring?: boolean; canUpload: boolean; name: string }) {
   const add = (x: Choice) => set({ default: c.choices.length ? c.default : x.key, choices: [...c.choices, x] });
+  const [opened, setOpened] = useState<Record<string, boolean>>({});
+  // inside a kind only the color is typed; customers and orders still read "Swivel clip, Red"
+  const rename = (x: Choice, v: string) => (x.group ? { label: v ? `${x.group}, ${v}` : "" } : { label: v });
   const row = (x: Choice) => {
           const i = c.choices.indexOf(x);
           const patch = (p: Partial<Choice>) => set({ ...c, choices: c.choices.map((y) => (y.key === x.key ? { ...y, ...p } : y)) });
@@ -95,7 +98,7 @@ export function ChoicesEditor({ c, set, ring, canUpload, name }: { c: AccessoryO
             <li key={x.key} className="grid gap-2 rounded-md border border-line p-2.5 text-sm">
               <div className="flex flex-wrap items-center gap-2">
                 <PhotoButton url={x.image} canUpload={canUpload} label={title} onChange={(image) => patch({ image })} />
-                <Input aria-label={`Choice ${i + 1} of ${name}`} placeholder="Name of this choice" className={cn(small, "w-auto min-w-32 flex-1")} value={x.label} maxLength={60} onChange={(e) => patch({ label: e.target.value })} />
+                <Input aria-label={`Choice ${i + 1} of ${name}`} placeholder={x.group ? "Color, for example Red" : "Name of this choice"} className={cn(small, "w-auto min-w-32 flex-1")} value={shortLabel(x)} maxLength={x.group ? 58 - x.group.length : 60} onChange={(e) => patch(rename(x, e.target.value))} />
                 <span className="text-muted">+</span><Peso label={`Extra charge for ${title}`} value={x.amount} onChange={(amount) => patch({ amount })} />
                 <Remove label={`Remove ${title}`} disabled={c.choices.length < 2} onClick={() => { const rest = c.choices.filter((y) => y.key !== x.key); set({ default: c.default === x.key ? (rest.find((y) => !y.unavailable) ?? rest[0]).key : c.default, choices: rest }); }} />
               </div>
@@ -118,13 +121,13 @@ export function ChoicesEditor({ c, set, ring, canUpload, name }: { c: AccessoryO
               <div className="flex flex-wrap items-center gap-2">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {g.list[0].image && <img src={thumbOf(g.list[0].image)} alt="" className="size-10 rounded-md bg-white object-contain p-0.5" />}
-                <span className="min-w-32 flex-1"><b className="block font-semibold text-navy">{kind}</b><span className="text-muted">{g.list.length} colors{out > 0 && `, ${out} out of stock`}{mixed && ", prices differ"}</span></span>
+                <span className="min-w-32 flex-1"><b className="block font-semibold text-navy">{kind}</b><span className="text-muted">{g.list.length === 1 ? shortLabel(g.list[0]) || "1 color" : `${g.list.length} colors`}{out > 0 && `, ${out} out of stock`}{mixed && ", prices differ"}</span></span>
                 <span className="text-muted">+</span><Peso label={`Extra charge for every ${kind}`} value={g.list[0].amount} onChange={(amount) => set({ ...c, choices: c.choices.map((y) => (y.group === kind ? { ...y, amount } : y)) })} />
               </div>
-              <details><summary className="cursor-pointer py-1 font-semibold text-blue">Colors, photos and stock</summary>
+              <details open={!!opened[kind]} onToggle={(e) => { const open = e.currentTarget.open; setOpened((o) => ({ ...o, [kind]: open })); }}><summary className="cursor-pointer py-1 font-semibold text-blue">Colors, photos and stock</summary>
                 <ul className="mt-2 grid gap-2 [&>li]:bg-white">{g.list.map(row)}</ul>
-                <Button size="sm" variant="outline" className="mt-2" onClick={() => add({ key: newKey(), label: `${kind}, `, amount: g.list[0].amount, group: kind })}><Plus className="size-4" />Add color</Button>
               </details>
+              <Button size="sm" variant="outline" className="justify-self-start" aria-label={`Add a color of ${kind}`} onClick={() => { setOpened((o) => ({ ...o, [kind]: true })); add({ key: newKey(), label: "", amount: g.list[0].amount, group: kind }); }}><Plus className="size-4" />Add color</Button>
             </li>
           );
         })}

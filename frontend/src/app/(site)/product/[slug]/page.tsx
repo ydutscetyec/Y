@@ -73,7 +73,7 @@ export default async function Page({ params }: Props) {
                 {rings.map((g) => <li key={g.name} className="flex items-center gap-3">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <span className="flex shrink-0 -space-x-3 rounded-md bg-soft px-0.5">{g.list.slice(0, 3).map((c) => <img key={c.key} src={thumbOf(c.image!)} alt="" loading="lazy" className="size-12 object-contain p-0.5" />)}</span>
-                  <span>{g.name}{g.list.length > 1 && `, ${g.list.length} colors`}{g.list.some((c) => c.amount) && <span className="tabular font-semibold text-ink"> +{peso(Math.min(...g.list.map((c) => c.amount)))}</span>}</span>
+                  <span>{g.list.length > 1 ? `${g.name}, ${g.list.length} colors` : g.list[0].label}{g.list.some((c) => c.amount) && <span className="tabular font-semibold text-ink"> +{peso(Math.min(...g.list.map((c) => c.amount)))}</span>}</span>
                 </li>)}
               </ul></dd></div>
             )}
