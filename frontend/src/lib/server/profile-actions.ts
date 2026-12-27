@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "./auth";
-import type { FormState } from "./auth-actions";
+import type { FormState } from "@/lib/form-state";
 import { asCustomer } from "./db";
 
 const schema = z.object({

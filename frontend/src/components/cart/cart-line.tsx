@@ -6,7 +6,7 @@ import { useMemo } from "react";
 import { useCatalog } from "@/components/layout/catalog-context";
 import { ItemArt } from "@/components/shop/item-art";
 import { Swatch } from "@/components/studio/palette";
-import { accessoryOption, checkDesign, colorOptions, variantOf } from "@/lib/catalog/design";
+import { accessoryOption, checkDesign, choiceOptions, colorOptions, variantOf } from "@/lib/catalog/design";
 import { photoFor } from "@/lib/catalog/photos";
 import { priceOf } from "@/lib/catalog/pricing";
 import { keyOf, useCart, type CartLine } from "@/lib/cart/store";
@@ -71,6 +71,7 @@ export function CartLineView({ line, compact = false, onNavigate }: { line: Cart
             return <li key={o.key} className="flex items-center gap-1.5"><Swatch hex={c?.hex ?? "#ccc"} className="size-3.5" />{o.label}: {c?.name ?? "unavailable"}</li>;
           })}
           {ring && <li>{ring.label}</li>}
+          {choiceOptions(p).map((o) => { const c = o.config.choices.find((x) => x.key === line.design.choices?.[o.key]); return c && <li key={o.key}>{o.label}: {c.label}</li>; })}
           {variant && <li>{variant}</li>}
         </ul>
         {v.issues[0] && <p role="alert" className="mt-2 text-sm text-bad">{v.issues[0].message}</p>}

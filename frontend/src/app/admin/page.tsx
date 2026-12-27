@@ -27,6 +27,7 @@ export default async function Page() {
   const count = (s: OrderStatus) => stages.find((x) => x.status === s)?.n ?? 0;
   const most = Math.max(1, ...STEPS.map(count));
   const checks = [
+    !ready.email && ["Connect email (Brevo). Until then new customers can't confirm their account, and order updates only show on the website.", "/admin/settings"],
     !ready.payments && ["Connect PayMongo to take GCash and Maya payments.", "/admin/payments"],
     ready.payments && !ready.livePayments && ["PayMongo is in test mode. No real money moves.", "/admin/payments"],
     setup.prices > 0 && [`Confirm the starting price of ${setup.prices} ${setup.prices === 1 ? "product" : "products"}. Live payments stay off for them until you do.`, "/admin/products"],

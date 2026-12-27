@@ -27,7 +27,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={`${manrope.variable} ${inter.variable}`}>
       <body>
         {children}
-        <Toaster position="bottom-center" toastOptions={{ style: { background: "#081b49", color: "#fff", border: "none", borderRadius: 8, fontFamily: "var(--font-sans)" } }} />
+        <Toaster position="bottom-center" toastOptions={{ classNames: { description: "!text-white/80", actionButton: "!bg-white !text-navy !font-semibold" }, style: { background: "#081b49", color: "#fff", border: "none", borderRadius: 8, fontFamily: "var(--font-sans)" } }} />
       </body>
     </html>
   );

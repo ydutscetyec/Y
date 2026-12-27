@@ -18,7 +18,8 @@ export function Footer({ catalog }: { catalog: Catalog }) {
         <div>
           <h2 className="mb-4 text-base text-white">Shop</h2>
           <ul className="grid gap-2.5">
-            {products.map((p) => <li key={p.slug}><Link className={a} href={`/product/${p.slug}`}>{p.name}</Link></li>)}
+            {products.slice(0, 6).map((p) => <li key={p.slug}><Link className={a} href={`/product/${p.slug}`}>{p.name}</Link></li>)}
+            {products.length > 6 && <li><Link className={a} href="/shop">All products</Link></li>}
             <li><Link className={a} href="/customize">Design your own</Link></li>
           </ul>
         </div>
@@ -26,7 +27,7 @@ export function Footer({ catalog }: { catalog: Catalog }) {
           <h2 className="mb-4 text-base text-white">Help</h2>
           <ul className="grid gap-2.5">
             <li><Link className={a} href="/how-it-works">How it works</Link></li>
-            <li><Link className={a} href="/account/orders">Track an order</Link></li>
+            <li><Link className={a} href="/orders">Track an order</Link></li>
             <li><Link className={a} href="/terms">Terms and conditions</Link></li>
             <li><Link className={a} href="/privacy">Privacy policy</Link></li>
           </ul>

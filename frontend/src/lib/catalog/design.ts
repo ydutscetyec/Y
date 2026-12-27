@@ -5,16 +5,29 @@ import type { AccessoryOption, ColorOption, FilamentColor, FontOption, Preset, P
 export const textOption = (p: Product) => p.options.find((o): o is TextOption => o.kind === "text");
 export const fontOption = (p: Product) => p.options.find((o): o is FontOption => o.kind === "font");
 export const colorOptions = (p: Product) => p.options.filter((o): o is ColorOption => o.kind === "color");
-export const accessoryOption = (p: Product) => p.options.find((o): o is AccessoryOption => o.kind === "accessory");
+/** The keychain ring. */
+export const accessoryOption = (p: Product) => p.options.find((o): o is AccessoryOption => o.kind === "accessory" && o.key === "accessory");
+/** The shop's own pick-one lists. */
+export const choiceOptions = (p: Product) => p.options.filter((o): o is AccessoryOption => o.kind === "accessory" && o.key !== "accessory");
+/** Colors a part can be printed in, in palette order. */
+export const colorsFor = (o: ColorOption, colors: FilamentColor[]) => (o.config.choices?.length ? colors.filter((c) => o.config.choices!.includes(c.slug)) : colors);
 /** What a product calls its versions: only the generated keychain really has sizes. */
 export const variantLabel = (p: Pick<Product, "generator">) => (p.generator === "name-keychain" ? "Size" : "Version");
-export const variantOf = (p: Product, key?: string | null): Variant | undefined => p.variants.find((v) => v.key === key) ?? p.variants[0];
+export const variantOf = (p: Product, key?: string | null): Variant | undefined => p.variants.find((v) => v.key === key) ?? p.variants.find((v) => !v.unavailable) ?? p.variants[0];
+/** The least a piece can cost, for "From ₱40". */
+export const startingPrice = (p: Pick<Product, "basePrice" | "variants">) => {
+  const deltas = p.variants.filter((v) => !v.unavailable).map((v) => v.priceDelta);
+  return Math.max(0, p.basePrice + (deltas.length ? Math.min(...deltas) : 0));
+};
+export const isCustomizable = (p: Pick<Product, "options">) => p.options.length > 0;
 
 /** The product's starting design, optionally with one of its presets applied. */
 export function defaultDesign(p: Product, preset?: Preset): DesignConfig {
   const colors: DesignConfig["colors"] = {};
   for (const o of colorOptions(p)) colors[o.key] = preset?.colors[o.key] ?? o.config.default;
+  const lists = choiceOptions(p);
   return {
+    ...(lists.length ? { choices: Object.fromEntries(lists.map((o) => [o.key, o.config.default])) } : {}),
     generator: p.generator,
     text: preset ? preset.text : (textOption(p)?.config.default ?? ""),
     font: fontOption(p)?.config.default ?? "fredoka-one",
@@ -27,7 +40,7 @@ export function defaultDesign(p: Product, preset?: Preset): DesignConfig {
 export const visibleColorOptions = (p: Product, d: Pick<DesignConfig, "text">) =>
   colorOptions(p).filter((o) => !o.config.needsText || d.text.trim() !== "");
 
-export interface DesignIssue { field: "text" | "font" | "color" | "accessory" | "variant" | "product"; message: string }
+export interface DesignIssue { field: "text" | "font" | "color" | "accessory" | "choice" | "variant" | "product"; message: string }
 
 /**
  * Checks a design against what the product really offers and what the printer can make.
@@ -59,16 +72,26 @@ export function checkDesign(
     const color = colors.find((c) => c.slug === slug);
     if (!color) issues.push({ field: "color", message: `Choose a color for the ${o.label.toLowerCase()}.` });
     else if (!color.isAvailable) issues.push({ field: "color", message: `${color.name} is out of stock. Pick another color for the ${o.label.toLowerCase()}.` });
+    else if (o.config.choices?.length && !o.config.choices.includes(color.slug)) issues.push({ field: "color", message: `The ${o.label.toLowerCase()} doesn't come in ${color.name}. Pick another color.` });
     if (slug) clean[o.key] = slug;
   }
 
   const a = accessoryOption(product);
   const choice = a?.config.choices.find((c) => c.key === input.accessory);
   if (a && (!choice || choice.unavailable)) issues.push({ field: "accessory", message: `Choose an available ${a.label.toLowerCase()}.` });
-  if (variantKey && !product.variants.some((v) => v.key === variantKey)) issues.push({ field: "variant", message: "Choose an available size." });
+  const choices: Record<string, string> = {};
+  for (const o of choiceOptions(product)) {
+    const picked = o.config.choices.find((c) => c.key === input.choices?.[o.key]);
+    if (!picked) issues.push({ field: "choice", message: `Choose a ${o.label.toLowerCase()}.` });
+    else if (picked.unavailable) issues.push({ field: "choice", message: `${picked.label} is out of stock. Pick another ${o.label.toLowerCase()}.` });
+    if (picked) choices[o.key] = picked.key;
+  }
+  const version = product.variants.find((v) => v.key === variantKey);
+  if (variantKey && !version) issues.push({ field: "variant", message: `Choose an available ${variantLabel(product).toLowerCase()}.` });
+  else if (version?.unavailable) issues.push({ field: "variant", message: `${version.name} is out of stock. Pick another ${variantLabel(product).toLowerCase()}.` });
   if (!product.isAvailable) issues.push({ field: "product", message: `${product.name} isn't available right now.` });
 
-  const design: DesignConfig = { generator: product.generator, text: text.trim().replace(/\s+/g, " "), font, colors: clean, accessory: choice?.key ?? "none" };
+  const design: DesignConfig = { generator: product.generator, text: text.trim().replace(/\s+/g, " "), font, colors: clean, accessory: choice?.key ?? "none", ...(Object.keys(choices).length ? { choices } : {}) };
   let built: BuiltDesign | null = null;
   // A preset is a fixed design with no geometry of ours, so there is nothing to build
   // and nothing a build could invalidate. Its colours and variant are checked above.

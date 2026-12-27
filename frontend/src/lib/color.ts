@@ -10,6 +10,6 @@ export const darken = (hex: string, k: number) => mix(hex, "#0a0d18", k);
 export const lighten = (hex: string, k: number) => mix(hex, "#ffffff", k);
 export const isLight = (hex: string) => { const [r, g, b] = parse(hex); return r * 0.299 + g * 0.587 + b * 0.114 > 150; };
 
-export function hexMap(colors: DesignConfig["colors"], table: Pick<FilamentColor, "slug" | "hex">[]): Partial<Record<Role, string>> {
+export function hexMap(colors: DesignConfig["colors"], table: Pick<FilamentColor, "slug" | "hex">[]): Partial<Record<Role, string>> & Record<string, string> {
   return Object.fromEntries(Object.entries(colors).map(([role, slug]) => [role, table.find((c) => c.slug === slug)?.hex ?? "#c4cbd8"]));
 }

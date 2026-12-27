@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { OrderCard } from "@/components/account/order-card";
+import { SeenNews } from "@/components/orders/seen-news";
 import { Button } from "@/components/ui/button";
 import { Empty, PageHead } from "@/components/ui/misc";
 import { formatDateTime } from "@/lib/money";
@@ -14,16 +15,13 @@ export default async function Page() {
   const user = await requireUserPage("/account");
   const [orders, news] = await Promise.all([
     listOrders(user.id),
-    asCustomer(user.id, async (tx) => {
-      const rows = await tx`select n.id, n.title, n.body, n.created_at, n.read_at, o.order_number from notifications n left join orders o on o.id = n.order_id where n.user_id = ${user.id} order by n.created_at desc limit 6`;
-      await tx`update notifications set read_at = now() where user_id = ${user.id} and read_at is null`;
-      return rows;
-    }),
+    asCustomer(user.id, (tx) => tx`select n.id, n.title, n.body, n.created_at, n.read_at, o.order_number from notifications n left join orders o on o.id = n.order_id where n.user_id = ${user.id} order by n.created_at desc limit 6`),
   ]);
   const active = orders.filter((o) => ACTIVE.includes(o.status));
   const stats = [["Active orders", active.length], ["Completed orders", orders.filter((o) => o.status === "completed").length], ["Pending payments", active.filter((o) => o.balance > 0).length]] as const;
   return (
     <>
+      <SeenNews />
       <PageHead title={user.name ? `Hello, ${user.name.split(" ")[0]}` : "Your account"} />
       <dl className="grid grid-cols-3 divide-x divide-line rounded-lg bg-soft py-5">
         {stats.map(([k, v]) => <div key={k} className="px-4 sm:px-6"><dd className="tabular font-display text-3xl font-extrabold text-navy">{v}</dd><dt className="mt-1 text-sm text-muted">{k}</dt></div>)}

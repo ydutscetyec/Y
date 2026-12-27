@@ -4,6 +4,7 @@ import { ShopFilters } from "@/components/shop/filters";
 import { ProductCard } from "@/components/shop/product-card";
 import { Button } from "@/components/ui/button";
 import { Empty } from "@/components/ui/misc";
+import { startingPrice } from "@/lib/catalog/design";
 import { getCatalog } from "@/lib/server/catalog";
 
 export const metadata: Metadata = { title: "Shop", description: "Customizable 3D-printed name keychains, clickers and name clickers.", alternates: { canonical: "/shop" } };
@@ -17,10 +18,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const list = products
     .filter((p) => !one("category") || p.category === one("category"))
     .filter((p) => words.every((w) => `${p.name} ${p.shortDescription} ${p.description} ${p.category}`.toLowerCase().includes(w)))
-    .filter((p) => p.basePrice >= min && p.basePrice <= max)
+    .filter((p) => startingPrice(p) >= min && startingPrice(p) <= max)
     .filter((p) => one("available") !== "1" || p.isAvailable);
   const by = { "price-asc": (a: number, b: number) => a - b, "price-desc": (a: number, b: number) => b - a }[one("sort")];
-  if (by) list.sort((a, b) => by(a.basePrice, b.basePrice));
+  if (by) list.sort((a, b) => by(startingPrice(a), startingPrice(b)));
   if (one("sort") === "name") list.sort((a, b) => a.name.localeCompare(b.name));
   const heading = categories.find((c) => c.slug === one("category"));
   return (

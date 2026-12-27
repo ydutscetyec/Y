@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { OrderItemRow } from "@/components/account/order-item";
 import { PayPanel } from "@/components/account/pay-panel";
 import { Tracker } from "@/components/account/tracker";
+import { PickupDetails } from "@/components/orders/pickup-details";
+import { SeenNews } from "@/components/orders/seen-news";
 import { Badge, Notice } from "@/components/ui/misc";
 import { formatDateTime, peso } from "@/lib/money";
 import { requireUserPage } from "@/lib/server/auth";
@@ -23,11 +25,12 @@ export default async function Page({ params, searchParams }: Props) {
   let o = await find();
   if (!o) notFound();
   if (o.status === "pending_payment") { await reconcileOrder(o.id); o = await find(); }
-  const [{ items, payments, history }, { pickup, payment }] = await Promise.all([
+  const [{ items, payments, history, news }, { pickup, payment, site }] = await Promise.all([
     asCustomer(user.id, async (tx) => ({
       items: await tx`select id, snapshot, unit_price, quantity, line_total from order_items where order_id = ${o.id} order by position`,
       payments: await tx`select id, kind, method, amount, status, reference, created_at, paid_at from payments where order_id = ${o.id} order by created_at desc`,
       history: await tx`select to_status, created_at from order_status_history where order_id = ${o.id} order by id`,
+      news: await tx`select id, title, body, created_at from notifications where order_id = ${o.id} order by created_at desc limit 12`,
     })),
     getCatalog(),
   ]);
@@ -36,12 +39,13 @@ export default async function Page({ params, searchParams }: Props) {
   const canPay = o.balance > 0 && !["cancelled", "completed"].includes(status);
   return (
     <>
-      <Link href="/account/orders" className="text-sm font-medium text-muted hover:text-navy hover:underline">All orders</Link>
+      <SeenNews />
+      <Link href="/orders" className="text-sm font-medium text-muted hover:text-navy hover:underline">All orders</Link>
       <div className="mb-8 mt-2 flex flex-wrap items-center gap-x-4 gap-y-2"><h1 className="text-h2">{o.order_number}</h1><Badge tone={s.tone}>{s.label}</Badge></div>
       {q.placed && <Notice tone="ok" className="mb-6">Your order is in. {payment.inPersonInstructions || "Hand over the down payment in person to start production."}</Notice>}
       {q.payment === "cancelled" && !depositPaid && <Notice tone="warn" className="mb-6">You left the payment page before paying. Your order is saved, so you can pay whenever you&apos;re ready.</Notice>}
       <Tracker status={status} history={history as never} />
-      <p className="mt-5 text-muted">{s.note}</p>
+      {status === "ready_for_pickup" ? <PickupDetails pickup={pickup} number={o.order_number} balance={o.balance} message={news[0]?.body} className="mt-6" /> : <p className="mt-5 text-muted">{news.find((n) => n.title.endsWith(s.label))?.body ?? s.note}</p>}
       <div className="mt-10 grid gap-x-10 gap-y-10 xl:grid-cols-[1fr_20rem]">
         <div>
           <h2 className="text-h3">Items</h2>
@@ -54,6 +58,14 @@ export default async function Page({ params, searchParams }: Props) {
               ); })}
             </ul>
           ) : <p className="mt-2 text-muted">No payments yet.</p>}
+          {news.length > 0 && (
+            <>
+              <h2 className="mt-10 text-h3">Updates</h2>
+              <ol className="mt-3 divide-y divide-line border-y border-line">
+                {news.map((n) => <li key={n.id} className="grid gap-x-6 py-3.5 sm:grid-cols-[1fr_auto]"><div><p className="font-semibold text-navy">{n.title.replace(`${o.order_number}: `, "")}</p><p className="text-[0.95rem] text-muted">{n.body}</p></div><p className="text-sm text-muted">{formatDateTime(n.created_at)}</p></li>)}
+              </ol>
+            </>
+          )}
         </div>
         <div className="grid content-start gap-5">
           {canPay && <PayPanel number={o.order_number} depositLeft={o.deposit_due - o.amount_paid} balance={o.balance} depositPaid={depositPaid} gcash={ready.payments && payment.gcashEnabled} maya={ready.payments && payment.mayaEnabled} />}
@@ -63,7 +75,8 @@ export default async function Page({ params, searchParams }: Props) {
             <div className="flex justify-between"><dt className="text-muted">Paid</dt><dd>{peso(o.amount_paid)}</dd></div>
             <div className="flex justify-between border-t border-line pt-3 font-display font-bold text-navy"><dt>Balance</dt><dd>{peso(Math.max(0, o.balance))}</dd></div>
           </dl>
-          <div className="rounded-lg border border-line p-6 text-[0.95rem]"><h2 className="text-base">Pickup</h2><p className="mt-2 font-semibold">{pickup.locationName || "Location to be confirmed"}</p>{pickup.address && <p className="text-muted">{pickup.address}</p>}{pickup.hours.map((h) => <p key={h.days} className="text-muted">{h.days}: {h.time}</p>)}<p className="mt-1.5 text-muted">{pickup.instructions}</p></div>
+          {status !== "ready_for_pickup" && <div className="rounded-lg border border-line p-6 text-[0.95rem]"><h2 className="text-base">Pickup</h2><p className="mt-2 font-semibold">{pickup.locationName || "Location to be confirmed"}</p>{pickup.address && <p className="text-muted">{pickup.address}</p>}{pickup.hours.map((h) => <p key={h.days} className="text-muted">{h.days}: {h.time}</p>)}<p className="mt-1.5 text-muted">{pickup.instructions}</p></div>}
+          {(site.supportEmail || site.supportPhone) && <p className="px-1 text-sm text-muted">Something not right? Contact us at {[site.supportEmail, site.supportPhone].filter(Boolean).join(" or ")}.</p>}
           {o.notes && <div className="rounded-lg border border-line p-6 text-[0.95rem]"><h2 className="text-base">Your notes</h2><p className="mt-2 whitespace-pre-line text-muted">{o.notes}</p></div>}
         </div>
       </div>

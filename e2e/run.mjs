@@ -24,13 +24,14 @@ async function person(opts = {}) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce", ...opts });
   const page = await ctx.newPage();
   page.on("pageerror", (e) => errors.push(`${page.url()} ${e.message}`));
-  page.on("console", (m) => { if (m.type() === "error" && !/status of (4\d\d|5\d\d)/.test(m.text())) errors.push(`${page.url()} ${m.text().slice(0, 240)}`); });
+  page.on("console", (m) => { if (m.type() === "error" && !/status of (4\d\d|5\d\d)/.test(m.text()) && !m.text().includes(`Loading the image '${STACK}/storage/`) /* plain http here, https live */) errors.push(`${page.url()} ${m.text().slice(0, 240)}`); });
   // same cookies as the page, so these calls are what an attacker with an account could send
   page.api = (method, url, data, headers = {}) => page.evaluate(async ([m, u, d, h]) => { const r = await fetch(u, { method: m, headers: { ...(d ? { "Content-Type": "application/json" } : {}), ...h }, body: d ? JSON.stringify(d) : undefined }); const t = await r.text(); let j; try { j = JSON.parse(t); } catch { j = t.slice(0, 200); } return { status: r.status, body: j }; }, [method, url, data, headers]);
   return page;
 }
 const snap = async (page, name, full = false) => shots && page.screenshot({ path: path.join(shots, `${name}.png`), fullPage: full });
-const outbox = async (to, type) => (await (await fetch(`${STACK}/outbox`)).json()).filter((m) => m.to === to && m.type === type).at(-1);
+/** the newest email to someone whose subject contains the words */
+const mail = async (to, words) => (await (await fetch(`${STACK}/outbox`)).json()).filter((m) => m.to === to && m.type === "brevo" && m.subject.includes(words)).at(-1);
 const run = Date.now().toString(36), EMAIL = `mika.${run}@example.com`, PASS = "keychain-2026!";
 /** true once the text shows up, false after 8 s: pages stream in, so an instant read can be too early */
 const shows = (page, text, scope = "main") => page.waitForFunction(([s, t]) => [...document.querySelectorAll(s)].some((e) => e.innerText?.includes(t)), [scope, text], { timeout: 8000 }).then(() => true, () => false);
@@ -163,12 +164,22 @@ await mika.waitForURL("**/login?next=*");
 check("checkout asks visitors to sign in", true);
 await mika.fill("#email", EMAIL); await mika.fill("#password", "nope-nope"); await mika.click('form button:has-text("Log in")');
 check("wrong password is refused", await mika.locator("text=don't match").waitFor().then(() => true));
+check("and what was typed is still there", (await mika.inputValue("#email")) === EMAIL && (await mika.inputValue("#password")) === "nope-nope");
+await mika.click('button[aria-label="Show password"]'); check("the password can be shown", (await mika.getAttribute("#password", "type")) === "text");
 await register(mika, EMAIL, "Mika Santos", "?next=%2Fcheckout");
 check("registration asks for email confirmation", true);
 await go(mika, "/login"); await mika.fill("#email", EMAIL); await mika.fill("#password", PASS); await mika.click('form button:has-text("Log in")');
-check("unconfirmed accounts can't sign in", await mika.locator("text=Confirm your email first").waitFor().then(() => true));
-await mika.goto((await outbox(EMAIL, "signup")).codeLink);
+check("unconfirmed accounts can't sign in", await mika.locator("text=isn't confirmed yet").waitFor().then(() => true));
+/* never got the email, so signs up again with another password: the newest one counts */
+await register(mika, EMAIL, "Mika Santos", "?next=%2Fcheckout");
+await go(mika, "/login?next=%2Fcheckout"); await mika.fill("#email", EMAIL); await mika.fill("#password", PASS); await mika.click('form button:has-text("Log in")');
+await mika.click('button:has-text("Send a new link")'); await mika.waitForSelector("text=a new link is on its way");
+const confirm = await mail(EMAIL, "Confirm your");
+check("the confirmation email comes from the shop", confirm.from === "shop@example.com" && confirm.text.includes("Hi Mika"), JSON.stringify(confirm));
+await mika.goto(confirm.link);
 check("the emailed link signs in and returns to checkout", mika.url().endsWith("/checkout"), mika.url());
+const used = await person(); await used.goto(confirm.link); check("a used link says so and offers the way in", used.url().includes("/login?error=link") && await shows(used, "already used")); await used.context().close();
+{ const p = await person(); await p.goto(`${BASE}/?code=from-supabase`); check("an email link that lands on the homepage is still handled", p.url().includes("/login?error=browser"), p.url()); await p.context().close(); }
 await mika.waitForSelector("text=Your details");
 check("the cart came along", (await mika.textContent("main")).includes("Bernard") && (await mika.textContent("main")).includes("JOSH"));
 check("name is filled in from the account", (await mika.inputValue("#name")) === "Mika Santos");
@@ -230,7 +241,7 @@ let [o2] = await sql`select * from orders where order_number = ${r.body.orderNum
 check("prices sent by the browser are ignored", r.status === 200 && o2.total === 4000 && o2.deposit_due === 2000);
 r = await mika.api("POST", "/api/checkout", place({ item: { productSlug: "coffee-cups-clicker", variantKey: "face", design: { generator: "preset", text: "", font: "fredoka-one", colors: { body: "wood" }, accessory: "split-ring" } } }));
 check("a photo product can be ordered", r.status === 200, JSON.stringify(r));
-await go(mika, `/account/orders/${r.body.orderNumber}`); check("its order page shows the picture and version", (await mika.locator("main ul li img").count()) >= 1 && await shows(mika, "With a face"));
+await go(mika, `/account/orders/${r.body.orderNumber}`); check("its order page shows the picture and version", await mika.waitForSelector("main ul li img").then(() => true, () => false) && await shows(mika, "With a face"));
 const twice = place({});
 const pair = await Promise.all([mika.api("POST", "/api/checkout", twice), mika.api("POST", "/api/checkout", twice)]);
 const sameKey = await sql`select count(*)::int as n from orders where checkout_key = ${twice.checkoutKey}`;
@@ -243,15 +254,19 @@ for (const [name, over] of [
 const cross = await fetch(`${BASE}/api/checkout`, { method: "POST", headers: { "Content-Type": "application/json", Origin: "https://evil.example", Cookie: cookies.map((c) => `${c.name}=${c.value}`).join("; ") }, body: JSON.stringify(place({})) });
 check("requests from another site are refused", cross.status === 403);
 const item = (await sql`select id from order_items where order_id = ${order.id} order by position`).map((x) => x.id);
-for (const [m, u] of [["GET", `/api/admin/models/${item[0]}`], ["POST", `/api/admin/models/${item[0]}`], ["GET", `/api/admin/models/${item[0]}/plate`], ["POST", "/api/admin/upload"]]) check(`customer can't call ${m} ${u.replace(item[0], "…")}`, (await mika.api(m, u)).status === 403);
+for (const [m, u] of [["GET", `/api/admin/models/${item[0]}`], ["POST", `/api/admin/models/${item[0]}`], ["GET", `/api/admin/models/${item[0]}/plate`], ["POST", "/api/admin/upload"], ["POST", "/api/admin/products"], ["POST", "/api/admin/rings"]]) check(`customer can't call ${m} ${u.replace(item[0], "…")}`, (await mika.api(m, u)).status === 403);
 await go(mika, "/admin/orders"); check("customer is sent away from admin pages", new URL(mika.url()).pathname === "/account");
 r = await fetch(`${BASE}/admin`, { redirect: "manual" }); check("visitor is sent to sign in from admin", r.status === 307 && r.headers.get("location").includes("/login"));
 check("visitor can't read the cart API", (await fetch(`${BASE}/api/cart`)).status === 401);
 r = await fetch(`${BASE}/login?next=https://evil.example`); check("open redirects are ignored", !(await r.text()).includes('value="https://evil.example"'));
 
 const ben = await person(); const BEN = `ben.${run}@example.com`;
-await register(ben, BEN, "Ben Cruz"); await ben.goto((await outbox(BEN, "signup")).hashLink);
-check("token-hash email links work too", ben.url().includes("/account"), ben.url());
+await register(ben, BEN, "Ben Cruz"); await ben.goto((await mail(BEN, "Confirm your")).link);
+check("a new account lands on its own page", ben.url().endsWith("/account"), ben.url());
+{ const p = await person(); await go(p, "/register"); await p.fill("#name", "Ben Again"); await p.fill("#email", BEN); await p.fill("#password", PASS); await p.click('button:has-text("Create account")'); await p.waitForSelector("text=Check " + BEN);
+  await p.waitForTimeout(500); check("signing up twice tells only the owner, by email", !!(await mail(BEN, "You already have"))); await p.context().close(); }
+await go(ben, "/orders"); check("a customer without orders sees an empty orders page", await shows(ben, "You haven't ordered yet"));
+{ const p = await person(); await go(p, "/orders"); check("visitors are asked to log in on the orders page", await shows(p, "Log in to follow your orders")); await snap(p, "orders-visitor"); await go(p, "/account/orders"); check("the old orders address still leads there", p.url().includes("/login?next=%2Faccount%2Forders")); await p.context().close(); }
 await go(ben, `/account/orders/${order.order_number}`); check("another customer can't open the order", await shows(ben, "This page isn't here"));
 check("another customer can't pay it", (await ben.api("POST", `/api/orders/${order.order_number}/pay`, { method: "gcash", amount: "balance" })).status === 404);
 check("another customer can't poll it", (await ben.api("GET", `/api/orders/${order.order_number}/status`)).status === 404);
@@ -268,8 +283,9 @@ await go(mika, "/account/profile"); await mika.fill("#phone", "0918 222 3333"); 
 await go(mika, "/account/payments"); check("payment history has the reference", await shows(mika, "pay_"));
 
 /* ---------------------------------------------------------------- administrator */
-const boss = await person(); const BOSS = `boss.${run}@example.com`;
-await register(boss, BOSS, "Shop Owner"); await sql`select public.grant_admin(${BOSS})`; await boss.goto((await outbox(BOSS, "signup")).codeLink);
+const boss = await person({ bypassCSP: true }); const BOSS = `boss.${run}@example.com`; // photos come from the stand-in over plain http
+await register(boss, BOSS, "Shop Owner"); await sql`select public.grant_admin(${BOSS})`; await boss.goto((await mail(BOSS, "Confirm your")).link);
+{ const p = await person(); await go(p, "/login"); await p.fill("#email", BOSS); await p.fill("#password", PASS); await p.click('form button:has-text("Log in")'); await p.waitForURL("**/admin"); check("administrators land in the dashboard after logging in", true); await p.context().close(); }
 await go(boss, "/admin"); check("admin overview loads", await shows(boss, "Verified payments")); await snap(boss, "admin", true);
 await go(boss, `/admin/orders?q=${order.order_number}`); await shows(boss, order.order_number); check("admin finds the order", (await boss.locator("tbody tr").count()) === 1);
 await go(boss, "/admin/orders?q=josh"); await shows(boss, "JOSH"); check("admin can search by printed name", (await boss.locator("tbody tr").count()) >= 1);
@@ -287,8 +303,23 @@ check("admin downloads through a signed link", link.status() === 200 && link.url
 check("the storage bucket is private", (await fetch(`${STACK}/storage/v1/object/production-models/${m.models.parts[0].path}`)).status === 403);
 await boss.click('button:has-text("Inspect 3D model")'); await boss.waitForSelector("[role=dialog] canvas"); await boss.waitForTimeout(2500); await snap(boss, "admin-glb"); await boss.keyboard.press("Escape");
 const step = async (label) => { await boss.locator(`main button:has-text("${label}")`).first().click(); };
-await step("Confirm order"); await boss.waitForSelector("text=is now Confirmed"); await step("Start production"); await boss.waitForSelector("text=is now In Production"); await step("Mark ready for pickup"); await boss.waitForSelector("text=is now Ready for Pickup");
+await step("Confirm order"); await boss.waitForSelector("text=is now Confirmed"); await step("Start production"); await boss.waitForSelector("text=is now In Production"); 
+/* the customer has the orders page open while the shop works */
+await go(mika, "/orders"); check("orders page shows the stage", await shows(mika, "Next: Ready for Pickup") && await shows(mika, order.order_number)); await snap(mika, "orders-progress", true);
+await mika.waitForTimeout(2500);
+await boss.fill('input[name="note"]', "It came out great!"); await step("Mark ready for pickup"); await boss.waitForSelector("text=is now Ready for Pickup");
 check("order moves through production", true);
+check("the shop is told that the customer was emailed", await shows(boss, `Emailed ${EMAIL}`, "[data-sonner-toast]"));
+const pickup = await mail(EMAIL, "Ready for Pickup");
+check("the ready email says what to bring", pickup?.text.includes("It came out great! Bring your order number and the remaining ₱165") && pickup.link.endsWith(`/account/orders/${order.order_number}`), JSON.stringify(pickup?.text));
+if (shots) writeFileSync(path.join(shots, "email-ready.html"), pickup.html);
+await mika.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+check("an open orders page updates by itself", await shows(mika, "It came out great!") && await mika.locator('section[aria-label="Ready for pickup"]').count() === 1);
+check("and says so in a message", await shows(mika, "Ready for Pickup", "[data-sonner-toast]")); await snap(mika, "orders-ready", true);
+check("news is marked as read once seen", await mika.waitForFunction(() => !document.querySelector("header nav")?.textContent.includes("new"), null, { timeout: 9000 }).then(() => true, () => false) && (await sql`select count(*)::int as n from notifications where user_id = ${order.user_id} and read_at is null`)[0].n === 0);
+await go(mika, "/shop"); check("every other page shows the pickup banner", await shows(mika, `Order ${order.order_number} is ready for pickup`, "[role=status]")); await snap(mika, "pickup-banner");
+await go(mika, `/account/orders/${order.order_number}`); check("the order page has the pickup details and the updates", await shows(mika, "₱165 left to pay") && await shows(mika, "Updates")); await snap(mika, "order-ready", true);
+check("other customers see none of it", (await ben.api("GET", "/api/session")).body.updates.ready.length === 0 && !(await ben.api("GET", "/api/session")).body.updates.latest);
 await boss.waitForSelector('button:has-text("Record pickup")'); await step("Record pickup");
 check("pickup is blocked while money is owed", await boss.locator("text=The balance must be paid before pickup").waitFor().then(() => true));
 /* customer pays the balance online with Maya */
@@ -307,7 +338,9 @@ await go(boss, `/admin/orders/${order.id}`); await step("Record pickup"); await 
 /* manual payment on the second order */
 await go(boss, `/admin/orders/${o2.id}`); await boss.selectOption("#method", "gcash"); await boss.check('input[name=seen]'); await step("Record payment");
 check("manual GCash payment needs a reference", await boss.locator("text=Enter the GCash reference number").waitFor().then(() => true));
+await fetch(`${STACK}/debug/brevo?down=1`);
 await boss.fill("#reference", "1234567890"); await step("Record payment"); await boss.waitForSelector("text=₱20 recorded");
+check("a failed email is reported and doesn't undo the payment", await shows(boss, "didn't go out", "[data-sonner-toast]")); await fetch(`${STACK}/debug/brevo?down=0`);
 [o2] = await sql`select * from orders where id = ${o2.id}`; check("recorded deposit moves the order on", o2.status === "down_payment_received" && o2.amount_paid === 2000);
 /* settings that customers see */
 await go(boss, "/admin/payments"); await snap(boss, "admin-payments", true); await boss.fill("#percent", "30"); await step("Save payment settings"); await boss.waitForSelector("text=Payment settings saved");
@@ -321,12 +354,52 @@ r = await mika.api("POST", "/api/checkout", place({ item: { design: { ...design,
 r = await mika.api("POST", "/api/checkout", place({ item: { design: { ...design, colors: { letters: "red", plate: "sakura-pink" } } } })); const [o3] = await sql`select * from orders where order_number = ${r.body.orderNumber}`;
 check("new orders use the new 30% deposit", o3?.deposit_due === 1200, JSON.stringify(r)); check("old orders keep their terms", Number((await sql`select deposit_percent from orders where id = ${o2.id}`)[0].deposit_percent) === 50);
 await white.locator("input[name=available]").check(); await white.locator('button:has-text("Save")').click(); await boss.waitForTimeout(600);
-/* products */
-await go(boss, "/admin/products"); await snap(boss, "admin-products", true); await boss.fill("#name", `Mini keychain ${run}`); await boss.fill("#price", "28.50"); await step("Create draft"); await boss.waitForURL("**/admin/products/*-*");
-const slug = `mini-keychain-${run}`; check("drafts are hidden from customers", (await fetch(`${BASE}/product/${slug}`)).status === 404);
-await boss.waitForSelector("#status"); await boss.selectOption("#status", "active"); await step("Save product"); await boss.waitForSelector("text=Product saved"); await snap(boss, "admin-product-edit", true);
-await go(ben, `/product/${slug}`); check("published product is live with its price", await shows(ben, "₱28.50"));
-await boss.selectOption("#status", "archived"); await step("Save product"); await boss.waitForTimeout(900); check("archived product disappears", (await fetch(`${BASE}/product/${slug}`)).status === 404);
+/* products: a photo product from nothing to a paid order */
+const photo = async (color) => ({ name: "from phone.jpg", mimeType: "image/jpeg", buffer: await sharp({ create: { width: 3000, height: 2000, channels: 3, background: color } }).jpeg().toBuffer() });
+await go(boss, "/admin/products"); await snap(boss, "admin-products", true); await boss.click('a:has-text("Add product")'); await boss.waitForURL("**/admin/products/new"); await boss.waitForSelector("#name");
+const NAME = `Panda ${run}`, slug = `panda-${run}`;
+await boss.fill("#name", NAME); await boss.fill("#price", "120.50"); await boss.selectOption("#category", "new"); await boss.fill("#new-category", `Pets ${run}`); await boss.fill("#short", "A clicky panda");
+await step("Publish to the shop"); check("a product without a photo can't be published", await boss.waitForSelector("text=Add a photo before you publish").then(() => true)); check("and the form keeps what was typed", (await boss.inputValue("#name")) === NAME && (await boss.inputValue("#price")) === "120.50");
+await boss.setInputFiles("#photo-files", [await photo("#202638"), await photo("#e9b7c4")]); await boss.waitForFunction(() => document.querySelectorAll('input[aria-label^="Describe photo"]').length === 2);
+const stored = await boss.locator('li:has(input[aria-label="Describe photo 1"]) img').first().evaluate((i) => [i.naturalWidth, i.naturalHeight, i.src]);
+check("phone photos are made smaller before they're sent", stored[0] === 1600 && stored[1] === 1067, stored.join());
+await step("Add version"); await boss.fill('[aria-label="Name of version 1"]', "Sleepy"); await step("Add version"); await boss.fill('[aria-label="Name of version 2"]', "Awake"); await boss.fill('[aria-label="Price difference of version 2"]', "15");
+await step("Add version"); await boss.fill('[aria-label="Name of version 3"]', "Winking"); await boss.locator('li:has([aria-label="Name of version 3"]) input[type=checkbox]').uncheck();
+await boss.selectOption('[aria-label="Version shown in photo 2"]', { label: "Awake" });
+const addOption = (name) => boss.locator('section:has(h2:text-is("Options")) button', { hasText: new RegExp(`^${name}$`) }).last().click();
+await addOption("Color"); await boss.fill("#label-0", "Ears"); await boss.locator('label:has-text("Only these") input').check(); await boss.locator('button[aria-pressed]:has-text("Red")').click(); await boss.selectOption('[id^="start-"]', { label: "Red" });
+await addOption("Keychain ring"); await boss.waitForSelector('[aria-label="Choice 1 of Keychain ring"], [aria-label^="Choice 1 of"]');
+await boss.locator('button:has-text("Add choice")').click(); const ringName = `Ball chain ${run}`; const rings = await boss.locator('[aria-label^="Choice "]').count(); await boss.locator('[aria-label^="Choice "]').last().fill(ringName); await boss.locator(`[aria-label="Extra charge for ${ringName}"]`).fill("10");
+await boss.locator(`li:has([aria-label="Extra charge for ${ringName}"]) input[type=file]`).last().setInputFiles(await photo("#8fcbee")); await boss.waitForSelector(`[aria-label="Remove the photo of ${ringName}"]`);
+await addOption("Pick-one list"); await boss.fill("#label-2", "Gift box"); await boss.locator('[aria-label^="Choice 1 of"]').fill("No box"); await boss.locator('button:has-text("Add choice")').click(); await boss.locator('[aria-label^="Choice 2 of"]').fill("Kraft box"); await boss.locator('[aria-label="Extra charge for Kraft box"]').fill("20");
+await snap(boss, "admin-product-new", true);
+await step("Save as draft"); await boss.waitForURL(/admin\/products\/[0-9a-f-]{36}/); check("a new product starts as a draft customers can't see", (await fetch(`${BASE}/product/${slug}`)).status === 404);
+await boss.waitForSelector("#slug"); await step("Publish to the shop"); await boss.waitForSelector("text=is now in the shop"); await snap(boss, "admin-product-edit", true);
+const [made] = await sql`select p.*, (select jsonb_agg(o.key order by o.sort_order) from customization_options o where o.product_id = p.id) as keys, (select count(*)::int from product_variants v where v.product_id = p.id) as versions from products p where slug = ${slug}`;
+check("everything typed is stored", made.base_price === 12050 && made.images.length === 2 && !!made.images[1].variant && made.versions === 3 && made.keys.join() === "ears,accessory,gift-box", JSON.stringify([made.base_price, made.images, made.keys]));
+const cara = await person({ bypassCSP: true }); await go(cara, `/product/${slug}`); check("the product is in the shop with its price and versions", await shows(cara, "₱120.50") && await shows(cara, "₱135.50") && await shows(cara, "Out of stock")); await snap(cara, "product-photo", true);
+await go(cara, `/shop?category=pets-${run}`); check("and in its new category", (await cara.locator("article").count()) === 1);
+await go(cara, `/customize/${slug}`); await cara.waitForSelector('button:has-text("Awake")'); const pic = () => cara.locator('section[aria-label="Preview"] img').first().getAttribute("src"); const firstPic = await pic();
+await cara.click('button:has-text("Awake")'); check("choosing a version shows its photo", (await pic()) !== firstPic && (await pic()) === made.images[1].url);
+check("a version that's out of stock can't be chosen", await cara.locator('button:has-text("Winking")').isDisabled()); check("only the offered colors are there", (await cara.locator('[role=radiogroup][aria-label="Ears color"] [role=radio]').count()) === 2);
+await cara.click(`button:has-text("${ringName}")`); await cara.click('button:has-text("Kraft box")'); check("the price adds up (120.50 + 15 + 10 + 20)", await shows(cara, "₱165.50", "aside")); await snap(cara, "studio-new-product");
+await cara.click('aside button:has-text("Add to cart")'); await cara.waitForSelector("[role=dialog] >> text=Kraft box"); check("the cart lists every choice", await shows(cara, ringName, "[role=dialog]") && await shows(cara, "Awake", "[role=dialog]")); await cara.context().close();
+const panda = { productSlug: slug, variantKey: made.images[1].variant, design: { generator: "preset", text: "", font: "fredoka-one", colors: { ears: "red" }, accessory: "split-ring", choices: { "gift-box": "nothing-like-this" } } };
+r = await mika.api("POST", "/api/checkout", place({ item: panda })); check("the server refuses a made-up choice", r.status === 409 && r.body.error.includes("gift box"), JSON.stringify(r));
+panda.design.colors.ears = "grape"; r = await mika.api("POST", "/api/checkout", place({ item: panda })); check("and a color this product doesn't come in", r.status === 409 && r.body.error.includes("doesn't come in Grape"), JSON.stringify(r));
+const kraft = (await sql`select config from customization_options where product_id = ${made.id} and key = 'gift-box'`)[0].config.choices.find((c) => c.label === "Kraft box").key;
+panda.design.colors.ears = "red"; panda.design.choices["gift-box"] = kraft; r = await mika.api("POST", "/api/checkout", place({ item: panda }));
+const [o4] = await sql`select o.total, i.snapshot from orders o join order_items i on i.order_id = o.id where o.order_number = ${r.body.orderNumber}`; check("an order for it has the right price and choices", o4?.total === 15550 && o4.snapshot.choices[0].name === "Kraft box" && o4.snapshot.photo === made.images[1].url, JSON.stringify(o4));
+/* one ring list for the whole shop */
+boss.on("dialog", (d) => d.accept()); await boss.locator('button:has-text("Rings,")').click(); await step("Use on every product"); await boss.waitForSelector("text=use this ring list now");
+const lists = await sql`select jsonb_array_length(config->'choices') as n from customization_options o join products p on p.id = o.product_id where o.key = 'accessory' and p.status <> 'archived'`; check("one press puts the ring list on every product", lists.length > 3 && lists.every((l) => l.n === rings), JSON.stringify(lists));
+await step("Archive product"); await boss.waitForSelector("text=is archived"); check("archived product disappears", (await fetch(`${BASE}/product/${slug}`)).status === 404);
+/* a product drawn in 3D keeps the parts its model needs */
+await go(boss, "/admin/products/new"); await boss.waitForSelector("#name"); await boss.click('[role=radio]:has-text("Name keychain")'); await boss.fill("#name", `Mini keychain ${run}`); await boss.fill("#price", "28.50"); await step("Publish to the shop"); await boss.waitForURL(/admin\/products\/[0-9a-f-]{36}/);
+await go(ben, `/product/mini-keychain-${run}`); check("a generated product can still be added", await shows(ben, "₱28.50"));
+const [mini] = await sql`select id from products where slug = ${`mini-keychain-${run}`}`;
+r = await boss.api("POST", "/api/admin/products", { id: mini.id, generator: "name-keychain", name: "Mini", slug: `mini-keychain-${run}`, category: "", newCategory: "Keychains", price: 2850, short: "", description: "", status: "active", available: true, days: [3, 5], maxQuantity: 10, position: null, images: [], variants: [], options: [] });
+check("its 3D parts can't be removed", r.status === 400 && r.body.error.includes("part of the 3D model"), JSON.stringify(r)); await sql`update products set status = 'archived' where id = ${mini.id}`;
 const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
 const up = (bytes, name) => boss.evaluate(async ([b, n]) => { const f = new FormData(); f.set("file", new File([Uint8Array.from(b)], n, { type: "image/png" })); return (await fetch("/api/admin/upload", { method: "POST", body: f })).status; }, [[...bytes], name]);
 check("image upload works", (await up(png, "a.png")) === 200); check("a script renamed to .png is refused", (await up(Buffer.from("<script>alert(1)</script>"), "b.png")) === 415);
@@ -336,15 +409,16 @@ await sql`update payment_settings set deposit_percent = 50`;
 
 /* ---------------------------------------------------------------- password reset and sign out */
 await go(ben, "/forgot-password"); await ben.fill("#email", BEN); await ben.click('button:has-text("Send reset link")'); await ben.waitForSelector("text=reset link is on its way");
-await ben.goto((await outbox(BEN, "recovery")).hashLink); check("reset link opens the new password form", ben.url().endsWith("/reset-password"), ben.url());
+await ben.goto((await mail(BEN, "Reset your")).link); check("reset link opens the new password form", ben.url().endsWith("/reset-password"), ben.url());
 await ben.fill("#password", "another-pass-1"); await ben.fill("#confirm", "another-pass-1"); await ben.click('button:has-text("Save password")'); await ben.waitForSelector("text=Your password was changed"); check("password is changed", true);
-await ben.locator('main form button:has-text("Log out")').last().click(); await ben.waitForURL("**/login*"); await go(ben, "/account"); check("signing out ends the session", ben.url().includes("/login"));
+await ben.locator('main button:has-text("Log out")').last().click(); await ben.waitForURL("**/login*"); await go(ben, "/account"); check("signing out ends the session", ben.url().includes("/login"));
+check("and only on this device", (await (await fetch(`${STACK}/debug/logouts`)).json()).every((x) => x === "local"));
 await ben.fill("#email", BEN); await ben.fill("#password", "another-pass-1"); await ben.click('form button:has-text("Log in")'); await ben.waitForURL("**/account"); check("new password works", true);
 
 /* ---------------------------------------------------------------- phones and weak devices */
 for (const [name, w, h] of [["phone", 390, 844], ["small phone", 360, 640], ["tablet", 820, 1180]]) {
   const p = await person({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true });
-  for (const u of ["/", "/shop", "/product/clicker", "/customize/customized-name-clicker", "/cart", "/login", "/how-it-works"]) {
+  for (const u of ["/", "/shop", "/product/clicker", "/customize/customized-name-clicker", "/cart", "/login", "/orders", "/how-it-works"]) {
     await go(p, u); await p.waitForTimeout(250);
     const over = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     check(`${name} ${u} has no sideways scroll`, over <= 0, `${over}px`);

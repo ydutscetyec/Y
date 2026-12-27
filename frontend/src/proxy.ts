@@ -10,6 +10,13 @@ export async function proxy(req: NextRequest) {
   const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_ANON_KEY;
   let res = NextResponse.next({ request: req });
   if (!url || !key) return res;
+  if (req.nextUrl.pathname === "/") {
+    // Supabase sends people here when it doesn't recognise the address an email link should return to
+    const to = req.nextUrl.clone();
+    if (to.searchParams.has("code")) to.pathname = "/auth/confirm";
+    else { to.pathname = "/login"; to.search = "?error=link"; }
+    return NextResponse.redirect(to);
+  }
   const supabase = createServerClient(url, key, {
     cookieOptions: { path: "/", sameSite: "lax", httpOnly: true, secure: req.headers.get("x-forwarded-proto") === "https" },
     cookies: {
@@ -33,4 +40,5 @@ export async function proxy(req: NextRequest) {
   return res;
 }
 
-export const config = { matcher: ["/account/:path*", "/customize/:path*", "/admin/:path*", "/checkout/:path*", "/login", "/register", "/reset-password", "/api/((?!webhooks|health|catalog).*)"] };
+export const config = { matcher: [{ source: "/", has: [{ type: "query", key: "code" }] }, { source: "/", has: [{ type: "query", key: "error_code" }] },
+  "/orders/:path*", "/account/:path*", "/customize/:path*", "/admin/:path*", "/checkout/:path*", "/login", "/register", "/reset-password", "/forgot-password", "/api/((?!webhooks|health|catalog).*)"] };

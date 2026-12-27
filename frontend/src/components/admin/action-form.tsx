@@ -1,9 +1,10 @@
 "use client";
 
+import { unstable_rethrow } from "next/navigation";
 import { startTransition, useActionState, useRef } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import type { FormState } from "@/lib/server/auth-actions";
+import type { FormState } from "@/lib/form-state";
 
 type Action = (s: FormState, f: FormData) => Promise<FormState>;
 
@@ -14,7 +15,10 @@ export function ActionForm({ action, submit, children, className, variant = "pri
   const form = useRef<HTMLFormElement>(null);
   // Report from inside the action, not an effect: saving often re-renders this form away.
   const [, run, busy] = useActionState(async (prev: FormState, data: FormData) => {
-    const next = await action(prev, data);
+    const next = await action(prev, data).catch((e): FormState => {
+      unstable_rethrow(e); // redirects travel as errors
+      return { error: "That didn't go through. The website may have just been updated: refresh this page and try again." };
+    });
     if (next.message) { toast.success(next.message); if (reset) form.current?.reset(); }
     if (next.error) toast.error(next.error, { duration: 7000 });
     return next;

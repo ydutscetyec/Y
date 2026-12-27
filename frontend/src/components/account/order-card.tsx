@@ -5,7 +5,7 @@ import type { OrderSnapshot } from "@/lib/server/orders";
 import { ORDER_STATUS, paidLabel, type OrderStatus } from "@/lib/status";
 import { SnapshotArt } from "./order-item";
 
-export interface OrderRow { order_number: string; status: OrderStatus; created_at: string; total: number; amount_paid: number; balance: number; deposit_due: number; first: OrderSnapshot; pieces: number }
+export interface OrderRow { order_number: string; status: OrderStatus; created_at: string; total: number; amount_paid: number; balance: number; deposit_due: number; first: OrderSnapshot; pieces: number; news?: { title: string; body: string; at: string } | null }
 
 export function OrderCard({ o }: { o: OrderRow }) {
   const paid = paidLabel(o), s = ORDER_STATUS[o.status];

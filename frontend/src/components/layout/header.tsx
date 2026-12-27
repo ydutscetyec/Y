@@ -20,10 +20,11 @@ const LINKS = [
   { href: "/", label: "Home" },
   { href: "/shop", label: "Shop" },
   { href: "/customize", label: "Customize" },
+  { href: "/orders", label: "My Orders" },
   { href: "/how-it-works", label: "How It Works" },
   { href: "/about", label: "About" },
 ];
-const isActive = (path: string, href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`) || (href === "/shop" && path.startsWith("/product/")));
+const isActive = (path: string, href: string) => (href === "/" ? path === "/" : path === href || (href === "/orders" && path.startsWith("/account/orders")) || path.startsWith(`${href}/`) || (href === "/shop" && path.startsWith("/product/")));
 
 function SearchBox({ onDone }: { onDone: () => void }) {
   const { products } = useCatalog();
@@ -44,12 +45,17 @@ function SearchBox({ onDone }: { onDone: () => void }) {
   );
 }
 
+const News = ({ n, className }: { n: number; className?: string }) => (
+  <span className={cn("tabular grid h-5 min-w-5 place-items-center rounded-full bg-[#c62f35] px-1 text-xs font-bold text-white", className)}>{n > 9 ? "9+" : n}<span className="sr-only"> new</span></span>
+);
+
 export function Header() {
   const path = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [menu, setMenu] = useState(false);
   const [search, setSearch] = useState(false);
-  const { user } = useSession();
+  const { user, updates } = useSession();
+  const news = updates?.unread ?? 0;
   const mounted = useMounted();
   const count = useCart((s) => s.lines.reduce((n, l) => n + l.quantity, 0));
   const { open, setOpen } = useCart();
@@ -69,7 +75,7 @@ export function Header() {
     <header className={cn("sticky top-0 z-40 transition-[background-color,box-shadow] duration-200", dark ? "on-dark bg-deep" : "bg-white", scrolled && "shadow-[0_1px_0_var(--color-line)]")}>
       <div className="wrap grid h-17 grid-cols-[1fr_auto] items-center gap-4 lg:grid-cols-[1fr_auto_1fr]">
         <div className="flex items-center gap-1">
-          <button type="button" className={cn(icon, "-ml-3 lg:hidden")} aria-label="Open menu" onClick={() => setMenu(true)}><Menu className="size-5.5" /></button>
+          <button type="button" className={cn(icon, "-ml-3 lg:hidden")} aria-label={news ? `Open menu, ${news} order ${news === 1 ? "update" : "updates"}` : "Open menu"} onClick={() => setMenu(true)}><Menu className="size-5.5" />{news > 0 && <span aria-hidden className="absolute right-1.5 top-1.5 size-2.5 rounded-full bg-[#e5484d] ring-2 ring-white" />}</button>
           <Link href="/" className="rounded-sm" aria-label="Y Technologies, home"><Logo dark={dark} height={33} /></Link>
         </div>
         <nav aria-label="Main" className="hidden lg:block">
@@ -81,7 +87,7 @@ export function Header() {
                   <Link href={l.href} aria-current={on ? "page" : undefined}
                     className={cn("relative block rounded-md px-3.5 py-2 text-[0.95rem] font-medium transition-colors duration-150", dark ? "text-white/85 hover:text-white" : "text-ink hover:text-blue",
                       on && "font-semibold after:absolute after:inset-x-3.5 after:bottom-0.5 after:h-[3px] after:rounded-full after:bg-current", on && (dark ? "text-white" : "text-navy"))}>
-                    {l.label}
+                    {l.label}{l.href === "/orders" && news > 0 && <News n={news} className="absolute -right-0.5 top-0" />}
                   </Link>
                 </li>
               );
@@ -102,7 +108,7 @@ export function Header() {
       <Sheet open={menu} onOpenChange={setMenu} title="Menu" side="left">
         <nav aria-label="Mobile"><ul className="p-3">
           {LINKS.map((l) => (
-            <li key={l.href}><Link href={l.href} onClick={() => setMenu(false)} aria-current={isActive(path, l.href) ? "page" : undefined} className="block rounded-md px-3 py-3.5 font-display text-xl font-bold text-navy hover:bg-sky aria-[current=page]:bg-sky">{l.label}</Link></li>
+            <li key={l.href}><Link href={l.href} onClick={() => setMenu(false)} aria-current={isActive(path, l.href) ? "page" : undefined} className="block rounded-md px-3 py-3.5 font-display text-xl font-bold text-navy hover:bg-sky aria-[current=page]:bg-sky">{l.label}{l.href === "/orders" && news > 0 && <News n={news} className="ml-2 inline-grid align-middle" />}</Link></li>
           ))}
         </ul></nav>
       </Sheet>

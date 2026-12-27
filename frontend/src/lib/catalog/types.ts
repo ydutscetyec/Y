@@ -1,4 +1,4 @@
-import type { DesignConfig, GeneratorKey, Role } from "@/lib/geometry/types";
+import type { DesignConfig, GeneratorKey } from "@/lib/geometry/types";
 
 export interface FilamentColor {
   slug: string;
@@ -17,14 +17,20 @@ export interface TextOption {
   config: { min: number; max: number; default: string; help?: string; uppercase?: boolean; charge?: ChargeRule };
 }
 export interface FontOption { key: string; kind: "font"; label: string; config: { choices: string[]; default: string } }
-export interface ColorOption { key: Role; kind: "color"; label: string; config: { default: string; needsText?: boolean } }
+/** `choices` limits the part to some filament colors. Left out, every color is offered. */
+export interface ColorOption { key: string; kind: "color"; label: string; config: { default: string; needsText?: boolean; choices?: string[] } }
+/**
+ * A pick-one list. The one keyed "accessory" is the keychain ring, which the preview draws;
+ * any other key is a list the shop made up, like a scent or a gift box.
+ */
 export interface AccessoryOption {
   key: string; kind: "accessory"; label: string;
-  config: { default: string; choices: { key: string; label: string; amount: number; unavailable?: boolean }[] };
+  config: { default: string; choices: Choice[] };
 }
+export interface Choice { key: string; label: string; amount: number; unavailable?: boolean; image?: string }
 export type Option = TextOption | FontOption | ColorOption | AccessoryOption;
 
-export interface Variant { key: string; name: string; priceDelta: number; scale?: number }
+export interface Variant { key: string; name: string; priceDelta: number; scale?: number; unavailable?: boolean }
 export interface Preset { text: string; colors: DesignConfig["colors"]; accessory: string }
 
 export interface Product {
@@ -40,7 +46,8 @@ export interface Product {
   isAvailable: boolean;
   productionDays: [number, number];
   maxQuantity: number;
-  images: { url: string; alt: string }[];
+  /** `variant` ties a photo to one version, shown when the customer picks it */
+  images: { url: string; alt: string; variant?: string }[];
   presets: Preset[];
   variants: Variant[];
   options: Option[];

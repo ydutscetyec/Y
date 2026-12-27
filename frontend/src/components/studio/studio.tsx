@@ -14,9 +14,9 @@ import { Preview } from "@/components/preview/preview";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/form";
 import { Notice, Skeleton } from "@/components/ui/misc";
-import { accessoryOption, checkDesign, contrastNote, defaultDesign, fontOption, partLabel, textOption, variantLabel } from "@/lib/catalog/design";
+import { accessoryOption, checkDesign, choiceOptions, colorsFor, contrastNote, defaultDesign, fontOption, isCustomizable, partLabel, textOption, variantLabel, variantOf } from "@/lib/catalog/design";
 import { photoFor } from "@/lib/catalog/photos";
-import type { Product } from "@/lib/catalog/types";
+import type { Choice, Product } from "@/lib/catalog/types";
 import { draft, keyOf, useCart, type CartLine } from "@/lib/cart/store";
 import { cn } from "@/lib/cn";
 import { hexMap } from "@/lib/color";
@@ -39,8 +39,8 @@ export function StudioLoader({ product, editKey, saved }: { product: Product; ed
     const base = defaultDesign(product);
     const ok = d?.design?.generator === product.generator;
     setStart({
-      design: ok ? { ...base, ...d!.design, colors: { ...base.colors, ...d!.design.colors } } : base,
-      variantKey: d?.variantKey ?? product.variants[0]?.key ?? null,
+      design: ok ? { ...base, ...d!.design, colors: { ...base.colors, ...d!.design.colors }, ...(base.choices ? { choices: { ...base.choices, ...d!.design.choices } } : {}) } : base,
+      variantKey: variantOf(product, d?.variantKey)?.key ?? null,
       quantity: d?.quantity ?? 1,
       editing: line ? editKey : null,
     });
@@ -53,8 +53,9 @@ export function StudioLoader({ product, editKey, saved }: { product: Product; ed
 function Opening({ product }: { product: Product }) {
   const { colors } = useCatalog();
   const d = defaultDesign(product);
-  const { design } = tryBuild({ ...d, scale: product.variants[0]?.scale });
-  const photo = product.generator === "preset" ? photoFor(product) : null;
+  const first = variantOf(product);
+  const { design } = tryBuild({ ...d, scale: first?.scale });
+  const photo = product.generator === "preset" ? photoFor(product, first?.key) : null;
   return (
     <div className="min-h-[120dvh] border-t border-line lg:grid lg:h-[calc(100dvh-4.25rem)] lg:min-h-[41rem] lg:grid-cols-[23rem_minmax(0,1fr)_20rem]" role="status" aria-label="Opening the studio">
       <div className="grid h-[44dvh] min-h-72 place-items-center border-b border-line bg-soft p-8 lg:order-2 lg:h-auto lg:border-0">{design && <DesignSvg design={design} colors={hexMap(d.colors, colors)} className="max-h-full w-full max-w-xl" />}
@@ -80,6 +81,21 @@ function Section({ title, value, children, open = true }: { title: string; value
 
 const pill = "flex w-full items-center justify-between gap-3 rounded-md border px-3.5 py-3 text-left text-[0.95rem] transition-colors duration-150 disabled:opacity-45";
 
+/** One pick-one list: sizes, rings, or whatever the shop added. */
+function Choices({ list, value, onPick }: { list: Choice[]; value: string | null | undefined; onPick: (key: string) => void }) {
+  return (
+    <div className="grid gap-2">
+      {list.map((c) => (
+        <button key={c.key} type="button" disabled={c.unavailable} aria-pressed={c.key === value} onClick={() => onPick(c.key)} className={cn(pill, c.image && "py-2 pl-2", c.key === value ? "border-blue bg-sky font-semibold text-navy" : "border-line hover:border-faint")}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <span className="flex min-w-0 items-center gap-3">{c.image && <img src={c.image} alt="" loading="lazy" className="size-12 shrink-0 rounded-[5px] bg-soft object-cover" />}{c.label}</span>
+          <span className="tabular shrink-0 text-sm font-normal text-muted">{c.unavailable ? "Out of stock" : c.amount ? `${c.amount > 0 ? "+" : "−"}${peso(Math.abs(c.amount))}` : "Included"}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function Studio({ product, start }: { product: Product; start: StudioStart }) {
   const { colors } = useCatalog();
   const { user, authReady } = useSession();
@@ -94,19 +110,21 @@ export function Studio({ product, start }: { product: Product; start: StudioStar
     if (!start.editing) draft.save(product.slug, { design: d.design, variantKey: d.variantKey, quantity });
   }, [d.design, d.variantKey, quantity, product.slug, start.editing]);
 
-  const t = textOption(product), font = fontOption(product), acc = accessoryOption(product);
+  const t = textOption(product), font = fontOption(product), acc = accessoryOption(product), lists = choiceOptions(product);
   const accessory = acc?.config.choices.find((c) => c.key === d.design.accessory);
-  const available = useMemo(() => colors.filter((c) => c.isAvailable), [colors]);
   const showRing = d.design.accessory !== "none";
-  const label = `${product.name}${d.design.text ? ` that says ${d.design.text}` : ""}, ${d.roles.map((r) => `${colors.find((c) => c.slug === d.design.colors[r.key])?.name ?? ""} ${r.label.toLowerCase()}`).join(", ")}`;
+  const label = [`${product.name}${d.design.text ? ` that says ${d.design.text}` : ""}`, ...d.roles.map((r) => `${colors.find((c) => c.slug === d.design.colors[r.key])?.name ?? ""} ${r.label.toLowerCase()}`)].join(", ");
   const blocker = d.issues[0]?.message ?? null;
   const total = d.price.unit * quantity;
 
   function shuffle() {
+    const inStock = d.roles.map((r) => colorsFor(r, colors).filter((c) => c.isAvailable));
+    if (inStock.some((l) => !l.length)) return;
     for (let tries = 0; tries < 40; tries++) {
-      const next = { ...d.design, colors: Object.fromEntries(d.roles.map((r) => [r.key, available[Math.floor(Math.random() * available.length)].slug])) };
+      const next = { ...d.design, colors: Object.fromEntries(d.roles.map((r, i) => [r.key, inStock[i][Math.floor(Math.random() * inStock[i].length)].slug])) };
       const used = Object.values(next.colors);
-      if (new Set(used).size === used.length && !contrastNote(product, next, colors)) return d.setDesign({ ...d.design, colors: { ...d.design.colors, ...next.colors } });
+      // a short color list may not allow a different color for every part
+      if (tries === 39 || (new Set(used).size === used.length && !contrastNote(product, next, colors))) return d.setDesign({ ...d.design, colors: { ...d.design.colors, ...next.colors } });
     }
   }
 
@@ -201,30 +219,24 @@ export function Studio({ product, start }: { product: Product; start: StudioStar
         </Section>}
         {product.variants.length > 1 && (
           <Section title={variantLabel(product)} value={d.variant?.name}>
-            <div className="grid gap-2">
-              {product.variants.map((v) => (
-                <button key={v.key} type="button" aria-pressed={v.key === d.variantKey} onClick={() => d.setVariantKey(v.key)} className={cn(pill, v.key === d.variantKey ? "border-blue bg-sky font-semibold text-navy" : "border-line hover:border-faint")}>
-                  {v.name}<span className="tabular text-sm font-normal text-muted">{v.priceDelta ? `${v.priceDelta > 0 ? "+" : "−"}${peso(Math.abs(v.priceDelta))}` : "Included"}</span>
-                </button>
-              ))}
-            </div>
+            <Choices list={product.variants.map((v) => ({ key: v.key, label: v.name, amount: v.priceDelta, unavailable: v.unavailable, image: product.images.find((x) => x.variant === v.key)?.url }))} value={d.variantKey} onPick={d.setVariantKey} />
           </Section>
         )}
         {acc && (
           <Section title={acc.label} value={accessory?.label}>
-            <div className="grid gap-2">
-              {acc.config.choices.map((c) => (
-                <button key={c.key} type="button" disabled={c.unavailable} aria-pressed={c.key === d.design.accessory} onClick={() => d.setAccessory(c.key)} className={cn(pill, c.key === d.design.accessory ? "border-blue bg-sky font-semibold text-navy" : "border-line hover:border-faint")}>
-                  {c.label}<span className="tabular text-sm font-normal text-muted">{c.unavailable ? "Out of stock" : c.amount ? `+${peso(c.amount)}` : "Included"}</span>
-                </button>
-              ))}
-            </div>
+            <Choices list={acc.config.choices} value={d.design.accessory} onPick={d.setAccessory} />
           </Section>
         )}
+        {lists.map((o) => (
+          <Section key={o.key} title={o.label} value={o.config.choices.find((c) => c.key === d.design.choices?.[o.key])?.label}>
+            <Choices list={o.config.choices} value={d.design.choices?.[o.key]} onPick={(k) => d.setChoice(o.key, k)} />
+          </Section>
+        ))}
+        {!isCustomizable(product) && product.variants.length < 2 && product.description && <p className="whitespace-pre-line border-t border-line pt-4 text-muted">{product.description}</p>}
       </section>
 
       <aside aria-label="Design summary" className="flex flex-col overflow-y-auto border-line px-5 py-5 max-lg:border-t max-lg:pb-32 lg:order-3 lg:border-l">
-        <h2 className="text-base">Your design</h2>
+        <h2 className="text-base">{isCustomizable(product) ? "Your design" : "Your order"}</h2>
         <dl className="mt-4 grid gap-3 text-[0.95rem]">
           {d.design.text && <div className="flex justify-between gap-4"><dt className="text-muted">{t?.label}</dt><dd className="truncate font-semibold">{d.design.text}</dd></div>}
           {d.roles.map((r) => {
@@ -232,6 +244,7 @@ export function Studio({ product, start }: { product: Product; start: StudioStar
             return <div key={r.key} className="flex justify-between gap-4"><dt className="text-muted">{partLabel(product, r.key)}</dt><dd className="flex items-center gap-2 font-medium">{c?.name}<Swatch hex={c?.hex ?? "#ccc"} /></dd></div>;
           })}
           {accessory && <div className="flex justify-between gap-4"><dt className="text-muted">{acc?.label}</dt><dd className="font-medium">{accessory.label}</dd></div>}
+          {lists.map((o) => <div key={o.key} className="flex justify-between gap-4"><dt className="text-muted">{o.label}</dt><dd className="text-right font-medium">{o.config.choices.find((c) => c.key === d.design.choices?.[o.key])?.label}</dd></div>)}
           {product.variants.length > 1 && <div className="flex justify-between gap-4"><dt className="text-muted">{variantLabel(product)}</dt><dd className="font-medium">{d.variant?.name}</dd></div>}
           {d.built && <div className="flex justify-between gap-4"><dt className="text-muted">Printed size</dt><dd className="tabular font-medium">{d.built.size.map((n) => Math.round(n)).join(" × ")} mm</dd></div>}
           <div className="flex justify-between gap-4"><dt className="text-muted">Production</dt><dd className="font-medium">{product.productionDays[0] === product.productionDays[1] ? product.productionDays[0] : product.productionDays.join(" to ")} days</dd></div>

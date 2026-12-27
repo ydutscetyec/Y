@@ -5,31 +5,32 @@ import { sql } from "./db";
 import { ready } from "./env";
 
 const TTL = 30_000;
-let cached: { at: number; value: Catalog } | null = null;
-let loading: Promise<Catalog> | null = null;
-let version = 0;
+interface Memory { cached: { at: number; value: Catalog } | null; loading: Promise<Catalog> | null; version: number }
+// Pages and API routes are separate bundles with their own copy of this module. The memory
+// has to be shared, or a product saved through the API stays invisible on the pages.
+const memory = ((globalThis as unknown as { __catalog?: Memory }).__catalog ??= { cached: null, loading: null, version: 0 });
 
 /** Called after every admin change, so a read that started before it can't put old data back. */
 export function forgetCatalog() {
-  version++;
-  cached = null;
-  loading = null;
+  memory.version++;
+  memory.cached = null;
+  memory.loading = null;
 }
 
 /** The layout, the page and its metadata all ask at once; they share one read. */
 function load(): Promise<Catalog> {
-  const mine = version;
+  const mine = memory.version;
   const work: Promise<Catalog> = loadCatalog()
     .catch((error) => {
       console.error("[catalog] read failed, trying once more", error);
       return loadCatalog();
     })
     .then((value) => {
-      if (mine === version) cached = { at: Date.now(), value };
+      if (mine === memory.version) memory.cached = { at: Date.now(), value };
       return value;
     })
-    .finally(() => { if (loading === work) loading = null; });
-  return (loading = work);
+    .finally(() => { if (memory.loading === work) memory.loading = null; });
+  return (memory.loading = work);
 }
 
 /**
@@ -42,15 +43,15 @@ function load(): Promise<Catalog> {
 export async function getCatalog({ fresh = false } = {}): Promise<Catalog> {
   if (!ready.database) return starterCatalog();
   if (fresh) return load();
-  if (cached && Date.now() - cached.at < TTL) return cached.value;
-  const last = cached;
+  const last = memory.cached;
+  if (last && Date.now() - last.at < TTL) return last.value;
   try {
-    return await (loading ?? load());
+    return await (memory.loading ?? load());
   } catch (error) {
     if (!last) throw error;
     console.error("[catalog] serving the last good copy", error);
     // don't make every visitor wait for the same failure while it recovers
-    if (cached === last) cached = { at: Date.now() - TTL + 10_000, value: last.value };
+    if (memory.cached === last) memory.cached = { at: Date.now() - TTL + 10_000, value: last.value };
     return last.value;
   }
 }
@@ -70,33 +71,39 @@ export function toProduct(r: Row): Product {
 
 export const PRODUCT_SELECT = `
   select p.*, c.slug as category,
-    coalesce((select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('key', v.key, 'name', v.name, 'priceDelta', v.price_delta, 'scale', v.scale)) order by v.sort_order)
-      from public.product_variants v where v.product_id = p.id and v.is_active), '[]') as variants,
+    coalesce((select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('key', v.key, 'name', v.name, 'priceDelta', v.price_delta, 'scale', v.scale, 'unavailable', case when not v.is_active then true end)) order by v.sort_order)
+      from public.product_variants v where v.product_id = p.id), '[]') as variants,
     coalesce((select jsonb_agg(jsonb_build_object('key', o.key, 'kind', o.kind, 'label', o.label, 'config', o.config) order by o.sort_order)
       from public.customization_options o where o.product_id = p.id and o.is_active), '[]') as options
   from public.products p join public.product_categories c on c.id = p.category_id`;
 
+const list = (query: string) => `(select coalesce(json_agg(x), '[]') from (${query}) x)`;
+const one = (query: string) => `(select row_to_json(x) from (${query}) x)`;
+/**
+ * Everything in one query: one round trip, one connection, and every part belongs together.
+ * As six parallel queries, the live shop once got its answers crossed by the pooler and
+ * showed settings where products belong ("undefined% down payment", an empty shop).
+ */
+const CATALOG = `select
+  ${list("select slug, name, description from public.product_categories where is_active order by sort_order, name")} as categories,
+  ${list(`${PRODUCT_SELECT} where p.status = 'active' and c.is_active order by p.sort_order, p.name`)} as products,
+  ${list(`select slug, name, hex, is_available as "isAvailable", is_calibrated as "isCalibrated" from public.filament_colors order by sort_order, name`)} as colors,
+  ${one(`select deposit_percent::float as "depositPercent", gcash_enabled as "gcashEnabled", maya_enabled as "mayaEnabled",
+      allow_full_payment as "allowFullPayment", minimum_online_amount as "minimumOnlineAmount",
+      in_person_enabled as "inPersonEnabled", in_person_instructions as "inPersonInstructions" from public.payment_settings`)} as payment,
+  ${one(`select location_name as "locationName", address, instructions, hours from public.pickup_settings`)} as pickup,
+  ${one(`select announcement, announcement_enabled as "announcementEnabled", support_email as "supportEmail", support_phone as "supportPhone",
+      facebook_url as "facebookUrl", instagram_url as "instagramUrl", tiktok_url as "tiktokUrl" from public.site_settings`)} as site`;
+
 async function loadCatalog(): Promise<Catalog> {
-  const db = sql();
-  const [categories, products, colors, [pay], [pick], [site]] = await Promise.all([
-    db`select slug, name, description from product_categories where is_active order by sort_order, name`,
-    db.unsafe(`${PRODUCT_SELECT} where p.status = 'active' and c.is_active order by p.sort_order, p.name`),
-    db`select slug, name, hex, is_available as "isAvailable", is_calibrated as "isCalibrated" from filament_colors order by sort_order, name`,
-    db`select deposit_percent::float as "depositPercent", gcash_enabled as "gcashEnabled", maya_enabled as "mayaEnabled",
-         allow_full_payment as "allowFullPayment", minimum_online_amount as "minimumOnlineAmount",
-         in_person_enabled as "inPersonEnabled", in_person_instructions as "inPersonInstructions" from payment_settings`,
-    db`select location_name as "locationName", address, instructions, hours from pickup_settings`,
-    db`select announcement, announcement_enabled as "announcementEnabled", support_email as "supportEmail", support_phone as "supportPhone",
-         facebook_url as "facebookUrl", instagram_url as "instagramUrl", tiktok_url as "tiktokUrl" from site_settings`,
-  ]);
+  const [r] = await sql().unsafe(CATALOG);
+  // never cache something that isn't a catalogue, whatever the connection handed back
+  const sane = Array.isArray(r?.products) && r.products.every((p: Row) => p.id && p.slug && p.name && Number.isInteger(p.base_price))
+    && Array.isArray(r.colors) && r.colors.length > 0 && Array.isArray(r.categories) && (!r.payment || Number.isFinite(r.payment.depositPercent));
+  if (!sane) throw new Error("The database answered with something that isn't the catalogue");
   const base = starterCatalog();
   return {
-    live: true,
-    categories: categories as unknown as Catalog["categories"],
-    products: products.map((r) => toProduct(r)),
-    colors: colors as unknown as Catalog["colors"],
-    payment: (pay as unknown as Catalog["payment"]) ?? base.payment,
-    pickup: (pick as unknown as Catalog["pickup"]) ?? base.pickup,
-    site: (site as unknown as Catalog["site"]) ?? base.site,
+    live: true, categories: r.categories, products: r.products.map(toProduct), colors: r.colors,
+    payment: r.payment ?? base.payment, pickup: r.pickup ?? base.pickup, site: r.site ?? base.site,
   };
 }

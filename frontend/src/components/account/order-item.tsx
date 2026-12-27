@@ -26,6 +26,7 @@ export function OrderItemRow({ item, children }: { item: { snapshot: OrderSnapsh
         <ul className="mt-2 flex flex-wrap gap-x-3.5 gap-y-1 text-sm text-muted">
           {s.colors.map((c) => <li key={c.role} className="flex items-center gap-1.5"><Swatch hex={c.hex} className="size-3.5" />{c.label}: {c.name}</li>)}
           {s.accessory && <li>{s.accessory}</li>}
+          {s.choices?.map((c) => <li key={c.label}>{c.label}: {c.name}</li>)}
           {s.sizeMm && <li className="tabular">{s.sizeMm.map((n) => Math.round(n)).join(" × ")} mm</li>}
         </ul>
         {children}

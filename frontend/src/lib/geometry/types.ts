@@ -22,8 +22,11 @@ export interface DesignConfig {
   generator: GeneratorKey;
   text: string;
   font: string;
-  colors: Partial<Record<Role, string>>;
+  /** by part. The generated shapes use the roles above; a photo product names its own parts. */
+  colors: Partial<Record<Role, string>> & Record<string, string | undefined>;
   accessory: string;
+  /** answers to the shop's own pick-one lists: option key to choice key */
+  choices?: Record<string, string>;
 }
 
 export type Solid =

@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Website settings" };
 export default async function Page() {
   await requireAdminPage();
   const [s] = await sql()`select * from site_settings`;
-  const services = [["Database", ready.database], ["Accounts", ready.auth], ["File storage", ready.storage], ["PayMongo", ready.payments], ["Model generator", ready.generator]] as const;
+  const services = [["Database", ready.database], ["Accounts", ready.auth], ["File storage", ready.storage], ["Email (Brevo)", ready.email], ["PayMongo", ready.payments], ["Model generator", ready.generator]] as const;
   return (
     <>
       <PageHead title="Website Settings" />
@@ -27,6 +27,7 @@ export default async function Page() {
         </Panel>
         <Panel title="Connected services" note="Set through environment variables on Render">
           <ul className="grid gap-3 text-sm">{services.map(([k, ok]) => <li key={k} className="flex justify-between">{k}<Badge tone={ok ? "ok" : "warn"}>{ok ? "Connected" : "Not connected"}</Badge></li>)}</ul>
+          <p className="mt-4 text-sm text-muted">{ready.email ? `Emails are sent from ${env.emailFrom.email}.` : "To send emails, set BREVO_API_KEY and EMAIL_FROM. The steps are in docs/DEPLOYMENT.md."}</p>
           <p className="mt-4 break-all border-t border-line pt-3 text-sm text-muted">Website address: {env.siteUrl}</p>
         </Panel>
       </div>

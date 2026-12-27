@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { checkDesign, defaultDesign, lineKey } from "./design";
+import { checkDesign, defaultDesign, lineKey, startingPrice } from "./design";
 import { depositFor, priceOf, textCharge } from "./pricing";
 import { starterCatalog } from "./starter";
+import type { Product } from "./types";
 
 const cat = starterCatalog();
 const [keychain, clicker, nameClicker] = cat.products;
@@ -21,6 +22,32 @@ describe("pricing", () => {
     expect([at("A"), at("LEO"), at("JOSHUA")]).toEqual([4000, 11000, 21500]);
   });
   it("charges nothing for a blank clicker", () => expect(textCharge({ mode: "tiers", tiers: [{ upTo: 1, amount: 500 }] }, 0)).toBe(0));
+});
+
+describe("a product the shop added itself", () => {
+  const p: Product = {
+    ...clicker, slug: "panda", generator: "preset", basePrice: 12000, presets: [],
+    variants: [{ key: "sleepy", name: "Sleepy", priceDelta: -1000 }, { key: "awake", name: "Awake", priceDelta: 1500 }, { key: "wink", name: "Winking", priceDelta: -5000, unavailable: true }],
+    options: [
+      { key: "ears", kind: "color", label: "Ears", config: { default: "white", choices: ["white", "red"] } },
+      { key: "gift-box", kind: "accessory", label: "Gift box", config: { default: "none", choices: [{ key: "none", label: "No box", amount: 0 }, { key: "kraft", label: "Kraft box", amount: 2000 }, { key: "tin", label: "Tin", amount: 4000, unavailable: true }] } },
+    ],
+  };
+  const issues = (over: object, variant: string | null = "awake") => checkDesign(p, { ...defaultDesign(p), ...over }, cat.colors, variant).issues.map((i) => i.message);
+  it("adds the version and every choice to the price", () => expect(priceOf(p, { ...defaultDesign(p), choices: { "gift-box": "kraft" } }, "awake").unit).toBe(15500));
+  it("starts at the cheapest version that is in stock", () => expect(startingPrice(p)).toBe(11000));
+  it("starts with the first choice of every list", () => expect(defaultDesign(p).choices).toEqual({ "gift-box": "none" }));
+  it("accepts what is offered", () => expect(issues({ choices: { "gift-box": "kraft" }, colors: { ears: "red" } })).toEqual([]));
+  it("refuses what isn't", () => {
+    expect(issues({ colors: { ears: "grape" } })).toEqual(["The ears doesn't come in Grape. Pick another color."]);
+    expect(issues({ choices: { "gift-box": "gold" } })).toEqual(["Choose a gift box."]);
+    expect(issues({ choices: { "gift-box": "tin" } })[0]).toContain("Tin is out of stock");
+    expect(issues({}, "wink")[0]).toContain("Winking is out of stock");
+  });
+  it("keeps different choices on separate cart lines", () => {
+    const d = defaultDesign(p);
+    expect(lineKey("panda", "awake", d)).not.toBe(lineKey("panda", "awake", { ...d, choices: { "gift-box": "kraft" } }));
+  });
 });
 
 describe("deposit", () => {

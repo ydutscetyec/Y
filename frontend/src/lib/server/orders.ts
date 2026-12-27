@@ -1,6 +1,6 @@
 import "server-only";
 import { z } from "zod";
-import { checkDesign, partLabel, accessoryOption, variantOf } from "@/lib/catalog/design";
+import { checkDesign, choiceOptions, partLabel, accessoryOption, variantOf } from "@/lib/catalog/design";
 import { photoFor } from "@/lib/catalog/photos";
 import { depositFor, priceOf, type PriceLine } from "@/lib/catalog/pricing";
 import type { Catalog } from "@/lib/catalog/types";
@@ -9,6 +9,7 @@ import { peso } from "@/lib/money";
 import { HttpError, type SessionUser } from "./auth";
 import { getCatalog } from "./catalog";
 import { asServer, sql, type Tx } from "./db";
+import { sendLater, sendOrderUpdate, type OrderMail } from "./email";
 import { ready } from "./env";
 import { createSession, expireSession, retrieveSession, type OnlineMethod, type PaidPayment } from "./paymongo";
 
@@ -16,8 +17,9 @@ export const designSchema = z.object({
   generator: z.enum(["name-keychain", "clicker", "name-clicker", "preset"]),
   text: z.string().max(60),
   font: z.string().max(40),
-  colors: z.record(z.string().max(20), z.string().max(40)),
+  colors: z.record(z.string().max(40), z.string().max(40)),
   accessory: z.string().max(40),
+  choices: z.record(z.string().max(40), z.string().max(40)).optional(),
 });
 export const lineSchema = z.object({
   productSlug: z.string().max(80),
@@ -42,6 +44,7 @@ export interface OrderSnapshot {
   design: DesignConfig;
   colors: { role: string; label: string; slug: string; name: string; hex: string }[];
   accessory: string | null;
+  choices?: { label: string; name: string }[];
   /** measured from the generated shape; a product sold from photos has none */
   sizeMm: [number, number, number] | null;
   /** the photo the customer saw, for products we don't draw */
@@ -67,6 +70,7 @@ export function quote(lines: z.infer<typeof lineSchema>[], catalog: Catalog) {
         return { role, label: partLabel(product, role), slug: c.slug, name: c.name, hex: c.hex };
       }),
       accessory: accessoryOption(product)?.config.choices.find((c) => c.key === design.accessory)?.label ?? null,
+      choices: choiceOptions(product).map((o) => ({ label: o.label, name: o.config.choices.find((c) => c.key === design.choices?.[o.key])!.label })),
       sizeMm: built ? (built.size.map((n) => Math.round(n * 10) / 10) as [number, number, number]) : null,
       photo: built ? null : (photoFor(product, line.variantKey)?.url ?? null),
       priceLines,
@@ -96,6 +100,7 @@ export async function placeOrder(user: SessionUser, input: z.infer<typeof checko
     if (!inPerson && ready.livePayments && items.some((i) => !i.product.priceConfirmed))
       throw new HttpError(409, "We're still confirming the price of an item in your cart. Contact us before paying.");
     const { due } = depositFor(total, payment);
+    let fresh = false;
     orderNumber = await asServer(user.id, async (tx) => {
       const [o] = await tx`
         insert into orders (user_id, customer_name, customer_email, customer_phone, notes, total, deposit_percent, deposit_due, checkout_key)
@@ -111,8 +116,13 @@ export async function placeOrder(user: SessionUser, input: z.infer<typeof checko
           values (${o.id}, ${i.product.id}, ${tx.json(i.snapshot as never)}, ${i.unit}, ${i.quantity}, ${i.total}, ${position})`;
       await tx`delete from cart_items where cart_id in (select id from carts where user_id = ${user.id})`;
       await notify(tx, user.id, o.id, `Order ${o.order_number} placed`, `Pay the ${peso(due)} down payment to start production.`);
+      fresh = true;
       return o.order_number as string;
     });
+    if (fresh) sendLater(sendOrderUpdate({
+      email: input.email, name: input.name, number: orderNumber, status: "pending_payment", title: `Order ${orderNumber} placed`, balance: total,
+      body: `Thanks for your order. Pay the ${peso(due)} down payment to start production.${inPerson && payment.inPersonInstructions ? ` ${payment.inPersonInstructions}` : ""}`,
+    }));
   }
   if (inPerson) return { orderNumber, redirectUrl: `/account/orders/${orderNumber}?placed=1` };
   return { orderNumber, redirectUrl: await startPayment(user, orderNumber, input.method as OnlineMethod, input.payInFull ? "full" : "deposit") };
@@ -179,7 +189,8 @@ export type PaymentOutcome = "applied" | "duplicate" | "unknown_session" | "amou
  * PayMongo: a verified webhook, or a server-to-server lookup with the secret key.
  */
 export async function applyPaidSession(sessionId: string, paid: PaidPayment): Promise<PaymentOutcome> {
-  return asServer(null, async (tx) => {
+  let mail: OrderMail | null = null;
+  const outcome = await asServer(null, async (tx): Promise<PaymentOutcome> => {
     const [p] = await tx`select * from payments where checkout_session_id = ${sessionId} for update`;
     if (!p) return "unknown_session";
     if (p.status === "paid" || p.status === "refunded") return "duplicate";
@@ -188,12 +199,16 @@ export async function applyPaidSession(sessionId: string, paid: PaidPayment): Pr
       return "amount_mismatch";
     }
     await tx`update payments set status = 'paid', paid_at = now(), provider_payment_id = ${paid.id}, reference = ${paid.id} where id = ${p.id}`;
-    const [o] = await tx`select id, user_id, order_number, balance, status from orders where id = ${p.order_id}`;
-    await notify(tx, o.user_id, o.id, `Payment received for ${o.order_number}`, o.balance > 0 ? `${peso(p.amount)} received. ${peso(o.balance)} is due at pickup.` : `${peso(p.amount)} received. Your order is fully paid.`);
+    const [o] = await tx`select id, user_id, order_number, balance, status, customer_email, customer_name from orders where id = ${p.order_id}`;
+    const title = `Payment received for ${o.order_number}`, body = o.balance > 0 ? `${peso(p.amount)} received. ${peso(o.balance)} is due at pickup.` : `${peso(p.amount)} received. Your order is fully paid.`;
+    await notify(tx, o.user_id, o.id, title, body);
+    mail = { email: o.customer_email, name: o.customer_name, number: o.order_number, status: o.status, title, body, balance: o.balance };
     if (o.status === "cancelled")
       await tx`insert into admin_audit_logs (action, entity, entity_id, detail) values ('payment_after_cancellation', 'orders', ${o.id}, ${tx.json({ amount: p.amount })})`;
     return "applied";
   }, "Payment confirmed by PayMongo");
+  if (outcome === "applied" && mail) sendLater(sendOrderUpdate(mail));
+  return outcome;
 }
 
 /** Used on the return page: asks PayMongo directly instead of trusting that the browser came back. */

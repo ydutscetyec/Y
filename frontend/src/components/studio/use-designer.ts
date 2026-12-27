@@ -5,7 +5,7 @@ import { checkDesign, contrastNote, defaultDesign, variantOf, visibleColorOption
 import { priceOf } from "@/lib/catalog/pricing";
 import type { FilamentColor, Product } from "@/lib/catalog/types";
 import { hexMap } from "@/lib/color";
-import type { DesignConfig, Role } from "@/lib/geometry/types";
+import type { DesignConfig } from "@/lib/geometry/types";
 
 /**
  * One design object drives the 2D view, the 3D view, the price and the cart line.
@@ -13,7 +13,7 @@ import type { DesignConfig, Role } from "@/lib/geometry/types";
  */
 export function useDesigner(product: Product, colors: FilamentColor[], start?: { design: DesignConfig; variantKey: string | null }) {
   const [design, setDesign] = useState<DesignConfig>(() => start?.design ?? defaultDesign(product));
-  const [variantKey, setVariantKey] = useState<string | null>(start?.variantKey ?? product.variants[0]?.key ?? null);
+  const [variantKey, setVariantKey] = useState<string | null>(start?.variantKey ?? variantOf(product)?.key ?? null);
   const deferredText = useDeferredValue(design.text);
   const slow = useMemo(() => ({ ...design, text: deferredText }), [design, deferredText]);
   const checked = useMemo(() => checkDesign(product, slow, colors, variantKey), [product, slow, colors, variantKey]);
@@ -25,8 +25,9 @@ export function useDesigner(product: Product, colors: FilamentColor[], start?: {
     setVariantKey,
     variant: variantOf(product, variantKey),
     setText: (text: string) => setDesign((d) => ({ ...d, text })),
-    setColor: (role: Role, slug: string) => setDesign((d) => ({ ...d, colors: { ...d.colors, [role]: slug } })),
+    setColor: (role: string, slug: string) => setDesign((d) => ({ ...d, colors: { ...d.colors, [role]: slug } })),
     setAccessory: (accessory: string) => setDesign((d) => ({ ...d, accessory })),
+    setChoice: (list: string, choice: string) => setDesign((d) => ({ ...d, choices: { ...d.choices, [list]: choice } })),
     setFont: (font: string) => setDesign((d) => ({ ...d, font })),
     built: checked.built,
     issues: checked.issues,

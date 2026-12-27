@@ -47,6 +47,9 @@ jobs:
       # throwaway values for the local stand-ins, not credentials
       PAYMONGO_SECRET_KEY: sk_test_local
       PAYMONGO_WEBHOOK_SECRET: whsk_local
+      BREVO_API_KEY: local-brevo-key
+      BREVO_API_BASE: http://localhost:54321/brevo
+      EMAIL_FROM: Y Technologies <shop@example.com>
       GENERATOR_URL: http://127.0.0.1:8000
       GENERATOR_API_KEY: ci-generator-key-0123456789
       SITE_URL: http://localhost:3000

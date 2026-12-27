@@ -41,7 +41,19 @@ git push -u origin main
 5. Authentication > Emails: point the links at this site, so they also work when the email is opened on another device.
    - Confirm signup: `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=signup`
    - Reset password: `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery`
-6. **Before customers sign up:** set up custom SMTP (Authentication > Emails > SMTP Settings). Supabase's built-in sender only delivers to members of your own Supabase team, so customers would never get their confirmation email.
+6. **Before customers sign up:** connect email (next section). Supabase's built-in sender only delivers to members of your own Supabase team and stops at 2 emails an hour, so customers would never get their confirmation email.
+
+### Email
+
+The website sends its own emails through [Brevo](https://www.brevo.com): account confirmation, password reset, order placed, payment received and every status change, including "ready for pickup". The free plan covers 300 emails a day. It uses Brevo's web API because Render's free plan blocks the ports ordinary email (SMTP) needs.
+
+1. Create a Brevo account. Senders, Domains & Dedicated IPs > Senders: add the address customers should see, and confirm it from the email Brevo sends you. A Gmail address works to start with; an address on your own domain is less likely to land in spam.
+2. Settings > SMTP & API > API keys: create a key.
+3. Settings > Security > Authorized IPs: turn off blocking of unknown IP addresses. Render's addresses change, and Brevo would start refusing the website.
+4. On the Render **website** service > Environment, add `BREVO_API_KEY` (the key) and `EMAIL_FROM`, for example `Y Technologies <you@gmail.com>`. Save, and let it redeploy.
+5. `/admin/settings` should now show "Email (Brevo): Connected". Create a test account with an address that isn't yours at Supabase.
+
+With Brevo connected, steps 4 and 5 above no longer matter: the links are built by the website itself.
 
 ## 3. Render
 
@@ -53,7 +65,7 @@ git push -u origin main
 
 1. New > Blueprint > choose the repository. Render reads `render.yaml` and creates two services.
 2. Enter the values it asks for. Leave the two PayMongo values as `unset` for now if you don't have them; checkout then stays off. (Replace them in step 4.)
-3. When both are live, open `https://YOUR-SITE/api/health`. Each connected service shows `true`.
+3. When both are live, open `https://YOUR-SITE/api/health`. Each connected service shows `true`, and `version` is the commit that is running.
 4. Register on the site, confirm your email, then run `select public.grant_admin('you@example.com');` in the Supabase SQL editor.
 5. In `/admin`, work through "Before you launch": prices, pickup, contact details, colors.
 
@@ -100,7 +112,8 @@ This integration was built from PayMongo's documentation and tested against a lo
 | Symptom | Check |
 |---|---|
 | "Accounts aren't connected" | `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_ANON_KEY` are all set |
-| No confirmation email | Custom SMTP (step 2.6) and Authentication > Logs |
+| No confirmation email | `/admin/settings` shows Email as connected; then the Render logs (search for `[email]`) and Brevo > Transactional > Logs. 401 in the logs is usually step 3 of "Email" |
+| Pages load for ever, or show the wrong things | Compare `version` in `/api/health` with the latest commit on GitHub. If it's older, Render hasn't deployed it: Manual Deploy > Deploy latest commit |
 | Email link says it expired | Redirect URLs include `/auth/confirm**` |
 | Paid, but the order is still pending | PayMongo > Webhooks > recent deliveries. 401 means the secret doesn't match. Opening the order page also re-checks with PayMongo. |
 | STL download times out | The free generator was asleep. Wait a minute and try again. |

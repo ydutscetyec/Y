@@ -19,6 +19,13 @@ export const env = {
     return v && !/^https?:/.test(v) ? `http://${v}` : v; // Render gives host:port
   },
   get generatorKey() { return read("GENERATOR_API_KEY"); },
+  get brevoKey() { return read("BREVO_API_KEY"); },
+  get brevoBase() { return (read("BREVO_API_BASE") || "https://api.brevo.com/v3").replace(/\/+$/, ""); },
+  /** "Y Technologies <shop@example.com>" or just the address. It has to be a verified sender in Brevo. */
+  get emailFrom() {
+    const v = read("EMAIL_FROM"), m = /^(.*?)<([^<>\s]+@[^<>\s]+)>$/.exec(v);
+    return m ? { name: m[1].trim().replace(/^"|"$/g, "") || "Y Technologies", email: m[2] } : { name: "Y Technologies", email: v };
+  },
 };
 
 export const ready = {
@@ -29,4 +36,5 @@ export const ready = {
   get payments() { return /^sk_(test|live)_\w+/.test(env.paymongoSecret) && env.paymongoWebhookSecret.length >= 8; },
   get livePayments() { return env.paymongoSecret.startsWith("sk_live_"); },
   get generator() { return !!(env.generatorUrl && env.generatorKey); },
+  get email() { return env.brevoKey.length > 10 && env.emailFrom.email.includes("@"); },
 };
