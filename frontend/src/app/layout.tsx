@@ -18,7 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
     metadataBase: new URL(env.siteUrl),
     title: { default: title, template: `%s | ${brand.name}` },
     description: brand.description,
-    openGraph: { type: "website", siteName: brand.name, title, description: brand.description, url: "/", locale: "en_PH", images: [{ url: "/og.png?v=2", width: 1200, height: 630, alt: "Personalized 3D-printed keychains and clickers" }] },
+    openGraph: { type: "website", siteName: brand.name, title, description: brand.description, url: "/", locale: "en_PH", images: [{ url: "/og.png?v=3", width: 2400, height: 1260, alt: "Personalized 3D-printed keychains and clickers" }] },
     twitter: { card: "summary_large_image" },
   };
 }

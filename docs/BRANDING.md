@@ -6,7 +6,7 @@ No logo file was supplied, so the site uses a **temporary** keycap mark. To repl
 
 1. Put your files in `frontend/public/brand/`: one for light backgrounds, one for the navy header and footer. SVG is best; a PNG 200 px tall or more with a transparent background works.
 2. In `frontend/src/lib/brand.ts` set the two paths, set `ratio` to width ÷ height, and set `temporary: false`.
-3. Replace `frontend/src/app/icon.svg` (browser tab) and `frontend/public/og.png` (1200 × 630, shown when a link is shared).
+3. Replace `frontend/src/app/icon.svg` (browser tab) and `frontend/public/og.png` (2400 × 1260, shown when a link is shared; raise its `?v=` in `layout.tsx`, or Facebook keeps the old one).
 
 ## Other assets
 
