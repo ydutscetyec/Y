@@ -7,6 +7,8 @@ export const fontOption = (p: Product) => p.options.find((o): o is FontOption =>
 export const colorOptions = (p: Product) => p.options.filter((o): o is ColorOption => o.kind === "color");
 /** The keychain ring. */
 export const accessoryOption = (p: Product) => p.options.find((o): o is AccessoryOption => o.kind === "accessory" && o.key === "accessory");
+/** Whether to draw the ring. A cart or saved design may still name one the shop stopped offering. */
+export const showsRing = (p: Product | undefined, d: Pick<DesignConfig, "accessory">) => !!p && !!accessoryOption(p) && d.accessory !== "none";
 /** The shop's own pick-one lists. */
 export const choiceOptions = (p: Product) => p.options.filter((o): o is AccessoryOption => o.kind === "accessory" && o.key !== "accessory");
 /** Colors a part can be printed in, in palette order. */
@@ -25,14 +27,14 @@ export const isCustomizable = (p: Pick<Product, "options">) => p.options.length 
 export function defaultDesign(p: Product, preset?: Preset): DesignConfig {
   const colors: DesignConfig["colors"] = {};
   for (const o of colorOptions(p)) colors[o.key] = preset?.colors[o.key] ?? o.config.default;
-  const lists = choiceOptions(p);
+  const lists = choiceOptions(p), ring = accessoryOption(p);
   return {
     ...(lists.length ? { choices: Object.fromEntries(lists.map((o) => [o.key, o.config.default])) } : {}),
     generator: p.generator,
     text: preset ? preset.text : (textOption(p)?.config.default ?? ""),
     font: fontOption(p)?.config.default ?? "fredoka-one",
     colors,
-    accessory: preset?.accessory ?? accessoryOption(p)?.config.default ?? "none",
+    accessory: ring ? (preset?.accessory ?? ring.config.default) : "none",
   };
 }
 

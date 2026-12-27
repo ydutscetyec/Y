@@ -4,7 +4,7 @@ import { DeleteDesign } from "@/components/account/delete-design";
 import { ItemArt } from "@/components/shop/item-art";
 import { Button } from "@/components/ui/button";
 import { Empty, PageHead } from "@/components/ui/misc";
-import { variantOf } from "@/lib/catalog/design";
+import { showsRing, variantOf } from "@/lib/catalog/design";
 import { photoFor } from "@/lib/catalog/photos";
 import { hexMap } from "@/lib/color";
 import { tryBuild } from "@/lib/geometry";
@@ -28,7 +28,7 @@ export default async function Page() {
             const { design } = tryBuild({ ...c, scale: p && variantOf(p, r.variant_key)?.scale });
             return (
               <li key={r.id}>
-                <div className="grid h-40 place-items-center rounded-lg bg-soft p-4"><ItemArt design={design} colors={hexMap(c.colors, colors)} showRing={c.accessory !== "none"} photo={p && photoFor(p, r.variant_key)?.url} title={r.name} /></div>
+                <div className="grid h-40 place-items-center rounded-lg bg-soft p-4"><ItemArt design={design} colors={hexMap(c.colors, colors)} showRing={showsRing(p, c)} photo={p && photoFor(p, r.variant_key)?.url} title={r.name} /></div>
                 <h2 className="mt-3 truncate text-base">{r.name}</h2>
                 <p className="text-sm text-muted">{p?.name ?? "No longer sold"}, {formatDate(r.created_at)}</p>
                 <div className="mt-3 flex gap-2">{p && <Button asChild size="sm" variant="outline"><Link href={`/customize/${p.slug}?saved=${r.id}`}>Open</Link></Button>}<DeleteDesign id={r.id} name={r.name} /></div>

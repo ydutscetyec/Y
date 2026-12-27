@@ -14,7 +14,7 @@ import { Preview } from "@/components/preview/preview";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/form";
 import { Notice, Skeleton } from "@/components/ui/misc";
-import { accessoryOption, checkDesign, choiceOptions, colorsFor, contrastNote, defaultDesign, fontOption, isCustomizable, partLabel, textOption, variantLabel, variantOf } from "@/lib/catalog/design";
+import { accessoryOption, checkDesign, choiceOptions, colorsFor, contrastNote, defaultDesign, fontOption, isCustomizable, partLabel, showsRing, textOption, variantLabel, variantOf } from "@/lib/catalog/design";
 import { photoFor, thumbOf } from "@/lib/catalog/photos";
 import type { Choice, Product } from "@/lib/catalog/types";
 import { draft, keyOf, useCart, type CartLine } from "@/lib/cart/store";
@@ -58,7 +58,7 @@ function Opening({ product }: { product: Product }) {
   const photo = product.generator === "preset" ? photoFor(product, first?.key) : null;
   return (
     <div className="min-h-[120dvh] border-t border-line lg:grid lg:h-[calc(100dvh-4.25rem)] lg:min-h-[41rem] lg:grid-cols-[23rem_minmax(0,1fr)_20rem]" role="status" aria-label="Opening the studio">
-      <div className="grid h-[44dvh] min-h-72 place-items-center border-b border-line bg-soft p-8 lg:order-2 lg:h-auto lg:border-0">{design && <DesignSvg design={design} colors={hexMap(d.colors, colors)} className="max-h-full w-full max-w-xl" />}
+      <div className="grid h-[44dvh] min-h-72 place-items-center border-b border-line bg-soft p-8 lg:order-2 lg:h-auto lg:border-0">{design && <DesignSvg design={design} colors={hexMap(d.colors, colors)} showRing={showsRing(product, d)} className="max-h-full w-full max-w-xl" />}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {photo && <img src={photo.url} alt="" className="size-full min-h-0 rounded-lg object-contain" />}</div>
       <div className="grid content-start gap-5 border-line p-5 lg:order-1 lg:border-r"><p className="font-display text-h3 font-bold text-navy">{product.name}</p><Skeleton className="h-11" /><Skeleton className="h-11" /><Skeleton className="h-44" /></div>
@@ -112,7 +112,7 @@ export function Studio({ product, start }: { product: Product; start: StudioStar
 
   const t = textOption(product), font = fontOption(product), acc = accessoryOption(product), lists = choiceOptions(product);
   const accessory = acc?.config.choices.find((c) => c.key === d.design.accessory);
-  const showRing = d.design.accessory !== "none";
+  const showRing = showsRing(product, d.design);
   const label = [`${product.name}${d.design.text ? ` that says ${d.design.text}` : ""}`, ...d.roles.map((r) => `${colors.find((c) => c.slug === d.design.colors[r.key])?.name ?? ""} ${r.label.toLowerCase()}`)].join(", ");
   const blocker = d.issues[0]?.message ?? null;
   const total = d.price.unit * quantity;

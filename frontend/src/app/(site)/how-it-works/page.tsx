@@ -26,7 +26,7 @@ export default async function Page() {
       <ol className="mt-12 grid gap-14 lg:gap-20">
         {steps.map((s, i) => (
           <li key={s.t} className="grid items-center gap-x-16 gap-y-7 lg:grid-cols-2">
-            <div className={`grid aspect-[16/10] place-items-center overflow-hidden rounded-lg bg-sky ${i % 2 ? "lg:order-2" : ""}`}>{s.art}</div>
+            <div className={`grid aspect-[16/10] grid-rows-[100%] place-items-center overflow-hidden rounded-lg bg-sky ${i % 2 ? "lg:order-2" : ""}`}>{s.art}</div>
             <div><h2 className="flex items-baseline gap-4 text-h2"><span className="tabular text-faint">{String(i + 1).padStart(2, "0")}</span>{s.t}</h2><p className="mt-3 max-w-[48ch] text-lead text-muted">{s.d}</p></div>
           </li>
         ))}

@@ -47,7 +47,7 @@ export function RenderLab() {
           return (
             <group key={n} position={(i.at ?? [0, 0, 0]) as never} rotation={(i.rot ?? [0, 0, 0]) as never} scale={i.s ?? 1}>
               <group rotation={[-Math.PI / 2, 0, 0]}>
-                <DesignModel design={d} colors={colors} showRing={i.ring ?? true} explode={i.explode} />
+                <DesignModel design={d} colors={colors} showRing={i.ring ?? false} explode={i.explode} />
               </group>
             </group>
           );

@@ -16,7 +16,7 @@ interface Props {
  * The 2D view: the production outlines drawn from above, with a drawn edge for thickness.
  * Has no browser dependencies, so cart lines, orders and product cards render on the server.
  */
-export function DesignSvg({ design, colors, showRing = true, title, className, pad = 5 }: Props) {
+export function DesignSvg({ design, colors, showRing = false, title, className, pad = 5 }: Props) {
   const id = useId();
   const { bounds: b, ring } = design;
   const r = params.ring.outer_r - params.ring.wire_r;

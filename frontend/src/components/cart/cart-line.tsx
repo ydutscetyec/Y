@@ -6,7 +6,7 @@ import { useMemo } from "react";
 import { useCatalog } from "@/components/layout/catalog-context";
 import { ItemArt } from "@/components/shop/item-art";
 import { Swatch } from "@/components/studio/palette";
-import { accessoryOption, checkDesign, choiceOptions, colorOptions, variantOf } from "@/lib/catalog/design";
+import { accessoryOption, checkDesign, choiceOptions, colorOptions, showsRing, variantOf } from "@/lib/catalog/design";
 import { photoFor } from "@/lib/catalog/photos";
 import { priceOf } from "@/lib/catalog/pricing";
 import { keyOf, useCart, type CartLine } from "@/lib/cart/store";
@@ -55,7 +55,7 @@ export function CartLineView({ line, compact = false, onNavigate }: { line: Cart
   return (
     <li className={cn("grid gap-x-5 gap-y-3 py-5", compact ? "grid-cols-[6.5rem_1fr]" : "grid-cols-[7rem_1fr] sm:grid-cols-[13rem_1fr]")}>
       <div className={cn("grid place-items-center self-start rounded-md bg-soft p-2", compact ? "h-24" : "h-24 sm:h-36")}>
-        <ItemArt design={v.built} colors={v.hex} showRing={line.design.accessory !== "none"} photo={p.generator === "preset" ? v.photo : null} title={`${p.name} ${line.design.text}`.trim()} />
+        <ItemArt design={v.built} colors={v.hex} showRing={showsRing(p, line.design)} photo={p.generator === "preset" ? v.photo : null} title={`${p.name} ${line.design.text}`.trim()} />
       </div>
       <div className="min-w-0">
         <div className="flex items-start justify-between gap-3">

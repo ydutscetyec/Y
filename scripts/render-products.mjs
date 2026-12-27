@@ -70,7 +70,9 @@ for (const [name, shot] of Object.entries(shots)) {
       const mask = `<svg xmlns="http://www.w3.org/2000/svg" width="${box.width}" height="${box.height}"><linearGradient id="g" x2="${x2}" y2="${y2}">${stops}</linearGradient><rect width="100%" height="100%" fill="url(#g)"/></svg>`;
       image = await sharp(image).composite([{ input: Buffer.from(mask), blend: "dest-in" }]).png().toBuffer();
     }
-  const info = await sharp(image).webp({ quality: 88, alphaQuality: 92 }).toFile(path.join(out, `${name}.webp`));
+  // the site serves these as they are, so this is the size customers download
+  const width = name === "hero" ? 1500 : name.startsWith("card-") ? 800 : 900;
+  const info = await sharp(image).resize({ width, withoutEnlargement: true }).webp({ quality: 84, alphaQuality: 90, effort: 6 }).toFile(path.join(out, `${name}.webp`));
   console.log(name, `${info.width}x${info.height}`, `${Math.round(info.size / 1024)} KB`);
 }
 if (fit) {

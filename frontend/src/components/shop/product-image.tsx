@@ -1,6 +1,6 @@
 import Image, { type StaticImageData } from "next/image";
 import { DesignSvg } from "@/components/preview/design-svg";
-import { defaultDesign } from "@/lib/catalog/design";
+import { defaultDesign, showsRing } from "@/lib/catalog/design";
 import { thumbOf } from "@/lib/catalog/photos";
 import type { FilamentColor, Product } from "@/lib/catalog/types";
 import { hexMap, lighten } from "@/lib/color";
@@ -38,7 +38,7 @@ export function ProductImage({ product, colors, className, sizes, priority, zoom
   return (
     <div className={cn("grid place-items-center overflow-hidden", className)} style={{ background: PANELS[product.generator] }}>
       {render && <Image src={render} alt={`${product.name}, 3D render`} sizes={sizes} priority={priority} className={cn("max-h-[72%] w-[78%] object-contain", motion)} />}
-      {built && <DesignSvg design={built} colors={hexMap(d.colors, colors)} title={product.name} className={cn("max-h-[80%] w-[80%]", motion)} />}
+      {built && <DesignSvg design={built} colors={hexMap(d.colors, colors)} showRing={showsRing(product, d)} title={product.name} className={cn("max-h-[80%] w-[80%]", motion)} />}
     </div>
   );
 }

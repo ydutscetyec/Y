@@ -582,7 +582,6 @@ do $seed$ declare pid uuid; begin
   insert into public.customization_options (product_id, key, kind, label, config, sort_order) values (pid, 'font', 'font', 'Font', '{"choices": ["fredoka-one", "chewy", "luckiest-guy", "bangers", "titan-one", "lilita-one", "bungee", "lobster", "pacifico", "yeseva-one"], "default": "fredoka-one"}', 2);
   insert into public.customization_options (product_id, key, kind, label, config, sort_order) values (pid, 'letters', 'color', 'Letters', '{"default": "white"}', 3);
   insert into public.customization_options (product_id, key, kind, label, config, sort_order) values (pid, 'plate', 'color', 'Backplate', '{"default": "lake-blue"}', 4);
-  insert into public.customization_options (product_id, key, kind, label, config, sort_order) values (pid, 'accessory', 'accessory', 'Keychain ring', '{"default": "split-ring", "choices": [{"key": "split-ring", "label": "25 mm split ring", "amount": 0}, {"key": "none", "label": "No ring", "amount": 0}]}', 5);
 end $seed$;
 
 do $seed$ declare pid uuid; begin
@@ -596,7 +595,6 @@ do $seed$ declare pid uuid; begin
   insert into public.customization_options (product_id, key, kind, label, config, sort_order) values (pid, 'body', 'color', 'Main body', '{"default": "dark-blue"}', 2);
   insert into public.customization_options (product_id, key, kind, label, config, sort_order) values (pid, 'button', 'color', 'Button', '{"default": "white"}', 3);
   insert into public.customization_options (product_id, key, kind, label, config, sort_order) values (pid, 'legend', 'color', 'Initial', '{"default": "dark-blue", "needsText": true}', 4);
-  insert into public.customization_options (product_id, key, kind, label, config, sort_order) values (pid, 'accessory', 'accessory', 'Keychain ring', '{"default": "split-ring", "choices": [{"key": "split-ring", "label": "25 mm split ring", "amount": 0}, {"key": "none", "label": "No ring", "amount": 0}]}', 5);
 end $seed$;
 
 do $seed$ declare pid uuid; begin
@@ -610,7 +608,6 @@ do $seed$ declare pid uuid; begin
   insert into public.customization_options (product_id, key, kind, label, config, sort_order) values (pid, 'body', 'color', 'Main body', '{"default": "black"}', 2);
   insert into public.customization_options (product_id, key, kind, label, config, sort_order) values (pid, 'button', 'color', 'Buttons', '{"default": "yellow"}', 3);
   insert into public.customization_options (product_id, key, kind, label, config, sort_order) values (pid, 'legend', 'color', 'Letters', '{"default": "black"}', 4);
-  insert into public.customization_options (product_id, key, kind, label, config, sort_order) values (pid, 'accessory', 'accessory', 'Keychain ring', '{"default": "split-ring", "choices": [{"key": "split-ring", "label": "25 mm split ring", "amount": 0}, {"key": "none", "label": "No ring", "amount": 0}]}', 5);
 end $seed$;
 
 insert into public.payment_settings (deposit_percent, gcash_enabled, maya_enabled, allow_full_payment, minimum_online_amount) values (50, true, true, true, 100) on conflict do nothing;
@@ -885,6 +882,27 @@ do $$ begin
 end $$;
 
 insert into public.schema_migrations (name) values ('0009_payment_proofs.sql')
+  on conflict (name) do nothing;
+
+
+-- ========================================================================
+-- 0010_simpler_range.sql
+-- ========================================================================
+
+-- The shop asked for this on 27 December 2026: only its own three products, and no ring.
+-- Nothing is deleted, so past orders still open. To undo either part in the admin:
+--   a clicker: Products > the clicker > Publish to the shop
+--   the ring:  Products > the product > Options > Keychain ring > Offer this to customers
+-- Safe to run again, but that would also undo any of those choices made since.
+
+update public.products set status = 'archived'
+ where slug in ('coffee-cups-clicker', 'matcha-whisk-clicker', 'ghost-clicker', 'bee-clicker', 'dumpling-clicker');
+
+-- "preset" is a product sold from photos. The others are the ones customers design.
+update public.customization_options o set is_active = false
+  from public.products p where p.id = o.product_id and o.key = 'accessory' and p.generator <> 'preset';
+
+insert into public.schema_migrations (name) values ('0010_simpler_range.sql')
   on conflict (name) do nothing;
 
 

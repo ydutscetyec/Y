@@ -49,6 +49,15 @@ const mika = await person();
 await go(mika, "/");
 check("homepage headline", (await mika.textContent("h1")).includes("Make It Yours."));
 check("homepage lists three products", (await mika.locator("article").count()) === 3);
+/* the range the shop asked for in migration 0010 */
+await go(mika, "/shop"); check("the shop sells its own three products", (await mika.locator("article").count()) === 3, String(await mika.locator("article").count()));
+await go(mika, "/product/ghost-clicker"); check("an archived clicker has no page", await shows(mika, "This page isn't here"));
+await go(mika, "/customize/customized-name-keychain"); await mika.waitForSelector('aside[aria-label="Design summary"]'); check("no ring is offered or listed", !/ring/i.test((await mika.textContent('main')).replace(/lettering/gi, "")));
+const metal = (page) => page.evaluate(() => document.querySelectorAll('main svg [stroke="#7f8896"]').length);
+await go(mika, "/product/clicker"); check("nor drawn in the examples", (await mika.locator('svg:has-text("Example"), svg[aria-label^="Example"]').count()) === 3 && (await metal(mika)) === 0, `${await mika.locator('svg:has-text("Example"), svg[aria-label^="Example"]').count()} examples, ${await metal(mika)} rings`);
+// the bought-in clickers are the only products sold from photos, so the checks below put them back
+await sql`update products set status = 'active' where status = 'archived'`;
+for (let i = 0; i < 50 && !(await (await fetch(`${BASE}/api/catalog`)).text()).includes("ghost-clicker"); i++) await new Promise((r) => setTimeout(r, 1000));
 await go(mika, "/shop?q=clicker");
 const [{ n: clickers }] = await sql`select count(*)::int as n from products where status = 'active' and name ilike '%clicker%'`;
 check("shop search finds every clicker", clickers > 2 && (await mika.locator("article").count()) === clickers, String(clickers));

@@ -184,7 +184,7 @@ export async function saveProduct(user: SessionUser, p: z.infer<typeof productDr
 export async function saveRingsEverywhere(user: SessionUser, label: string, config: z.infer<(typeof optionConfig)["accessory"]>): Promise<number> {
   const rows = await asServer(user.id, async (tx) => {
     const done = await tx`update customization_options o set label = ${label}, config = ${tx.json(config as never)} from products p
-      where p.id = o.product_id and o.key = 'accessory' and p.status <> 'archived' returning o.id`;
+      where p.id = o.product_id and o.key = 'accessory' and o.is_active and p.status <> 'archived' returning o.id`;
     await tx`insert into admin_audit_logs (actor_id, action, entity, entity_id, detail) values (${user.id}, 'save_rings_everywhere', 'customization_options', '', ${tx.json({ products: done.length, label })})`;
     return done;
   });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkDesign, defaultDesign, lineKey, startingPrice } from "./design";
+import { checkDesign, defaultDesign, lineKey, showsRing, startingPrice } from "./design";
 import { depositFor, priceOf, textCharge } from "./pricing";
 import { starterCatalog } from "./starter";
 import type { Product } from "./types";
@@ -58,6 +58,7 @@ describe("deposit", () => {
 
 describe("design checks", () => {
   const ok = defaultDesign(keychain);
+  const ringed: Product = { ...keychain, options: [...keychain.options, { key: "accessory", kind: "accessory", label: "Keychain ring", config: { default: "split-ring", choices: [{ key: "split-ring", label: "25 mm split ring", amount: 0 }, { key: "none", label: "No ring", amount: 0 }] } }] };
   it("accepts every product default and preset", () => {
     for (const p of cat.products)
       for (const preset of [undefined, ...p.presets]) expect(checkDesign(p, defaultDesign(p, preset), cat.colors).issues).toEqual([]);
@@ -67,8 +68,16 @@ describe("design checks", () => {
     expect(checkDesign(keychain, ok, colors).issues[0].message).toMatch(/White is out of stock/);
   });
   it("rejects unknown colors, fonts and accessories", () => {
-    const bad = checkDesign(keychain, { ...ok, font: "comic", accessory: "gold", colors: { letters: "neon", plate: "white" } }, cat.colors);
+    const bad = checkDesign(ringed, { ...ok, font: "comic", accessory: "gold", colors: { letters: "neon", plate: "white" } }, cat.colors);
     expect(bad.issues.map((i) => i.field).sort()).toEqual(["accessory", "color", "font"]);
+  });
+  it("has no ring unless the product offers one", () => {
+    const old = { ...ok, accessory: "split-ring" }; // a cart or saved design from when it did
+    expect(showsRing(keychain, old)).toBe(false);
+    expect(checkDesign(keychain, old, cat.colors)).toMatchObject({ issues: [], design: { accessory: "none" } });
+    for (const x of keychain.presets) expect(defaultDesign(keychain, x).accessory).toBe("none");
+    expect(defaultDesign(ringed).accessory).toBe("split-ring");
+    expect([showsRing(ringed, old), showsRing(ringed, { accessory: "none" }), showsRing(undefined, old)]).toEqual([true, false, false]);
   });
   it("drops keys the product does not have", () => {
     const dirty = { ...ok, price: 1, colors: { ...ok.colors, body: "red" } } as typeof ok;

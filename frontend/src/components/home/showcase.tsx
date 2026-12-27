@@ -8,7 +8,7 @@ import { ColorTabs } from "@/components/studio/color-tabs";
 import { useDesigner } from "@/components/studio/use-designer";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/form";
-import { textOption } from "@/lib/catalog/design";
+import { showsRing, textOption } from "@/lib/catalog/design";
 import type { Product } from "@/lib/catalog/types";
 import { draft } from "@/lib/cart/store";
 import { cn } from "@/lib/cn";
@@ -55,7 +55,7 @@ function Editor({ product }: { product: Product }) {
   return (
     <div className="grid items-stretch gap-8 lg:grid-cols-[1.55fr_1fr] lg:gap-12">
       <div ref={box} className="relative min-h-[20rem] overflow-hidden rounded-lg bg-white sm:min-h-[27rem]">
-        {near && <Preview design={d.built} colors={d.hex} showRing={d.design.accessory !== "none"} label={`${product.name}: ${d.design.text}`} className="absolute inset-0" busy={d.pending} zoom={false} />}
+        {near && <Preview design={d.built} colors={d.hex} showRing={showsRing(product, d.design)} label={`${product.name}: ${d.design.text}`} className="absolute inset-0" busy={d.pending} zoom={false} />}
       </div>
       <div className="flex flex-col gap-7">
         {t && (

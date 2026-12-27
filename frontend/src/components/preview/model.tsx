@@ -93,7 +93,7 @@ function Key({ children, travel, index, onPress, onRelease }: { children: React.
 }
 
 /** One product in its own millimetre space, face up along +Z, centred on X and Y. */
-export function DesignModel({ design, colors, showRing = true, explode = 0, onPress, onRelease }: Props) {
+export function DesignModel({ design, colors, showRing = false, explode = 0, onPress, onRelease }: Props) {
   const { fixed, keys } = useMemo(() => {
     const pick = (role: Role | HardwareRole, key?: number) => design.solids.filter((s) => s.role === role && s.key === key);
     const roles = [...new Set(design.solids.filter((s) => s.key === undefined).map((s) => s.role))];

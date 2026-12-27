@@ -7,7 +7,7 @@ import { ProductImage } from "@/components/shop/product-image";
 import { Swatch } from "@/components/studio/palette";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/misc";
-import { accessoryOption, choiceOptions, colorOptions, colorsFor, defaultDesign, isCustomizable, startingPrice, textOption, variantLabel, variantOf } from "@/lib/catalog/design";
+import { accessoryOption, choiceOptions, colorOptions, colorsFor, defaultDesign, isCustomizable, showsRing, startingPrice, textOption, variantLabel, variantOf } from "@/lib/catalog/design";
 import { hexMap } from "@/lib/color";
 import { tryBuild } from "@/lib/geometry";
 import { peso } from "@/lib/money";
@@ -50,7 +50,7 @@ export default async function Page({ params }: Props) {
             <ul className="mt-4 grid grid-cols-3 gap-4">
               {p.presets.map((preset, i) => {
                 const d = defaultDesign(p, preset), built = tryBuild({ ...d, scale: variantOf(p)?.scale }).design;
-                return built && <li key={i} className="grid aspect-[4/3] place-items-center rounded-lg bg-soft p-3"><DesignSvg design={built} colors={hexMap(d.colors, colors)} title={`Example: ${preset.text || "plain key"}`} className="size-full" /></li>;
+                return built && <li key={i} className="grid aspect-[4/3] place-items-center rounded-lg bg-soft p-3"><DesignSvg design={built} colors={hexMap(d.colors, colors)} showRing={showsRing(p, d)} title={`Example: ${preset.text || "plain key"}`} className="size-full" /></li>;
               })}
             </ul>
           )}

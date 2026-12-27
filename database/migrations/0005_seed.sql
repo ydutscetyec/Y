@@ -35,7 +35,6 @@ do $seed$ declare pid uuid; begin
   insert into public.customization_options (product_id, key, kind, label, config, sort_order) values (pid, 'font', 'font', 'Font', '{"choices": ["fredoka-one", "chewy", "luckiest-guy", "bangers", "titan-one", "lilita-one", "bungee", "lobster", "pacifico", "yeseva-one"], "default": "fredoka-one"}', 2);
   insert into public.customization_options (product_id, key, kind, label, config, sort_order) values (pid, 'letters', 'color', 'Letters', '{"default": "white"}', 3);
   insert into public.customization_options (product_id, key, kind, label, config, sort_order) values (pid, 'plate', 'color', 'Backplate', '{"default": "lake-blue"}', 4);
-  insert into public.customization_options (product_id, key, kind, label, config, sort_order) values (pid, 'accessory', 'accessory', 'Keychain ring', '{"default": "split-ring", "choices": [{"key": "split-ring", "label": "25 mm split ring", "amount": 0}, {"key": "none", "label": "No ring", "amount": 0}]}', 5);
 end $seed$;
 
 do $seed$ declare pid uuid; begin
@@ -49,7 +48,6 @@ do $seed$ declare pid uuid; begin
   insert into public.customization_options (product_id, key, kind, label, config, sort_order) values (pid, 'body', 'color', 'Main body', '{"default": "dark-blue"}', 2);
   insert into public.customization_options (product_id, key, kind, label, config, sort_order) values (pid, 'button', 'color', 'Button', '{"default": "white"}', 3);
   insert into public.customization_options (product_id, key, kind, label, config, sort_order) values (pid, 'legend', 'color', 'Initial', '{"default": "dark-blue", "needsText": true}', 4);
-  insert into public.customization_options (product_id, key, kind, label, config, sort_order) values (pid, 'accessory', 'accessory', 'Keychain ring', '{"default": "split-ring", "choices": [{"key": "split-ring", "label": "25 mm split ring", "amount": 0}, {"key": "none", "label": "No ring", "amount": 0}]}', 5);
 end $seed$;
 
 do $seed$ declare pid uuid; begin
@@ -63,7 +61,6 @@ do $seed$ declare pid uuid; begin
   insert into public.customization_options (product_id, key, kind, label, config, sort_order) values (pid, 'body', 'color', 'Main body', '{"default": "black"}', 2);
   insert into public.customization_options (product_id, key, kind, label, config, sort_order) values (pid, 'button', 'color', 'Buttons', '{"default": "yellow"}', 3);
   insert into public.customization_options (product_id, key, kind, label, config, sort_order) values (pid, 'legend', 'color', 'Letters', '{"default": "black"}', 4);
-  insert into public.customization_options (product_id, key, kind, label, config, sort_order) values (pid, 'accessory', 'accessory', 'Keychain ring', '{"default": "split-ring", "choices": [{"key": "split-ring", "label": "25 mm split ring", "amount": 0}, {"key": "none", "label": "No ring", "amount": 0}]}', 5);
 end $seed$;
 
 insert into public.payment_settings (deposit_percent, gcash_enabled, maya_enabled, allow_full_payment, minimum_online_amount) values (50, true, true, true, 100) on conflict do nothing;

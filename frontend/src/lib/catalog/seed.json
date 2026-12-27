@@ -28,8 +28,7 @@
         { "key": "text", "kind": "text", "label": "Name", "config": { "min": 1, "max": 15, "default": "Mika", "help": "Letters, numbers and spaces. Capitals and small letters both work.", "charge": { "mode": "tiers", "tiers": [{ "upTo": 5, "amount": 0 }, { "upTo": 10, "amount": 500 }, { "upTo": 15, "amount": 1500 }] } } },
         { "key": "font", "kind": "font", "label": "Font", "config": { "choices": ["fredoka-one", "chewy", "luckiest-guy", "bangers", "titan-one", "lilita-one", "bungee", "lobster", "pacifico", "yeseva-one"], "default": "fredoka-one" } },
         { "key": "letters", "kind": "color", "label": "Letters", "config": { "default": "white" } },
-        { "key": "plate", "kind": "color", "label": "Backplate", "config": { "default": "lake-blue" } },
-        { "key": "accessory", "kind": "accessory", "label": "Keychain ring", "config": { "default": "split-ring", "choices": [{ "key": "split-ring", "label": "25 mm split ring", "amount": 0 }, { "key": "none", "label": "No ring", "amount": 0 }] } }
+        { "key": "plate", "kind": "color", "label": "Backplate", "config": { "default": "lake-blue" } }
       ],
       "presets": [
         { "text": "Mika", "colors": { "letters": "white", "plate": "lake-blue" }, "accessory": "split-ring" },
@@ -54,8 +53,7 @@
         { "key": "text", "kind": "text", "label": "Initial", "config": { "min": 0, "max": 1, "default": "Y", "uppercase": true, "help": "One letter, A to Z. Leave it empty for a plain key.", "charge": { "mode": "tiers", "tiers": [{ "upTo": 1, "amount": 0 }] } } },
         { "key": "body", "kind": "color", "label": "Main body", "config": { "default": "dark-blue" } },
         { "key": "button", "kind": "color", "label": "Button", "config": { "default": "white" } },
-        { "key": "legend", "kind": "color", "label": "Initial", "config": { "default": "dark-blue", "needsText": true } },
-        { "key": "accessory", "kind": "accessory", "label": "Keychain ring", "config": { "default": "split-ring", "choices": [{ "key": "split-ring", "label": "25 mm split ring", "amount": 0 }, { "key": "none", "label": "No ring", "amount": 0 }] } }
+        { "key": "legend", "kind": "color", "label": "Initial", "config": { "default": "dark-blue", "needsText": true } }
       ],
       "presets": [
         { "text": "Y", "colors": { "body": "orange", "button": "white", "legend": "orange" }, "accessory": "split-ring" },
@@ -80,8 +78,7 @@
         { "key": "text", "kind": "text", "label": "Name", "config": { "min": 1, "max": 8, "default": "LEO", "uppercase": true, "help": "A to Z, no spaces. Each letter is one key, and eight is the most the printer fits.", "charge": { "mode": "perCharacter", "included": 1, "amount": 3500 } } },
         { "key": "body", "kind": "color", "label": "Main body", "config": { "default": "black" } },
         { "key": "button", "kind": "color", "label": "Buttons", "config": { "default": "yellow" } },
-        { "key": "legend", "kind": "color", "label": "Letters", "config": { "default": "black" } },
-        { "key": "accessory", "kind": "accessory", "label": "Keychain ring", "config": { "default": "split-ring", "choices": [{ "key": "split-ring", "label": "25 mm split ring", "amount": 0 }, { "key": "none", "label": "No ring", "amount": 0 }] } }
+        { "key": "legend", "kind": "color", "label": "Letters", "config": { "default": "black" } }
       ],
       "presets": [
         { "text": "LEO", "colors": { "body": "black", "button": "yellow", "legend": "black" }, "accessory": "split-ring" },
