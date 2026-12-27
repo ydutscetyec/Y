@@ -52,9 +52,19 @@ check("homepage lists three products", (await mika.locator("article").count()) =
 /* the range the shop asked for in migration 0010 */
 await go(mika, "/shop"); check("the shop sells its own three products", (await mika.locator("article").count()) === 3, String(await mika.locator("article").count()));
 await go(mika, "/product/ghost-clicker"); check("an archived clicker has no page", await shows(mika, "This page isn't here"));
-await go(mika, "/customize/customized-name-keychain"); await mika.waitForSelector('aside[aria-label="Design summary"]'); check("no ring is offered or listed", !/ring/i.test((await mika.textContent('main')).replace(/lettering/gi, "")));
+/* the rings the shop stocks (migration 0011) */
+{ const p = await person(); await go(p, "/customize/customized-name-keychain"); await p.waitForSelector('aside[aria-label="Design summary"]'); const summary = () => p.innerText('aside[aria-label="Design summary"]');
+  check("the studio starts with the silver ring", (await summary()).includes("Silver ring with chain"));
+  check("four kinds of ring and none", (await p.locator('details:has(h2:text-is("Keychain ring")) button[aria-pressed]').count()) === 5);
+  await p.click('button[aria-pressed]:has-text("Swivel clip")'); check("a clip opens its 15 colors", (await p.locator('[role=radiogroup][aria-label="Swivel clip color"] [role=radio]').count()) === 15);
+  await p.locator('[role=radiogroup][aria-label="Swivel clip color"]').scrollIntoViewIfNeeded(); await p.waitForTimeout(800);
+  check("every ring photo loads", await p.evaluate(async () => { const l = [...document.querySelectorAll('img[src*="/renders/rings/"]')]; const ok = await Promise.all(l.map((i) => fetch(i.src).then((r) => r.ok))); return l.length >= 19 && ok.every(Boolean); }));
+  await p.click('[role=radiogroup][aria-label="Swivel clip color"] [role=radio][aria-label="Hot Pink"]'); check("its color shows in the summary and on the preview", (await summary()).includes("Swivel clip, Hot Pink") && (await p.innerText('section[aria-label="Preview"] figure')).includes("Swivel clip, Hot Pink"));
+  check("nothing covers Add to cart", await p.evaluate(() => { const b = [...document.querySelectorAll("aside button")].find((x) => x.textContent === "Add to cart").getBoundingClientRect(); return [0.05, 0.5, 0.95].every((k) => document.elementFromPoint(b.left + b.width * k, b.top + b.height / 2)?.closest("button")?.textContent === "Add to cart") && document.querySelector('section[aria-label="Preview"] figure').getBoundingClientRect().right <= document.querySelector('section[aria-label="Preview"]').getBoundingClientRect().right; }));
+  await snap(p, "studio-rings"); await p.click('aside button:has-text("Add to cart")'); check("and in the cart", await shows(p, "Swivel clip, Hot Pink", "[role=dialog]"));
+  await go(p, "/product/clicker"); check("the product page lists the rings", await shows(p, "Swivel clip, 15 colors") && await shows(p, "Ball chain, 6 colors")); await snap(p, "product-rings", true); await p.context().close(); }
 const metal = (page) => page.evaluate(() => document.querySelectorAll('main svg [stroke="#7f8896"]').length);
-await go(mika, "/product/clicker"); check("nor drawn in the examples", (await mika.locator('svg:has-text("Example"), svg[aria-label^="Example"]').count()) === 3 && (await metal(mika)) === 0, `${await mika.locator('svg:has-text("Example"), svg[aria-label^="Example"]').count()} examples, ${await metal(mika)} rings`);
+await go(mika, "/product/clicker"); check("the old ring isn't drawn", (await mika.locator('svg:has-text("Example"), svg[aria-label^="Example"]').count()) === 3 && (await metal(mika)) === 0);
 // the bought-in clickers are the only products sold from photos, so the checks below put them back
 await sql`update products set status = 'active' where status = 'archived'`;
 for (let i = 0; i < 50 && !(await (await fetch(`${BASE}/api/catalog`)).text()).includes("ghost-clicker"); i++) await new Promise((r) => setTimeout(r, 1000));
@@ -394,7 +404,7 @@ await cara.click('button:has-text("Awake")'); check("choosing a version shows it
 check("a version that's out of stock can't be chosen", await cara.locator('button:has-text("Winking")').isDisabled()); check("only the offered colors are there", (await cara.locator('[role=radiogroup][aria-label="Ears color"] [role=radio]').count()) === 2);
 await cara.click(`button:has-text("${ringName}")`); await cara.click('button:has-text("Kraft box")'); check("the price adds up (120.50 + 15 + 10 + 20)", await shows(cara, "₱165.50", "aside")); await snap(cara, "studio-new-product");
 await cara.click('aside button:has-text("Add to cart")'); await cara.waitForSelector("[role=dialog] >> text=Kraft box"); check("the cart lists every choice", await shows(cara, ringName, "[role=dialog]") && await shows(cara, "Awake", "[role=dialog]")); await cara.context().close();
-const panda = { productSlug: slug, variantKey: made.images[1].variant, design: { generator: "preset", text: "", font: "fredoka-one", colors: { ears: "red" }, accessory: "split-ring", choices: { "gift-box": "nothing-like-this" } } };
+const panda = { productSlug: slug, variantKey: made.images[1].variant, design: { generator: "preset", text: "", font: "fredoka-one", colors: { ears: "red" }, accessory: "silver-chain", choices: { "gift-box": "nothing-like-this" } } };
 r = await mika.api("POST", "/api/checkout", place({ item: panda })); check("the server refuses a made-up choice", r.status === 409 && r.body.error.includes("gift box"), JSON.stringify(r));
 panda.design.colors.ears = "grape"; r = await mika.api("POST", "/api/checkout", place({ item: panda })); check("and a color this product doesn't come in", r.status === 409 && r.body.error.includes("doesn't come in Grape"), JSON.stringify(r));
 const kraft = (await sql`select config from customization_options where product_id = ${made.id} and key = 'gift-box'`)[0].config.choices.find((c) => c.label === "Kraft box").key;

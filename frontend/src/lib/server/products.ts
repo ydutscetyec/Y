@@ -17,6 +17,9 @@ export const slugify = (v: string) => v.toLowerCase().normalize("NFKD").replace(
 const photoUrl = z.url("A photo has a broken address. Remove it and upload it again.").max(500)
   .refine((u) => u.startsWith("https://") || (!!env.supabaseUrl && u.startsWith(`${env.supabaseUrl}/storage/`)), "Photos must use https.");
 
+/** An uploaded photo, or one that ships with the site, like the rings in public/renders/rings. */
+const choicePhoto = z.union([z.string().max(200).regex(/^\/renders\/[a-z0-9/-]+\.webp$/), photoUrl], "A photo has a broken address. Remove it and upload it again.");
+
 export const optionConfig = {
   text: z.object({
     min: z.number().int().min(0).max(1), max: z.number("Enter the most characters.").int().min(1, "Allow at least 1 character.").max(30, "30 characters is the most you can allow."), default: z.string().max(30), help: z.string().max(200).optional(), uppercase: z.boolean().optional(),
@@ -28,7 +31,7 @@ export const optionConfig = {
   font: z.object({ choices: z.array(z.enum(fontOptions.map((x) => x.key) as [string, ...string[]])).min(1, "Keep at least one font."), default: z.string() }).refine((c) => c.choices.includes(c.default), "The default font must be one of the choices."),
   color: z.object({ default: z.string().regex(KEY, "Choose a starting color."), needsText: z.boolean().optional(), choices: z.array(z.string().regex(KEY)).max(200).optional() })
     .refine((c) => !c.choices?.length || c.choices.includes(c.default), "The starting color must be one of the colors you offer."),
-  accessory: z.object({ default: z.string(), choices: z.array(z.object({ key: z.string().regex(KEY), label: z.string().trim().min(1, "Name every choice.").max(60), amount: centavos, unavailable: z.boolean().optional(), image: photoUrl.optional() })).min(1, "Add at least one choice to every list.").max(40, "40 choices is the limit for one list.") })
+  accessory: z.object({ default: z.string(), choices: z.array(z.object({ key: z.string().regex(KEY), label: z.string().trim().min(1, "Name every choice.").max(60), amount: centavos, group: z.string().trim().min(1).max(40).optional(), unavailable: z.boolean().optional(), image: choicePhoto.optional() })).min(1, "Add at least one choice to every list.").max(40, "40 choices is the limit for one list.") })
     .refine((c) => new Set(c.choices.map((x) => x.key)).size === c.choices.length, "Two choices are the same.")
     .refine((c) => c.choices.some((x) => x.key === c.default && !x.unavailable), "The choice picked first has to be in stock."),
 };

@@ -1,3 +1,4 @@
+import { DRAWN_RING } from "@/lib/catalog/design";
 import { ItemArt } from "@/components/shop/item-art";
 import { Swatch } from "@/components/studio/palette";
 import { tryBuild } from "@/lib/geometry";
@@ -7,7 +8,7 @@ import type { OrderSnapshot } from "@/lib/server/orders";
 /** From the snapshot, with the colors or photo as they were when the order was placed. */
 export function SnapshotArt({ s }: { s: OrderSnapshot }) {
   const { design } = tryBuild({ ...s.design, scale: s.scale ?? undefined });
-  return <ItemArt design={design} colors={Object.fromEntries(s.colors.map((c) => [c.role, c.hex]))} showRing={s.design.accessory !== "none"} photo={s.photo} title={`${s.name} ${s.design.text}`.trim()} />;
+  return <ItemArt design={design} colors={Object.fromEntries(s.colors.map((c) => [c.role, c.hex]))} showRing={s.design.accessory === DRAWN_RING} photo={s.photo} title={`${s.name} ${s.design.text}`.trim()} />;
 }
 
 /** "Mika, Large" for a name, "With a face" for a product without one. */

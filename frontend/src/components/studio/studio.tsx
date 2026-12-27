@@ -24,6 +24,7 @@ import { fontOptions, tryBuild } from "@/lib/geometry";
 import type { DesignConfig } from "@/lib/geometry/types";
 import { peso } from "@/lib/money";
 import { ColorTabs } from "./color-tabs";
+import { extra, GroupedChoices } from "./grouped-choices";
 import { Swatch } from "./palette";
 import { useDesigner } from "./use-designer";
 
@@ -36,10 +37,10 @@ export function StudioLoader({ product, editKey, saved }: { product: Product; ed
     const line = editKey ? useCart.getState().lines.find((l) => keyOf(l) === editKey) : null;
     const d = line ?? (saved ? { ...saved, quantity: 1 } : draft.read(product.slug));
     // a stored design may predate a catalogue change; fill any gaps from the default
-    const base = defaultDesign(product);
+    const base = defaultDesign(product), rings = accessoryOption(product)?.config.choices;
     const ok = d?.design?.generator === product.generator;
     setStart({
-      design: ok ? { ...base, ...d!.design, colors: { ...base.colors, ...d!.design.colors }, ...(base.choices ? { choices: { ...base.choices, ...d!.design.choices } } : {}) } : base,
+      design: ok ? { ...base, ...d!.design, accessory: rings?.some((c) => c.key === d!.design.accessory) ? d!.design.accessory : base.accessory, colors: { ...base.colors, ...d!.design.colors }, ...(base.choices ? { choices: { ...base.choices, ...d!.design.choices } } : {}) } : base,
       variantKey: variantOf(product, d?.variantKey)?.key ?? null,
       quantity: d?.quantity ?? 1,
       editing: line ? editKey : null,
@@ -83,13 +84,14 @@ const pill = "flex w-full items-center justify-between gap-3 rounded-md border p
 
 /** One pick-one list: sizes, rings, or whatever the shop added. */
 function Choices({ list, value, onPick }: { list: Choice[]; value: string | null | undefined; onPick: (key: string) => void }) {
+  if (list.some((c) => c.group)) return <GroupedChoices list={list} value={value} onPick={onPick} />;
   return (
     <div className="grid gap-2">
       {list.map((c) => (
         <button key={c.key} type="button" disabled={c.unavailable} aria-pressed={c.key === value} onClick={() => onPick(c.key)} className={cn(pill, c.image && "py-2 pl-2", c.key === value ? "border-blue bg-sky font-semibold text-navy" : "border-line hover:border-faint")}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <span className="flex min-w-0 items-center gap-3">{c.image && <img src={thumbOf(c.image)} alt="" loading="lazy" className="size-12 shrink-0 rounded-[5px] bg-soft object-cover" />}{c.label}</span>
-          <span className="tabular shrink-0 text-sm font-normal text-muted">{c.unavailable ? "Out of stock" : c.amount ? `${c.amount > 0 ? "+" : "−"}${peso(Math.abs(c.amount))}` : "Included"}</span>
+          <span className="tabular shrink-0 text-sm font-normal text-muted">{extra(c)}</span>
         </button>
       ))}
     </div>
@@ -182,6 +184,13 @@ export function Studio({ product, start }: { product: Product; start: StudioStar
         {product.generator === "preset"
           ? <PhotoPreview product={product} variantKey={d.variantKey} className="size-full" parts={d.roles.map((r) => ({ label: r.label, name: colors.find((c) => c.slug === d.design.colors[r.key])?.name ?? "", hex: d.hex[r.key] ?? "#ccc" }))} />
           : <Preview design={d.built} colors={d.hex} showRing={showRing} label={label} className="size-full" busy={d.pending} />}
+        {accessory?.image && !showRing && product.generator !== "preset" && (
+          <div className="pointer-events-none relative"><figure className="absolute bottom-3 right-3 z-10 flex items-center gap-2.5 rounded-md bg-white p-1.5 shadow-pop">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={thumbOf(accessory.image)} alt="" className="size-12 object-contain lg:size-16" />
+            <figcaption className="pr-2 text-sm leading-snug text-muted max-lg:sr-only">Comes with<span className="block max-w-36 font-semibold text-navy">{accessory.label}</span></figcaption>
+          </figure></div>
+        )}
         <div ref={svgBox} className="hidden">{d.built && <DesignSvg design={d.built} colors={d.hex} showRing={showRing} title={label} />}</div>
       </section>
 
@@ -243,7 +252,7 @@ export function Studio({ product, start }: { product: Product; start: StudioStar
             const c = colors.find((x) => x.slug === d.design.colors[r.key]);
             return <div key={r.key} className="flex justify-between gap-4"><dt className="text-muted">{partLabel(product, r.key)}</dt><dd className="flex items-center gap-2 font-medium">{c?.name}<Swatch hex={c?.hex ?? "#ccc"} /></dd></div>;
           })}
-          {accessory && <div className="flex justify-between gap-4"><dt className="text-muted">{acc?.label}</dt><dd className="font-medium">{accessory.label}</dd></div>}
+          {accessory && <div className="flex justify-between gap-4"><dt className="shrink-0 text-muted">{acc?.label}</dt><dd className="text-right font-medium">{accessory.label}</dd></div>}
           {lists.map((o) => <div key={o.key} className="flex justify-between gap-4"><dt className="text-muted">{o.label}</dt><dd className="text-right font-medium">{o.config.choices.find((c) => c.key === d.design.choices?.[o.key])?.label}</dd></div>)}
           {product.variants.length > 1 && <div className="flex justify-between gap-4"><dt className="text-muted">{variantLabel(product)}</dt><dd className="font-medium">{d.variant?.name}</dd></div>}
           {d.built && <div className="flex justify-between gap-4"><dt className="text-muted">Printed size</dt><dd className="tabular font-medium">{d.built.size.map((n) => Math.round(n)).join(" × ")} mm</dd></div>}

@@ -1,5 +1,6 @@
 "use client";
 
+import { groupChoices } from "@/lib/catalog/design";
 import { thumbOf } from "@/lib/catalog/photos";
 import { ImagePlus, LoaderCircle, Plus, Trash2, X } from "lucide-react";
 import { useRef, useState } from "react";
@@ -86,10 +87,8 @@ export function TextEditor({ c, set, photo }: { c: TextOption["config"]; set: (c
 /** A pick-one list: rings, scents, gift boxes. Each choice can have its own photo, price and stock. */
 export function ChoicesEditor({ c, set, ring, canUpload, name }: { c: AccessoryOption["config"]; set: (c: AccessoryOption["config"]) => void; ring?: boolean; canUpload: boolean; name: string }) {
   const add = (x: Choice) => set({ default: c.choices.length ? c.default : x.key, choices: [...c.choices, x] });
-  return (
-    <div className="grid gap-3">
-      <ul className="grid gap-3">
-        {c.choices.map((x, i) => {
+  const row = (x: Choice) => {
+          const i = c.choices.indexOf(x);
           const patch = (p: Partial<Choice>) => set({ ...c, choices: c.choices.map((y) => (y.key === x.key ? { ...y, ...p } : y)) });
           const title = x.label || `choice ${i + 1}`;
           return (
@@ -104,6 +103,28 @@ export function ChoicesEditor({ c, set, ring, canUpload, name }: { c: AccessoryO
                 <label className="flex items-center gap-1.5"><input type="checkbox" className="size-4 accent-[var(--color-blue)]" checked={!x.unavailable} onChange={(e) => patch({ unavailable: e.target.checked ? undefined : true })} />In stock</label>
                 <label className="flex items-center gap-1.5"><input type="radio" className="size-4 accent-[var(--color-blue)]" checked={c.default === x.key} onChange={() => set({ ...c, default: x.key })} />Picked first</label>
               </div>
+            </li>
+          );
+  };
+  return (
+    <div className="grid gap-3">
+      <ul className="grid gap-3">
+        {groupChoices(c.choices).map((g) => {
+          const kind = g.list[0].group;
+          if (!kind) return row(g.list[0]);
+          const mixed = g.list.some((x) => x.amount !== g.list[0].amount), out = g.list.filter((x) => x.unavailable).length;
+          return (
+            <li key={`group ${kind}`} className="grid gap-2 rounded-md border border-line bg-soft p-2.5 text-sm">
+              <div className="flex flex-wrap items-center gap-2">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {g.list[0].image && <img src={thumbOf(g.list[0].image)} alt="" className="size-10 rounded-md bg-white object-contain p-0.5" />}
+                <span className="min-w-32 flex-1"><b className="block font-semibold text-navy">{kind}</b><span className="text-muted">{g.list.length} colors{out > 0 && `, ${out} out of stock`}{mixed && ", prices differ"}</span></span>
+                <span className="text-muted">+</span><Peso label={`Extra charge for every ${kind}`} value={g.list[0].amount} onChange={(amount) => set({ ...c, choices: c.choices.map((y) => (y.group === kind ? { ...y, amount } : y)) })} />
+              </div>
+              <details><summary className="cursor-pointer py-1 font-semibold text-blue">Colors, photos and stock</summary>
+                <ul className="mt-2 grid gap-2 [&>li]:bg-white">{g.list.map(row)}</ul>
+                <Button size="sm" variant="outline" className="mt-2" onClick={() => add({ key: newKey(), label: `${kind}, `, amount: g.list[0].amount, group: kind })}><Plus className="size-4" />Add color</Button>
+              </details>
             </li>
           );
         })}

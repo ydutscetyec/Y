@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { Link } from "@/components/ui/link";
 import { notFound } from "next/navigation";
+import { thumbOf } from "@/lib/catalog/photos";
 import { DesignSvg } from "@/components/preview/design-svg";
 import { ProductGallery } from "@/components/shop/product-gallery";
 import { ProductImage } from "@/components/shop/product-image";
 import { Swatch } from "@/components/studio/palette";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/misc";
-import { accessoryOption, choiceOptions, colorOptions, colorsFor, defaultDesign, isCustomizable, showsRing, startingPrice, textOption, variantLabel, variantOf } from "@/lib/catalog/design";
+import { accessoryOption, choiceOptions, colorOptions, colorsFor, defaultDesign, groupChoices, isCustomizable, showsRing, startingPrice, textOption, variantLabel, variantOf } from "@/lib/catalog/design";
 import { hexMap } from "@/lib/color";
 import { tryBuild } from "@/lib/geometry";
 import { peso } from "@/lib/money";
@@ -38,6 +39,7 @@ export default async function Page({ params }: Props) {
     category: categories.find((c) => c.slug === p.category)?.name, image: p.images[0]?.url ?? `${env.siteUrl}/og.png`, url: `${env.siteUrl}/product/${p.slug}`,
     offers: { "@type": "AggregateOffer", priceCurrency: "PHP", lowPrice: (startingPrice(p) / 100).toFixed(2), offerCount: 1, availability: p.isAvailable ? "https://schema.org/MadeToOrder" : "https://schema.org/OutOfStock" },
   };
+  const rings = groupChoices((a?.config.choices ?? []).filter((c) => c.image && !c.unavailable));
   const row = "grid gap-x-6 gap-y-1 py-4 sm:grid-cols-[10rem_1fr]";
   return (
     <div className="wrap py-10 lg:py-14">
@@ -66,6 +68,15 @@ export default async function Page({ params }: Props) {
             {chooses && <div className={row}><dt className="font-semibold text-navy">You choose</dt><dd className="text-muted first-letter:uppercase">{chooses}</dd></div>}
             {p.variants.length > 1 && <div className={row}><dt className="font-semibold text-navy">{variantLabel(p)}s</dt><dd><ul className="tabular grid gap-1 text-muted">{p.variants.map((v) => <li key={v.key} className="flex max-w-80 justify-between gap-4"><span>{v.name}</span><span className={v.unavailable ? "" : "font-semibold text-ink"}>{v.unavailable ? "Out of stock" : peso(p.basePrice + v.priceDelta)}</span></li>)}</ul></dd></div>}
             {offered.length > 0 && <div className={row}><dt className="font-semibold text-navy">Colors</dt><dd className="flex flex-wrap gap-1.5">{offered.map((c) => <span key={c.slug} title={c.name}><Swatch hex={c.hex} className="size-6 rounded-[6px]" /><span className="sr-only">{c.name}</span></span>)}</dd></div>}
+            {rings.length > 0 && (
+              <div className={row}><dt className="font-semibold text-navy">{a?.label}</dt><dd><ul className="grid gap-2 text-muted">
+                {rings.map((g) => <li key={g.name} className="flex items-center gap-3">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <span className="flex shrink-0 -space-x-3 rounded-md bg-soft px-0.5">{g.list.slice(0, 3).map((c) => <img key={c.key} src={thumbOf(c.image!)} alt="" loading="lazy" className="size-12 object-contain p-0.5" />)}</span>
+                  <span>{g.name}{g.list.length > 1 && `, ${g.list.length} colors`}{g.list.some((c) => c.amount) && <span className="tabular font-semibold text-ink"> +{peso(Math.min(...g.list.map((c) => c.amount)))}</span>}</span>
+                </li>)}
+              </ul></dd></div>
+            )}
             {t && <div className={row}><dt className="font-semibold text-navy">{t.label}</dt><dd className="text-muted">{t.config.max === 1 ? (t.config.help ?? "One character") : `Up to ${t.config.max} characters. ${t.config.help ?? ""}`}</dd></div>}
             {tiers.some((x) => x.amount > 0) && (
               <div className={row}><dt className="font-semibold text-navy">Price by length</dt><dd><ul className="tabular grid gap-1 text-muted">{tiers.map((x, i) => <li key={x.upTo} className="flex max-w-64 justify-between"><span>{i ? tiers[i - 1].upTo + 1 : 1} to {x.upTo} characters</span><span className="font-semibold text-ink">{peso(p.basePrice + x.amount)}</span></li>)}</ul></dd></div>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkDesign, defaultDesign, lineKey, showsRing, startingPrice } from "./design";
+import { checkDesign, defaultDesign, groupChoices, lineKey, shortLabel, showsRing, startingPrice } from "./design";
 import { depositFor, priceOf, textCharge } from "./pricing";
 import { starterCatalog } from "./starter";
 import type { Product } from "./types";
@@ -78,6 +78,15 @@ describe("design checks", () => {
     for (const x of keychain.presets) expect(defaultDesign(keychain, x).accessory).toBe("none");
     expect(defaultDesign(ringed).accessory).toBe("split-ring");
     expect([showsRing(ringed, old), showsRing(ringed, { accessory: "none" }), showsRing(undefined, old)]).toEqual([true, false, false]);
+  });
+  it("starts with a ring the shop still has, and draws only the one it has a model of", () => {
+    const rings = [{ key: "silver", label: "Silver ring", amount: 0 }, { key: "red", label: "Clip, Red", group: "Clip", amount: 500 }, { key: "blue", label: "Clip, Blue", group: "Clip", amount: 500 }, { key: "none", label: "No ring", amount: 0 }];
+    const p: Product = { ...keychain, options: [...keychain.options, { key: "accessory", kind: "accessory", label: "Keychain ring", config: { default: "silver", choices: rings } }] };
+    for (const x of [undefined, ...p.presets]) expect(defaultDesign(p, x).accessory).toBe("silver"); // the presets still name the old ring
+    expect(checkDesign(p, { ...ok, accessory: "split-ring" }, cat.colors).issues.map((i) => i.message)).toEqual(["Choose an available keychain ring."]);
+    expect([showsRing(p, { accessory: "silver" }), showsRing(p, { accessory: "split-ring" })]).toEqual([false, false]);
+    expect(groupChoices(rings).map((g) => [g.name, g.list.map(shortLabel)])).toEqual([["Silver ring", ["Silver ring"]], ["Clip", ["Red", "Blue"]], ["No ring", ["No ring"]]]);
+    expect(priceOf(p, { ...ok, accessory: "blue" }).unit - priceOf(p, { ...ok, accessory: "none" }).unit).toBe(500);
   });
   it("drops keys the product does not have", () => {
     const dirty = { ...ok, price: 1, colors: { ...ok.colors, body: "red" } } as typeof ok;

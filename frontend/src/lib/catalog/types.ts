@@ -20,14 +20,15 @@ export interface FontOption { key: string; kind: "font"; label: string; config: 
 /** `choices` limits the part to some filament colors. Left out, every color is offered. */
 export interface ColorOption { key: string; kind: "color"; label: string; config: { default: string; needsText?: boolean; choices?: string[] } }
 /**
- * A pick-one list. The one keyed "accessory" is the keychain ring, which the preview draws;
+ * A pick-one list. The one keyed "accessory" is the keychain ring;
  * any other key is a list the shop made up, like a scent or a gift box.
  */
 export interface AccessoryOption {
   key: string; kind: "accessory"; label: string;
   config: { default: string; choices: Choice[] };
 }
-export interface Choice { key: string; label: string; amount: number; unavailable?: boolean; image?: string }
+/** Choices with the same `group` are one thing in several colors: "Swivel clip, Red" in "Swivel clip". */
+export interface Choice { key: string; label: string; amount: number; group?: string; unavailable?: boolean; image?: string }
 export type Option = TextOption | FontOption | ColorOption | AccessoryOption;
 
 export interface Variant { key: string; name: string; priceDelta: number; scale?: number; unavailable?: boolean }

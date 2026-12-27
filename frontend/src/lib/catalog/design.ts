@@ -1,14 +1,28 @@
 import { DesignError, PARTS, tryBuild, type BuiltDesign, type DesignConfig } from "@/lib/geometry";
 export { lineKey } from "./line-key";
-import type { AccessoryOption, ColorOption, FilamentColor, FontOption, Preset, Product, TextOption, Variant } from "./types";
+import type { AccessoryOption, Choice, ColorOption, FilamentColor, FontOption, Preset, Product, TextOption, Variant } from "./types";
 
 export const textOption = (p: Product) => p.options.find((o): o is TextOption => o.kind === "text");
 export const fontOption = (p: Product) => p.options.find((o): o is FontOption => o.kind === "font");
 export const colorOptions = (p: Product) => p.options.filter((o): o is ColorOption => o.kind === "color");
 /** The keychain ring. */
 export const accessoryOption = (p: Product) => p.options.find((o): o is AccessoryOption => o.kind === "accessory" && o.key === "accessory");
+/** The only ring we have a model of. The others are shown by their photo. */
+export const DRAWN_RING = "split-ring";
 /** Whether to draw the ring. A cart or saved design may still name one the shop stopped offering. */
-export const showsRing = (p: Product | undefined, d: Pick<DesignConfig, "accessory">) => !!p && !!accessoryOption(p) && d.accessory !== "none";
+export const showsRing = (p: Product | undefined, d: Pick<DesignConfig, "accessory">) => d.accessory === DRAWN_RING && !!p && !!accessoryOption(p)?.config.choices.some((c) => c.key === DRAWN_RING);
+/** A list as customers see it: one entry for each kind, with its colors inside. */
+export function groupChoices(list: Choice[]) {
+  const groups: { name: string; list: Choice[] }[] = [];
+  for (const c of list) {
+    const same = c.group && groups.find((g) => g.list[0].group === c.group);
+    if (same) same.list.push(c);
+    else groups.push({ name: c.group || c.label, list: [c] });
+  }
+  return groups;
+}
+/** "Swivel clip, Red" is just "Red" once the kind has been named. */
+export const shortLabel = (c: Choice) => (c.group && c.label.startsWith(`${c.group}, `) ? c.label.slice(c.group.length + 2) : c.label);
 /** The shop's own pick-one lists. */
 export const choiceOptions = (p: Product) => p.options.filter((o): o is AccessoryOption => o.kind === "accessory" && o.key !== "accessory");
 /** Colors a part can be printed in, in palette order. */
@@ -27,14 +41,14 @@ export const isCustomizable = (p: Pick<Product, "options">) => p.options.length 
 export function defaultDesign(p: Product, preset?: Preset): DesignConfig {
   const colors: DesignConfig["colors"] = {};
   for (const o of colorOptions(p)) colors[o.key] = preset?.colors[o.key] ?? o.config.default;
-  const lists = choiceOptions(p), ring = accessoryOption(p);
+  const lists = choiceOptions(p), ring = accessoryOption(p)?.config;
   return {
     ...(lists.length ? { choices: Object.fromEntries(lists.map((o) => [o.key, o.config.default])) } : {}),
     generator: p.generator,
     text: preset ? preset.text : (textOption(p)?.config.default ?? ""),
     font: fontOption(p)?.config.default ?? "fredoka-one",
     colors,
-    accessory: ring ? (preset?.accessory ?? ring.config.default) : "none",
+    accessory: ring ? (ring.choices.find((c) => c.key === preset?.accessory)?.key ?? ring.default) : "none",
   };
 }
 
