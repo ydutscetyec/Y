@@ -13,11 +13,12 @@ const inter = localFont({
 
 export async function generateMetadata(): Promise<Metadata> {
   const title = "Y Technologies | Customized 3D-Printed Keychains and Clickers";
+  // Facebook keeps a picture by its address: raise ?v= whenever og.png changes
   return {
     metadataBase: new URL(env.siteUrl),
     title: { default: title, template: `%s | ${brand.name}` },
     description: brand.description,
-    openGraph: { type: "website", siteName: brand.name, title, description: brand.description, url: "/", locale: "en_PH", images: [{ url: "/og.png", width: 1200, height: 630, alt: "Personalized 3D-printed keychains and clickers" }] },
+    openGraph: { type: "website", siteName: brand.name, title, description: brand.description, url: "/", locale: "en_PH", images: [{ url: "/og.png?v=2", width: 1200, height: 630, alt: "Personalized 3D-printed keychains and clickers" }] },
     twitter: { card: "summary_large_image" },
   };
 }
