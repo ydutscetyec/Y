@@ -6,6 +6,7 @@ import manifold3d
 import numpy as np
 import pytest
 import trimesh
+from shapely.geometry import Polygon
 
 from app.export import glb, stl_files
 from app.geometry.errors import DesignError
@@ -14,6 +15,7 @@ from app.geometry.generators import clicker, name_clicker, name_keychain
 from app.geometry.layout import keychain_layout
 from app.geometry.toppers import COARSE, FINE, SHAPES, sculpt, topper
 from app.geometry.params import params
+from app.geometry.parts import legend, letter, letter_set, parts
 
 
 def loops(mesh, z):
@@ -141,6 +143,27 @@ def test_letters_stay_on_the_keycap():
     for ch in "ABCDEFGHIJKLMNOPQRSTUVWXYZ":
         letter = clicker(ch).assembly["legend"]
         assert letter.extents[0] < top and letter.extents[1] < top, ch
+
+
+@pytest.mark.parametrize("font", sorted(font_registry()))
+def test_keycap_letters_print_in_every_font(font):
+    """One piece, on the cap, and no stroke or gap thinner than the printer can lay down."""
+    k = params()["legend"]
+    face = Polygon(parts()["keycap"]["top_outline"])
+    for ch in letter_set():
+        shape = legend(ch, font)
+        assert shape.geom_type == "Polygon" and shape.is_valid, ch
+        assert face.contains(shape), f"{ch} overhangs the keycap"
+        thin = shape.buffer(-k["min_stroke"] / 2 + 0.03)
+        assert thin.geom_type == "Polygon" and not thin.is_empty, f"{ch} has a stroke under {k['min_stroke']} mm"
+    g = name_clicker("NAME", font)
+    assert g.report["legend"]["bodies"] == 4
+
+
+def test_the_default_keycap_letters_are_the_cad():
+    for ch in letter_set():
+        assert legend(ch, "fredoka-one").equals(letter(ch))
+    assert not legend("A", "lobster").equals(letter("A"))
 
 
 def test_keycap_clears_body_through_full_travel():

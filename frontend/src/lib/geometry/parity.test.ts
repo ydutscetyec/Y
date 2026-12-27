@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { area, bounds } from "./clip";
 import { alphabet, clickerLayout, letterShape, maxKeys, PARTS } from "./clicker";
 import parity from "./data/parity.json";
-import { cleanText, getFont } from "./font";
+import { cleanText, fontOptions, getFont } from "./font";
 import { buildDesign, DesignError } from "./index";
 import { keychainLayout } from "./keychain";
 
@@ -59,10 +59,25 @@ describe("clicker parts come from the shop's CAD", () => {
     near(b.maxY - b.minY, h);
   });
 
-  it("keeps every letter on the keycap's top face", () => {
+  it.each(Object.entries(parity.legends))("draws %s letters the way the print file does", (font, letters) => {
+    for (const [ch, ref] of Object.entries(letters)) {
+      const shape = letterShape(ch, font), b = bounds(shape);
+      expect(shape, `${ch} is one piece`).toHaveLength(1);
+      expect(shape[0].holes, `${ch} holes`).toHaveLength(ref.holes);
+      [b.minX, b.minY, b.maxX, b.maxY].forEach((v, i) => expect(Math.abs(v - ref.bounds[i]), `${ch} edge ${i}`).toBeLessThan(0.05));
+      expect(Math.abs(area(shape) / ref.area - 1), `${ch} area`).toBeLessThan(0.02);
+    }
+  });
+
+  it("leaves the default letters as the shop's CAD", () => {
+    for (const ch of alphabet) expect(letterShape(ch, "fredoka-one")).toEqual(letterShape(ch));
+    expect(letterShape("A", "lobster")).not.toEqual(letterShape("A"));
+  });
+
+  it.each(fontOptions.map((f) => f.key))("keeps every %s letter on the keycap's top face", (font) => {
     const face = bounds([{ outer: PARTS.keycap.top_outline, holes: [] }]);
     for (const ch of alphabet) {
-      const b = bounds(letterShape(ch));
+      const b = bounds(letterShape(ch, font));
       expect(b.minX, `${ch} overhangs the left edge`).toBeGreaterThan(face.minX);
       expect(b.maxX, `${ch} overhangs the right edge`).toBeLessThan(face.maxX);
       expect(b.minY, `${ch} overhangs the bottom edge`).toBeGreaterThan(face.minY);

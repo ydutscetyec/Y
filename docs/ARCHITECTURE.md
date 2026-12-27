@@ -30,6 +30,8 @@ The clicker range is not modelled in this repository. `assets/cad` holds Y Techn
 
 `test_clicker_body_is_the_shops_own_cad` builds one-, two- and three-key bodies and checks them against the files in `assets/cad` — same size to a micron, same volume to one part in ten thousand. Change the CAD, re-run the importer and the export, and that test says whether the site still agrees with it.
 
+A letter can also be set in any of the shop's fonts. Fredoka One is the CAD's own lettering; for the others `legend()` in `parts.py` (and `letterShape()` in the browser) fits the font's capital to the keycap and thickens the hairlines of Lobster, Pacifico and Yeseva One, so no stroke is under 1 mm. The sizes are in the `legend` block of `params.json`.
+
 Two things follow from the CAD rather than from a decision here: keycaps exist for A–Z only, so clicker names are letters; and a name is capped at eight keys, which is what the 220 mm bed takes at the CAD's 23.5 mm pitch.
 
 ## Money

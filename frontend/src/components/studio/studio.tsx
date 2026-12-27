@@ -14,7 +14,7 @@ import { Preview } from "@/components/preview/preview";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/form";
 import { Notice, Skeleton } from "@/components/ui/misc";
-import { accessoryOption, checkDesign, choiceOptions, colorsFor, contrastNote, defaultDesign, fontOption, isCustomizable, partLabel, showsRing, textOption, variantLabel, variantOf } from "@/lib/catalog/design";
+import { accessoryOption, checkDesign, choiceOptions, colorsFor, contrastNote, defaultDesign, fontLabel, fontOption, isCustomizable, partLabel, showsRing, textOption, variantLabel, variantOf } from "@/lib/catalog/design";
 import { photoFor, thumbOf } from "@/lib/catalog/photos";
 import type { Choice, Product } from "@/lib/catalog/types";
 import { draft, keyOf, useCart, type CartLine } from "@/lib/cart/store";
@@ -248,6 +248,7 @@ export function Studio({ product, start }: { product: Product; start: StudioStar
         <h2 className="text-base">{isCustomizable(product) ? "Your design" : "Your order"}</h2>
         <dl className="mt-4 grid gap-3 text-[0.95rem]">
           {d.design.text && <div className="flex justify-between gap-4"><dt className="text-muted">{t?.label}</dt><dd className="truncate font-semibold">{d.design.text}</dd></div>}
+          {font && fontLabel(d.design) && <div className="flex justify-between gap-4"><dt className="text-muted">{font.label}</dt><dd className="font-medium">{fontLabel(d.design)}</dd></div>}
           {d.roles.map((r) => {
             const c = colors.find((x) => x.slug === d.design.colors[r.key]);
             return <div key={r.key} className="flex justify-between gap-4"><dt className="text-muted">{partLabel(product, r.key)}</dt><dd className="flex items-center gap-2 font-medium">{c?.name}<Swatch hex={c?.hex ?? "#ccc"} /></dd></div>;

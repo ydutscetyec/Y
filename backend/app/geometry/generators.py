@@ -11,7 +11,7 @@ from .fonts import bake, clean_text
 from .layout import clicker_layout, keychain_layout
 from .mesh import check, extrude, loft, rounded_rect, rounded_ring, subtract, union
 from .params import max_length, params
-from .parts import letter, letter_set, part
+from .parts import legend, letter_set, part
 from .parts import parts as parts_data
 
 
@@ -135,7 +135,7 @@ def _assemble(product: str, text: str, font: str) -> Generated:
         cap.apply_translation([x, 0, lay.seat_z])
         caps.append(cap)
         if i < len(chars):
-            shape = letter(chars[i])
+            shape = legend(chars[i], font)
             raised = extrude(shape, 0, thick)
             raised.apply_translation([x, 0, lay.seat_z + top_z])
             legends.append(raised)
@@ -154,9 +154,9 @@ def _assemble(product: str, text: str, font: str) -> Generated:
     return _finish(Generated(product, "".join(chars) or "plain", print_parts, scene), bodies)
 
 
-def clicker(legend: str | None = None, font: str = "fredoka-one") -> Generated:
+def clicker(initial: str | None = None, font: str = "fredoka-one") -> Generated:
     """One switch module with the keyring tab, optionally lettered."""
-    return _assemble("clicker", (legend or "")[:1], font)
+    return _assemble("clicker", (initial or "")[:1], font)
 
 
 def name_clicker(text: str, font: str = "fredoka-one") -> Generated:

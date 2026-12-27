@@ -1,5 +1,5 @@
-import { difference, pathData, transform, union } from "./clip";
-import { cleanText, getFont, P } from "./font";
+import { difference, offset, pathData, transform, union } from "./clip";
+import { cleanText, getFont, glyph, P } from "./font";
 import { maxLength } from "./keychain";
 import partsData from "./data/parts.json";
 import { DesignError, type BuiltDesign, type FlatLayer, type Poly, type Pt, type Ring, type Solid } from "./types";
@@ -7,7 +7,8 @@ import { DesignError, type BuiltDesign, type FlatLayer, type Poly, type Pt, type
 /**
  * The clicker range is the shop's own CAD, imported by scripts/import_cad.py.
  * Nothing here is modelled: modules, the keyring tab and the keycap are instanced
- * meshes, and a letter is that CAD's outline extruded to its own thickness. This file
+ * meshes, and a letter is that CAD's outline, or the same letter in another of the
+ * shop's fonts, extruded to its own thickness. This file
  * only decides where the pieces go, and must match clicker_layout() in the Python
  * service — parity.test.ts checks that it does.
  */
@@ -71,10 +72,27 @@ export function maxKeys(): number {
   return n;
 }
 
-export function letterShape(ch: string): Poly[] {
+/** On a keycap, Fredoka One is the shop's own CAD letters. */
+const CAD_FONT = "fredoka-one";
+const area = (r: Ring) => Math.abs(r.reduce((a, [x, y], i) => { const [u, v] = r[(i + 1) % r.length]; return a + x * v - u * y; }, 0)) / 2;
+const legends = new Map<string, Poly[]>();
+
+/** One keycap letter, centred on the cap. Mirror of legend() in backend/app/geometry/parts.py. */
+export function letterShape(ch: string, fontKey: string = CAD_FONT): Poly[] {
   const shapes = PARTS.letter.shapes[ch];
   if (!shapes) throw new DesignError("unsupported_character", `We don't have a ${ch} keycap yet.`);
-  return shapes.map((s) => ({ outer: s.outer, holes: s.holes }));
+  const font = getFont(fontKey);
+  if (font.key === CAD_FONT) return shapes.map((s) => ({ outer: s.outer, holes: s.holes }));
+  const id = `${font.key}|${ch}`, hit = legends.get(id);
+  if (hit) return hit;
+  const k = P.legend, grow = (k.grow as Record<string, number>)[font.key] ?? 0, room = 2 * grow;
+  const polys = glyph(font, ch), xs = polys.flatMap((p) => p.outer.map((q) => q[0])), ys = polys.flatMap((p) => p.outer.map((q) => q[1]));
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const s = Math.min((k.cap - room) / font.cap, (k.max_w - room) / (x1 - x0), (k.max_h - room) / (y1 - y0));
+  const placed = transform(polys, s, (-(x0 + x1) / 2) * s, (-(y0 + y1) / 2) * s);
+  const out = (grow ? offset(placed, grow) : placed).map((p) => ({ outer: p.outer, holes: p.holes.filter((h) => area(h) >= k.min_hole) }));
+  legends.set(id, out);
+  return out;
 }
 
 function keyLegend(ch: string): string {
@@ -83,7 +101,7 @@ function keyLegend(ch: string): string {
   return ch;
 }
 
-function assemble(generator: "clicker" | "name-clicker", chars: string[]): BuiltDesign {
+function assemble(generator: "clicker" | "name-clicker", chars: string[], font: string): BuiltDesign {
   const { module: mod, tab, keycap, letter } = PARTS;
   const n = Math.max(chars.length, 1);
   const lay = clickerLayout(n);
@@ -121,7 +139,7 @@ function assemble(generator: "clicker" | "name-clicker", chars: string[]): Built
   ];
 
   chars.forEach((ch, i) => {
-    const polys = at(letterShape(ch), [lay.xs[i], 0]);
+    const polys = at(letterShape(ch, font), [lay.xs[i], 0]);
     const z0 = lay.seatZ + letter.z;
     solids.push({ kind: "extrude", role: "legend", polys, z0, z1: z0 + letter.thickness, key: i, soft: "top" });
     flat.push({ role: "legend", d: pathData(polys), lift: 0.7 });
@@ -141,7 +159,7 @@ function assemble(generator: "clicker" | "name-clicker", chars: string[]): Built
 
 export function buildClicker(rawText: string, fontKey: string): BuiltDesign {
   const text = cleanText(rawText, getFont(fontKey)).toUpperCase().slice(0, 1);
-  return assemble("clicker", text ? [keyLegend(text)] : []);
+  return assemble("clicker", text ? [keyLegend(text)] : [], fontKey);
 }
 
 export function buildNameClicker(rawText: string, fontKey: string): BuiltDesign {
@@ -149,5 +167,5 @@ export function buildNameClicker(rawText: string, fontKey: string): BuiltDesign 
   if (!text) throw new DesignError("empty_text", "Enter a name to personalize.");
   if (text.includes(" "))
     throw new DesignError("unsupported_character", "Name clickers can't have spaces. Each key holds one letter.");
-  return assemble("name-clicker", [...text].map(keyLegend));
+  return assemble("name-clicker", [...text].map(keyLegend), fontKey);
 }

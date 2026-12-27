@@ -1,9 +1,11 @@
-import { DesignError, PARTS, tryBuild, type BuiltDesign, type DesignConfig } from "@/lib/geometry";
+import { DesignError, fontOptions, PARTS, tryBuild, type BuiltDesign, type DesignConfig } from "@/lib/geometry";
 export { lineKey } from "./line-key";
 import type { AccessoryOption, Choice, ColorOption, FilamentColor, FontOption, Preset, Product, TextOption, Variant } from "./types";
 
 export const textOption = (p: Product) => p.options.find((o): o is TextOption => o.kind === "text");
 export const fontOption = (p: Product) => p.options.find((o): o is FontOption => o.kind === "font");
+/** "Lobster", for a design with letters in it. A blank key and a shop-made plate have none. */
+export const fontLabel = (d: Pick<DesignConfig, "generator" | "text" | "font">) => (d.generator !== "preset" && d.text.trim() ? fontOptions.find((f) => f.key === d.font)?.label : undefined);
 export const colorOptions = (p: Product) => p.options.filter((o): o is ColorOption => o.kind === "color");
 /** The keychain ring. */
 export const accessoryOption = (p: Product) => p.options.find((o): o is AccessoryOption => o.kind === "accessory" && o.key === "accessory");

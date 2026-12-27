@@ -150,6 +150,8 @@ await go(mika, "/customize/customized-name-clicker");
 await mika.waitForSelector("#design-text"); await mika.fill("#design-text", "josh");
 check("clicker names are upper case", (await mika.inputValue("#design-text")) === "JOSH");
 await mika.waitForFunction(() => document.querySelector('aside[aria-label="Design summary"]').textContent.includes("₱145"));
+await mika.click('button[aria-pressed]:has-text("Lobster")');
+check("clicker letters come in the shop's fonts, at the same price", (await mika.textContent('aside[aria-label="Design summary"]')).includes("Lobster") && (await mika.textContent('aside[aria-label="Design summary"]')).includes("₱145") && (await mika.locator('fieldset:has(legend:text-is("Font")) button').count()) === 10);
 await mika.waitForTimeout(1200);
 // press a key in the 3D view
 const box = await mika.locator("canvas").boundingBox();
@@ -160,12 +162,13 @@ await mika.fill("#design-text", "Bernard"); await mika.click('[role=tab]:has-tex
 await mika.waitForFunction(() => document.querySelector("aside button.key")?.disabled === false);
 await mika.click('aside button:has-text("Add to cart")'); await mika.waitForSelector("[role=dialog]");
 await go(mika, "/cart"); await mika.waitForSelector("main li");
+check("the cart names the font", (await mika.textContent('main li:has-text("JOSH")')).includes("Font: Lobster"));
 check("same name in other colors is a separate line", (await mika.locator("main ul.divide-y > li").count()) === 3);
 await mika.locator('main li:has-text("JOSH") >> button[aria-label="One more"]').click();
 await mika.waitForSelector("text=₱370");
 check("quantity changes the total (40 + 145×2 + 40 = ₱370)", true);
 await snap(mika, "cart", true);
-await mika.locator("main li").filter({ hasText: "Red" }).locator('button:has-text("Remove")').click();
+await mika.locator("main li").filter({ hasText: ": Red" }).locator('button:has-text("Remove")').click();
 check("remove works", (await mika.locator("main ul.divide-y > li").count()) === 2);
 await mika.locator('main li:has-text("Bernard") >> text=Edit design').click();
 await mika.waitForSelector('aside button:has-text("Update design")');

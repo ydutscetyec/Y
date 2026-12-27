@@ -10,7 +10,12 @@
     "It is the height of an MX top housing, which the cap's skirt rests on, and not a",
     "measurement from the CAD, because no switch is modelled there. It moves the preview",
     "only; it never changes what is printed. Confirm it on a real SKYSHIU switch.",
-    "switch.* is the bought-in switch drawn in the preview. Nothing in that block is printed."
+    "switch.* is the bought-in switch drawn in the preview. Nothing in that block is printed.",
+    "legend.* sizes a font's letters for a keycap. Fredoka One is not in here: on a keycap it",
+    "is the shop's own CAD letters. cap is their capital height, max_w and max_h the most the",
+    "top face takes. grow thickens a font's thin strokes on every side, so that nothing is",
+    "narrower than min_stroke, and holes under min_hole mm2 are filled, because both would",
+    "be lost in the print."
   ],
   "print": {
     "bed_x": 220,
@@ -43,6 +48,18 @@
   "keycap": {
     "seat_above_plate": 6.0,
     "travel": 3.9
+  },
+  "legend": {
+    "cap": 12.9,
+    "max_w": 15.2,
+    "max_h": 13.9,
+    "min_stroke": 1.0,
+    "min_hole": 0.4,
+    "grow": {
+      "lobster": 0.25,
+      "pacifico": 0.14,
+      "yeseva-one": 0.35
+    }
   },
   "switch": {
     "housing": 15.6,

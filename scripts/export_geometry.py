@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT / "backend"))
 from app.geometry.fonts import bake, clean_text, font_registry  # noqa: E402
 from app.geometry.layout import clicker_layout, keychain_layout, max_keys  # noqa: E402
 from app.geometry.params import params  # noqa: E402
-from app.geometry.parts import part, parts  # noqa: E402
+from app.geometry.parts import CAD_FONT, legend, letter_set, part, parts  # noqa: E402
 
 OUT = ROOT / "frontend/src/lib/geometry/data"
 NAMES = ["Lisha", "Ylly", "Vyne", "TAWIL", "Wynter", "J", "Jovely", "MARIA", "Ma'am Tan", "Sir Lau", "Ñino", "Jean-Luc", "Christopher", "BOB 8"]
@@ -58,7 +58,11 @@ def parity():
             "seatZ": r(lay.seat_z),
             "bounds": [r(lay.min_x), r(lay.max_x)],
         })
-    return {"keychains": keychains, "clickers": clickers, "maxKeys": max_keys()}
+    legends = {
+        key: {ch: {"bounds": [r(v) for v in legend(ch, key).bounds], "area": r(legend(ch, key).area), "holes": len(legend(ch, key).interiors)} for ch in letter_set()}
+        for key in font_registry() if key != CAD_FONT
+    }
+    return {"keychains": keychains, "clickers": clickers, "legends": legends, "maxKeys": max_keys()}
 
 
 def meshes() -> dict:
