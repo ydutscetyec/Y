@@ -527,7 +527,8 @@ await weak.waitForFunction(() => document.querySelector("aside button.key")?.dis
   await p.addInitScript(() => { let n = 0; window.__draws = () => { const x = n; n = 0; return x; }; for (const f of ["drawArrays", "drawElements"]) { const o = WebGL2RenderingContext.prototype[f]; WebGL2RenderingContext.prototype[f] = function (...a) { n++; return o.apply(this, a); }; } });
   await go(p, "/customize/customized-name-keychain"); await p.waitForTimeout(5000); await p.evaluate(() => __draws());
   await p.evaluate(() => [...document.querySelectorAll('[role="radio"][aria-label][aria-checked="false"]')].at(-1).click()); await p.waitForTimeout(2000);
-  const n = await p.evaluate(() => __draws()); check("a color press draws one frame, not the lighting again", n > 0 && n <= 20, `${n} draws`);
+  const n = await p.evaluate(() => __draws()); // one frame is 13 draws and a slow machine may need a second (21); redrawing the lights took it to 71
+  check("a color press doesn't redraw the lighting", n > 0 && n <= 35, `${n} draws`);
   await p.context().close(); }
 
 const pool = await fetch("http://127.0.0.1:6544/").then((x) => x.json()).catch(() => null);
