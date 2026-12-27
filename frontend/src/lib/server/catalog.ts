@@ -6,30 +6,52 @@ import { ready } from "./env";
 
 const TTL = 30_000;
 let cached: { at: number; value: Catalog } | null = null;
+let loading: Promise<Catalog> | null = null;
+let version = 0;
 
+/** Called after every admin change, so a read that started before it can't put old data back. */
 export function forgetCatalog() {
+  version++;
   cached = null;
+  loading = null;
+}
+
+/** The layout, the page and its metadata all ask at once; they share one read. */
+function load(): Promise<Catalog> {
+  const mine = version;
+  const work: Promise<Catalog> = loadCatalog()
+    .catch((error) => {
+      console.error("[catalog] read failed, trying once more", error);
+      return loadCatalog();
+    })
+    .then((value) => {
+      if (mine === version) cached = { at: Date.now(), value };
+      return value;
+    })
+    .finally(() => { if (loading === work) loading = null; });
+  return (loading = work);
 }
 
 /**
  * Pages may be up to 30 s old. Checkout passes fresh: true.
  *
- * A read failure must not take the shop down: browsing falls back to the last
- * good catalogue, then to the baked-in seed. Callers that price money pass
- * fresh: true and get the error, because an order must never be priced from
- * stale or seed data.
+ * If the database can't be read, browsing carries on with the last good catalogue. With
+ * nothing cached it fails visibly: the bundled starter catalogue has other products and
+ * other prices, and showing it as if it were the shop is worse than an error page.
  */
 export async function getCatalog({ fresh = false } = {}): Promise<Catalog> {
   if (!ready.database) return starterCatalog();
-  if (!fresh && cached && Date.now() - cached.at < TTL) return cached.value;
+  if (fresh) return load();
+  if (cached && Date.now() - cached.at < TTL) return cached.value;
+  const last = cached;
   try {
-    const value = await loadCatalog();
-    cached = { at: Date.now(), value };
-    return value;
+    return await (loading ?? load());
   } catch (error) {
-    if (fresh) throw error;
-    console.error("[catalog] database read failed, serving fallback", error);
-    return cached?.value ?? starterCatalog();
+    if (!last) throw error;
+    console.error("[catalog] serving the last good copy", error);
+    // don't make every visitor wait for the same failure while it recovers
+    if (cached === last) cached = { at: Date.now() - TTL + 10_000, value: last.value };
+    return last.value;
   }
 }
 

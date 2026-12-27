@@ -49,13 +49,25 @@ await go(mika, "/");
 check("homepage headline", (await mika.textContent("h1")).includes("Make It Yours."));
 check("homepage lists three products", (await mika.locator("article").count()) === 3);
 await go(mika, "/shop?q=clicker");
-check("shop search finds both clickers", (await mika.locator("article").count()) === 2);
+const [{ n: clickers }] = await sql`select count(*)::int as n from products where status = 'active' and name ilike '%clicker%'`;
+check("shop search finds every clicker", clickers > 2 && (await mika.locator("article").count()) === clickers, String(clickers));
 await go(mika, "/shop?q=zzz");
 check("shop shows an empty state", await mika.isVisible("text=Nothing matches"));
 await go(mika, "/shop?sort=price-desc");
 check("shop sorts by price", (await mika.locator("article h2").first().textContent()) !== "Customized Name Keychain");
 
 /* ---------------------------------------------------------------- customizing as a visitor */
+/* a product sold from photos: no shape of ours, but it must open, show its picture and reach the cart */
+const cups = await person();
+await go(cups, "/customize/coffee-cups-clicker"); await cups.waitForSelector('section[aria-label="Preview"] img');
+check("a photo product opens in the studio with its picture", await cups.locator('section[aria-label="Preview"] img').first().evaluate((i) => i.complete && i.naturalWidth > 0));
+await cups.click('button:has-text("With a face")'); await cups.click('[role=radio][aria-label="Red"]');
+check("its version and color show in the summary", /Red[\s\S]*With a face/.test(await cups.textContent('aside[aria-label="Design summary"]')));
+await snap(cups, "studio-photo");
+await cups.click('aside button:has-text("Add to cart")'); await cups.waitForSelector("[role=dialog]");
+check("and it lands in the cart with its picture", (await cups.locator("[role=dialog] li img").count()) === 1 && await shows(cups, "With a face", "[role=dialog]"));
+await cups.context().close();
+
 await go(mika, "/customize/customized-name-keychain");
 await mika.waitForSelector("canvas");
 await mika.fill("#design-text", "Bernard");
@@ -216,6 +228,9 @@ const place = (over) => ({ checkoutKey: crypto.randomUUID(), items: [{ productSl
 let r = await mika.api("POST", "/api/checkout", place({}));
 let [o2] = await sql`select * from orders where order_number = ${r.body.orderNumber}`;
 check("prices sent by the browser are ignored", r.status === 200 && o2.total === 4000 && o2.deposit_due === 2000);
+r = await mika.api("POST", "/api/checkout", place({ item: { productSlug: "coffee-cups-clicker", variantKey: "face", design: { generator: "preset", text: "", font: "fredoka-one", colors: { body: "wood" }, accessory: "split-ring" } } }));
+check("a photo product can be ordered", r.status === 200, JSON.stringify(r));
+await go(mika, `/account/orders/${r.body.orderNumber}`); check("its order page shows the picture and version", (await mika.locator("main ul li img").count()) >= 1 && await shows(mika, "With a face"));
 const twice = place({});
 const pair = await Promise.all([mika.api("POST", "/api/checkout", twice), mika.api("POST", "/api/checkout", twice)]);
 const sameKey = await sql`select count(*)::int as n from orders where checkout_key = ${twice.checkoutKey}`;
@@ -342,6 +357,8 @@ await go(weak, "/customize/customized-name-keychain"); await weak.waitForSelecto
 check("without WebGL the studio falls back to 2D", await weak.isVisible("text=3D isn't supported on this device"));
 await weak.waitForFunction(() => !document.querySelector('aside button.key').disabled); await weak.click('aside button:has-text("Add to cart")'); await weak.waitForSelector("[role=dialog] >> text=Checkout"); check("and ordering still works", true);
 
+const pool = await fetch("http://127.0.0.1:6544/").then((x) => x.json()).catch(() => null);
+check("no database connection got stuck in the pooler", pool?.stuck === 0, JSON.stringify(pool));
 check("no script errors in any page", errors.length === 0, [...new Set(errors)].slice(0, 6).join("\n     "));
 await browser.close(); await sql.end();
 console.log(`\n${passed} passed, ${failed.length} failed`);

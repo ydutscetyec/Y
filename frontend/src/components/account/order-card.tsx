@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/misc";
 import { formatDate, peso } from "@/lib/money";
 import type { OrderSnapshot } from "@/lib/server/orders";
 import { ORDER_STATUS, paidLabel, type OrderStatus } from "@/lib/status";
-import { SnapshotSvg } from "./order-item";
+import { SnapshotArt } from "./order-item";
 
 export interface OrderRow { order_number: string; status: OrderStatus; created_at: string; total: number; amount_paid: number; balance: number; deposit_due: number; first: OrderSnapshot; pieces: number }
 
@@ -11,7 +11,7 @@ export function OrderCard({ o }: { o: OrderRow }) {
   const paid = paidLabel(o), s = ORDER_STATUS[o.status];
   return (
     <li className="relative grid grid-cols-[6.5rem_1fr] gap-x-5 py-5 sm:grid-cols-[8.5rem_1fr_auto] sm:items-center">
-      <div className="grid h-22 place-items-center rounded-md bg-soft p-2"><SnapshotSvg s={o.first} className="size-full" /></div>
+      <div className="grid h-22 place-items-center rounded-md bg-soft p-2"><SnapshotArt s={o.first} /></div>
       <div className="min-w-0">
         <Link href={`/account/orders/${o.order_number}`} className="font-display font-bold text-navy after:absolute after:inset-0 hover:text-blue">{o.order_number}</Link>
         <p className="text-sm text-muted">{formatDate(o.created_at)}, {o.pieces} {o.pieces === 1 ? "piece" : "pieces"}</p>

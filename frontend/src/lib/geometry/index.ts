@@ -33,9 +33,12 @@ const cache = new Map<string, BuiltDesign>();
 
 /** Shape only: colors are applied by the renderers, so recoloring never rebuilds. */
 export function buildDesign({ generator, text, font, scale }: BuildInput): BuiltDesign {
-  // A preset product has no generated geometry. The ternary below ends in a name
-  // clicker, so without this guard a preset would quietly render as one.
-  if (generator === "preset") throw new Error("buildDesign was called for a preset product, which has no generated geometry");
+  // A preset product has no generated geometry. The ternary below ends in a name clicker,
+  // so without this a preset would quietly render as one. It throws a DesignError rather
+  // than a plain Error so tryBuild turns it into a null design, the same "nothing to
+  // draw" every caller already handles, instead of taking the page down.
+  if (generator === "preset")
+    throw new DesignError("not_generated", "This design is printed from the designer's own plate, so there is no model to build.");
   const id = `${generator}|${font}|${scale ?? ""}|${text}`;
   const hit = cache.get(id);
   if (hit) return hit;

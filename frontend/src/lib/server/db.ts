@@ -9,9 +9,20 @@ const globals = globalThis as unknown as { __sql?: Sql };
 /** Connects as the database owner. Only reach for it after an explicit permission check. */
 export function sql(): Sql {
   if (!env.databaseUrl) throw new Error("DATABASE_URL is not set");
-  // prepare: false keeps Supabase's transaction pooler happy
-  // connect_timeout keeps an unreachable database from hanging a render until Render's own timeout
-  return (globals.__sql ??= postgres(env.databaseUrl, { max: 8, idle_timeout: 30, connect_timeout: 8, prepare: false }));
+  return (globals.__sql ??= postgres(env.databaseUrl, {
+    max: 8,
+    idle_timeout: 30,
+    connect_timeout: 8,
+    prepare: false, // Supabase's transaction pooler can't keep prepared statements
+    // One query at a time per connection. Supabase's pooler (Supavisor before 2.10) never
+    // answers a second query sent before the first is done, and the connection stays stuck.
+    // One busy page used to jam all of them, and every page and login hung until a restart.
+    // For the same reason: never run queries side by side inside one transaction.
+    max_pipeline: 1,
+    // Whatever else goes quiet, fail in seconds and reconnect instead of waiting for ever.
+    query_timeout: 10,
+    queue_timeout: 10,
+  }));
 }
 
 /** Runs queries as the signed-in customer, so row level security applies to them. */

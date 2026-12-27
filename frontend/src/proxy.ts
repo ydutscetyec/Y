@@ -1,4 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 
 /**
@@ -20,7 +21,8 @@ export async function proxy(req: NextRequest) {
       },
     },
   });
-  const { data } = await supabase.auth.getUser();
+  const { data, error } = await supabase.auth.getUser();
+  if (error && isAuthRetryableFetchError(error)) return res; // the page decides; don't log anyone out over a hiccup
   const { pathname, search } = req.nextUrl;
   if (!data.user && /^\/(account|admin|checkout)(\/|$)/.test(pathname)) {
     const to = req.nextUrl.clone();
@@ -31,4 +33,4 @@ export async function proxy(req: NextRequest) {
   return res;
 }
 
-export const config = { matcher: ["/account/:path*", "/admin/:path*", "/checkout/:path*", "/login", "/register", "/reset-password", "/api/((?!webhooks|health|catalog).*)"] };
+export const config = { matcher: ["/account/:path*", "/customize/:path*", "/admin/:path*", "/checkout/:path*", "/login", "/register", "/reset-password", "/api/((?!webhooks|health|catalog).*)"] };

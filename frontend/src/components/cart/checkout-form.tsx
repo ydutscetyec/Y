@@ -4,11 +4,12 @@ import { Lock, MapPin } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { DesignSvg } from "@/components/preview/design-svg";
+import { ItemArt } from "@/components/shop/item-art";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Textarea } from "@/components/ui/form";
 import { Empty, Notice } from "@/components/ui/misc";
 import { keyOf, useCart, useMounted, type CartLine } from "@/lib/cart/store";
+import { variantOf } from "@/lib/catalog/design";
 import { depositFor } from "@/lib/catalog/pricing";
 import type { PaymentSettings, PickupSettings } from "@/lib/catalog/types";
 import { cn } from "@/lib/cn";
@@ -20,8 +21,8 @@ function Mini({ line }: { line: CartLine }) {
   if (!v) return null;
   return (
     <li className="grid grid-cols-[5rem_1fr_auto] items-center gap-3 py-3">
-      <span className="grid h-14 place-items-center rounded-md bg-white p-1.5">{v.built && <DesignSvg design={v.built} colors={v.hex} showRing={line.design.accessory !== "none"} className="size-full" />}</span>
-      <span className="min-w-0 text-sm"><span className="block font-semibold text-navy">{v.product.name}</span><span className="block truncate text-muted">{line.design.text || "Blank"}, quantity {line.quantity}</span></span>
+      <span className="grid h-14 place-items-center rounded-md bg-white p-1.5"><ItemArt design={v.built} colors={v.hex} showRing={line.design.accessory !== "none"} photo={v.product.generator === "preset" ? v.photo : null} title={v.product.name} /></span>
+      <span className="min-w-0 text-sm"><span className="block font-semibold text-navy">{v.product.name}</span><span className="block truncate text-muted">{[line.design.text || (v.product.generator === "preset" ? "" : "Blank"), v.product.variants.length > 1 && variantOf(v.product, line.variantKey)?.name, `quantity ${line.quantity}`].filter(Boolean).join(", ")}</span></span>
       <span className="tabular text-sm font-semibold">{peso(v.total)}</span>
     </li>
   );

@@ -9,11 +9,13 @@ import { Quantity } from "@/components/cart/cart-line";
 import { useCatalog } from "@/components/layout/catalog-context";
 import { useSession } from "@/components/layout/session";
 import { DesignSvg } from "@/components/preview/design-svg";
+import { PhotoPreview } from "@/components/preview/photo-preview";
 import { Preview } from "@/components/preview/preview";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/form";
 import { Notice, Skeleton } from "@/components/ui/misc";
-import { accessoryOption, checkDesign, contrastNote, defaultDesign, fontOption, partLabel, textOption } from "@/lib/catalog/design";
+import { accessoryOption, checkDesign, contrastNote, defaultDesign, fontOption, partLabel, textOption, variantLabel } from "@/lib/catalog/design";
+import { photoFor } from "@/lib/catalog/photos";
 import type { Product } from "@/lib/catalog/types";
 import { draft, keyOf, useCart, type CartLine } from "@/lib/cart/store";
 import { cn } from "@/lib/cn";
@@ -52,9 +54,12 @@ function Opening({ product }: { product: Product }) {
   const { colors } = useCatalog();
   const d = defaultDesign(product);
   const { design } = tryBuild({ ...d, scale: product.variants[0]?.scale });
+  const photo = product.generator === "preset" ? photoFor(product) : null;
   return (
     <div className="min-h-[120dvh] border-t border-line lg:grid lg:h-[calc(100dvh-4.25rem)] lg:min-h-[41rem] lg:grid-cols-[23rem_minmax(0,1fr)_20rem]" role="status" aria-label="Opening the studio">
-      <div className="grid h-[44dvh] min-h-72 place-items-center border-b border-line bg-soft p-8 lg:order-2 lg:h-auto lg:border-0">{design && <DesignSvg design={design} colors={hexMap(d.colors, colors)} className="max-h-full w-full max-w-xl" />}</div>
+      <div className="grid h-[44dvh] min-h-72 place-items-center border-b border-line bg-soft p-8 lg:order-2 lg:h-auto lg:border-0">{design && <DesignSvg design={design} colors={hexMap(d.colors, colors)} className="max-h-full w-full max-w-xl" />}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {photo && <img src={photo.url} alt="" className="size-full min-h-0 rounded-lg object-contain" />}</div>
       <div className="grid content-start gap-5 border-line p-5 lg:order-1 lg:border-r"><p className="font-display text-h3 font-bold text-navy">{product.name}</p><Skeleton className="h-11" /><Skeleton className="h-11" /><Skeleton className="h-44" /></div>
       <div className="hidden content-start gap-4 border-l border-line p-5 lg:order-3 lg:grid"><Skeleton className="h-6 w-28" /><Skeleton className="h-40" /></div>
     </div>
@@ -156,14 +161,16 @@ export function Studio({ product, start }: { product: Product; start: StudioStar
     <div className="border-t border-line lg:grid lg:h-[calc(100dvh-4.25rem)] lg:min-h-[41rem] lg:grid-cols-[23rem_minmax(0,1fr)_20rem]">
       {/* preview: first on phones, centre on desktop */}
       <section aria-label="Preview" className="sticky top-17 z-20 h-[44dvh] min-h-72 border-b border-line bg-[radial-gradient(120%_90%_at_50%_30%,#fff,var(--color-soft)_70%,var(--color-sky))] lg:static lg:order-2 lg:h-auto lg:border-0">
-        <Preview design={d.built} colors={d.hex} showRing={showRing} label={label} className="size-full" busy={d.pending} />
+        {product.generator === "preset"
+          ? <PhotoPreview product={product} variantKey={d.variantKey} className="size-full" parts={d.roles.map((r) => ({ label: r.label, name: colors.find((c) => c.slug === d.design.colors[r.key])?.name ?? "", hex: d.hex[r.key] ?? "#ccc" }))} />
+          : <Preview design={d.built} colors={d.hex} showRing={showRing} label={label} className="size-full" busy={d.pending} />}
         <div ref={svgBox} className="hidden">{d.built && <DesignSvg design={d.built} colors={d.hex} showRing={showRing} title={label} />}</div>
       </section>
 
       <section aria-label="Customize" className="overflow-y-auto border-line px-5 pb-6 lg:order-1 lg:border-r">
         <div className="flex items-center justify-between gap-3 pt-5">
           <div><h1 className="text-h3">{product.name}</h1><Link href={`/product/${product.slug}`} className="inline-block py-1 text-sm text-muted underline-offset-4 hover:text-navy hover:underline">Product details</Link></div>
-          <button type="button" onClick={shuffle} className="flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-2 text-sm font-semibold text-blue hover:bg-sky"><Shuffle className="size-4" aria-hidden />Shuffle colors</button>
+          {d.roles.length > 0 && <button type="button" onClick={shuffle} className="flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-2 text-sm font-semibold text-blue hover:bg-sky"><Shuffle className="size-4" aria-hidden />Shuffle colors</button>}
         </div>
         {t && (
           <Section title={t.label} value={d.design.text || "Blank"}>
@@ -188,12 +195,12 @@ export function Studio({ product, start }: { product: Product; start: StudioStar
             )}
           </Section>
         )}
-        <Section title="Colors" value={<span className="flex gap-1">{d.roles.map((r) => <Swatch key={r.key} hex={d.hex[r.key] ?? "#ccc"} />)}</span>}>
+        {d.roles.length > 0 && <Section title="Colors" value={<span className="flex gap-1">{d.roles.map((r) => <Swatch key={r.key} hex={d.hex[r.key] ?? "#ccc"} />)}</span>}>
           <ColorTabs d={d} colors={colors} idPrefix="studio" />
           <p className="mt-3 text-xs leading-relaxed text-muted">Screens vary, so expect the printed shade to differ a little.</p>
-        </Section>
+        </Section>}
         {product.variants.length > 1 && (
-          <Section title="Size" value={d.variant?.name}>
+          <Section title={variantLabel(product)} value={d.variant?.name}>
             <div className="grid gap-2">
               {product.variants.map((v) => (
                 <button key={v.key} type="button" aria-pressed={v.key === d.variantKey} onClick={() => d.setVariantKey(v.key)} className={cn(pill, v.key === d.variantKey ? "border-blue bg-sky font-semibold text-navy" : "border-line hover:border-faint")}>
@@ -224,7 +231,8 @@ export function Studio({ product, start }: { product: Product; start: StudioStar
             const c = colors.find((x) => x.slug === d.design.colors[r.key]);
             return <div key={r.key} className="flex justify-between gap-4"><dt className="text-muted">{partLabel(product, r.key)}</dt><dd className="flex items-center gap-2 font-medium">{c?.name}<Swatch hex={c?.hex ?? "#ccc"} /></dd></div>;
           })}
-          {accessory && <div className="flex justify-between gap-4"><dt className="text-muted">Ring</dt><dd className="font-medium">{accessory.label}</dd></div>}
+          {accessory && <div className="flex justify-between gap-4"><dt className="text-muted">{acc?.label}</dt><dd className="font-medium">{accessory.label}</dd></div>}
+          {product.variants.length > 1 && <div className="flex justify-between gap-4"><dt className="text-muted">{variantLabel(product)}</dt><dd className="font-medium">{d.variant?.name}</dd></div>}
           {d.built && <div className="flex justify-between gap-4"><dt className="text-muted">Printed size</dt><dd className="tabular font-medium">{d.built.size.map((n) => Math.round(n)).join(" × ")} mm</dd></div>}
           <div className="flex justify-between gap-4"><dt className="text-muted">Production</dt><dd className="font-medium">{product.productionDays[0] === product.productionDays[1] ? product.productionDays[0] : product.productionDays.join(" to ")} days</dd></div>
         </dl>
@@ -242,7 +250,7 @@ export function Studio({ product, start }: { product: Product; start: StudioStar
           <Button size="lg" onClick={addToCart} disabled={!!blocker} className="max-lg:hidden">{cta}</Button>
           <div className="grid grid-cols-2 gap-2">
             <Button variant="outline" size="sm" onClick={saveDesign} loading={saving} disabled={!authReady && !user} title={authReady || user ? undefined : "Accounts aren't connected yet"}><Heart className="size-4" aria-hidden />Save</Button>
-            <Button variant="outline" size="sm" onClick={downloadPng} disabled={!d.built}><Download className="size-4" aria-hidden />Image</Button>
+            {product.generator !== "preset" && <Button variant="outline" size="sm" onClick={downloadPng} disabled={!d.built}><Download className="size-4" aria-hidden />Image</Button>}
           </div>
         </div>
       </aside>

@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { checkDesign, partLabel, accessoryOption, variantOf } from "@/lib/catalog/design";
+import { photoFor } from "@/lib/catalog/photos";
 import { depositFor, priceOf, type PriceLine } from "@/lib/catalog/pricing";
 import type { Catalog } from "@/lib/catalog/types";
 import type { DesignConfig } from "@/lib/geometry/types";
@@ -41,7 +42,10 @@ export interface OrderSnapshot {
   design: DesignConfig;
   colors: { role: string; label: string; slug: string; name: string; hex: string }[];
   accessory: string | null;
-  sizeMm: [number, number, number];
+  /** measured from the generated shape; a product sold from photos has none */
+  sizeMm: [number, number, number] | null;
+  /** the photo the customer saw, for products we don't draw */
+  photo?: string | null;
   priceLines: PriceLine[];
 }
 
@@ -52,7 +56,7 @@ export function quote(lines: z.infer<typeof lineSchema>[], catalog: Catalog) {
     if (!product) throw new HttpError(409, "Something in your cart is no longer sold. Remove it to continue.");
     if (line.quantity > product.maxQuantity) throw new HttpError(409, `You can order up to ${product.maxQuantity} of one ${product.name} design.`);
     const { design, built, issues } = checkDesign(product, line.design as DesignConfig, catalog.colors, line.variantKey);
-    if (issues.length || !built) throw new HttpError(409, `${product.name}: ${issues[0]?.message ?? "this design can't be printed."}`);
+    if (issues.length || (!built && product.generator !== "preset")) throw new HttpError(409, `${product.name}: ${issues[0]?.message ?? "this design can't be printed."}`);
     const { unit, lines: priceLines } = priceOf(product, design, line.variantKey);
     const variant = variantOf(product, line.variantKey);
     const snapshot: OrderSnapshot = {
@@ -63,7 +67,8 @@ export function quote(lines: z.infer<typeof lineSchema>[], catalog: Catalog) {
         return { role, label: partLabel(product, role), slug: c.slug, name: c.name, hex: c.hex };
       }),
       accessory: accessoryOption(product)?.config.choices.find((c) => c.key === design.accessory)?.label ?? null,
-      sizeMm: built.size.map((n) => Math.round(n * 10) / 10) as OrderSnapshot["sizeMm"],
+      sizeMm: built ? (built.size.map((n) => Math.round(n * 10) / 10) as [number, number, number]) : null,
+      photo: built ? null : (photoFor(product, line.variantKey)?.url ?? null),
       priceLines,
     };
     return { product, snapshot, unit, quantity: line.quantity, total: unit * line.quantity };

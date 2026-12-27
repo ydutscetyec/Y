@@ -6,6 +6,8 @@ export const textOption = (p: Product) => p.options.find((o): o is TextOption =>
 export const fontOption = (p: Product) => p.options.find((o): o is FontOption => o.kind === "font");
 export const colorOptions = (p: Product) => p.options.filter((o): o is ColorOption => o.kind === "color");
 export const accessoryOption = (p: Product) => p.options.find((o): o is AccessoryOption => o.kind === "accessory");
+/** What a product calls its versions: only the generated keychain really has sizes. */
+export const variantLabel = (p: Pick<Product, "generator">) => (p.generator === "name-keychain" ? "Size" : "Version");
 export const variantOf = (p: Product, key?: string | null): Variant | undefined => p.variants.find((v) => v.key === key) ?? p.variants[0];
 
 /** The product's starting design, optionally with one of its presets applied. */

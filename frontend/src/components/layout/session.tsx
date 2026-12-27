@@ -16,6 +16,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const refresh = useCallback(async () => {
     try {
       const r = await fetch("/api/session", { cache: "no-store" });
+      if (!r.ok) throw new Error(String(r.status)); // a failed check doesn't mean logged out
       const j = await r.json();
       setState((s) => (s.loaded && s.user?.id === j.user?.id && s.user?.name === j.user?.name ? s : { user: j.user ?? null, authReady: !!j.authReady, loaded: true }));
     } catch {

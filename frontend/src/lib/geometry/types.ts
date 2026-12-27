@@ -68,7 +68,7 @@ export interface BuiltDesign {
 
 export class DesignError extends Error {
   constructor(
-    public code: "empty_text" | "unsupported_character" | "too_long" | "plate_split" | "tab_detached",
+    public code: "empty_text" | "unsupported_character" | "too_long" | "plate_split" | "tab_detached" | "not_generated",
     message: string,
   ) {
     super(message);

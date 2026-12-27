@@ -40,7 +40,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       <div className="grid items-start gap-6 xl:grid-cols-[1fr_23rem]">
         <div className="grid gap-6">
           <Panel title="Items">
-            <ul className="-my-5 divide-y divide-line">{items.map((i) => <OrderItemRow key={i.id} item={i as never}><ModelFiles item={i.id} models={i.models as ModelManifest | null} generatedAt={i.models_generated_at} generator={ready.generator} storage={ready.storage} /></OrderItemRow>)}</ul>
+            <ul className="-my-5 divide-y divide-line">{items.map((i) => <OrderItemRow key={i.id} item={i as never}>{i.snapshot.generator === "preset" ? <p className="mt-3 text-sm text-muted">Print this one from your own file. There&apos;s no STL to generate.</p> : <ModelFiles item={i.id} models={i.models as ModelManifest | null} generatedAt={i.models_generated_at} generator={ready.generator} storage={ready.storage} />}</OrderItemRow>)}</ul>
           </Panel>
           <Panel title="Payments">
             {payments.length ? <ul className="-my-3 divide-y divide-line text-sm">{payments.map((p) => { const ps = PAYMENT_STATUS[p.status as PaymentStatus]; return (
