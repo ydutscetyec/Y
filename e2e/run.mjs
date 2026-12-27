@@ -155,7 +155,9 @@ check("clicker letters come in the shop's fonts, at the same price", (await mika
 await mika.waitForTimeout(1200);
 // press a key in the 3D view
 const box = await mika.locator("canvas").boundingBox();
-await mika.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await mika.mouse.down(); await mika.waitForTimeout(250); await snap(mika, "clicker-pressed"); await mika.mouse.up();
+{ const look = () => mika.locator("canvas").screenshot(); let moved = 0, back = 0; // a still finger: the key has to go down and come back by itself
+  for (const [x, y] of [[0.26, 0.55], [0.42, 0.49], [0.6, 0.45], [0.76, 0.41]]) { await mika.mouse.move(box.x + box.width * x, box.y + box.height * y); await mika.waitForTimeout(250); const rest = await look(); await mika.mouse.down(); await mika.waitForTimeout(500); const held = await look(); if (!held.equals(rest)) moved++; if (x === 0.42) await snap(mika, "clicker-pressed"); await mika.mouse.up(); await mika.waitForTimeout(700); if (!(await look()).equals(held)) back++; }
+  check("a pressed clicker key goes down and comes back", moved === 4 && back === 4, JSON.stringify([moved, back])); }
 await mika.click('aside button:has-text("Add to cart")'); await mika.waitForSelector("[role=dialog]");
 await go(mika, "/customize/customized-name-keychain"); await mika.waitForSelector("#design-text");
 await mika.fill("#design-text", "Bernard"); await mika.click('[role=tab]:has-text("Letters")'); await mika.click('[role=radio][aria-label="Red"]');

@@ -57,6 +57,8 @@ function SplitRing({ design }: { design: BuiltDesign }) {
 function Key({ children, travel, index, onPress, onRelease }: { children: React.ReactNode; travel: number; index: number; onPress?: (k: number) => void; onRelease?: (k: number) => void }) {
   const ref = useRef<THREE.Group>(null);
   const down = useRef(false);
+  // the view only draws when asked, and a finger that lies still asks for nothing
+  const invalidate = useThree((s) => s.invalidate);
   useFrame((state, dt) => {
     const g = ref.current;
     if (!g) return;
@@ -70,10 +72,12 @@ function Key({ children, travel, index, onPress, onRelease }: { children: React.
   const press = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();
     down.current = true;
+    invalidate();
     onPress(index);
     const up = () => {
       if (down.current) onRelease?.(index);
       down.current = false;
+      invalidate();
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", up);
     };
