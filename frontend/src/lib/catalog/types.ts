@@ -78,4 +78,7 @@ export interface Catalog {
   payment: PaymentSettings;
   pickup: PickupSettings;
   site: SiteSettings;
+  /** Where customers send the money. Never sent to visitors. Null until migration 0009 has run. */
+  wallets: Record<"gcash" | "maya", WalletDetails> | null;
 }
+export interface WalletDetails { name: string; number: string; qr: string }

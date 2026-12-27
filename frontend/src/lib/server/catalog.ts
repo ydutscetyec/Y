@@ -95,6 +95,18 @@ const CATALOG = `select
   ${one(`select announcement, announcement_enabled as "announcementEnabled", support_email as "supportEmail", support_phone as "supportPhone",
       facebook_url as "facebookUrl", instagram_url as "instagramUrl", tiktok_url as "tiktokUrl" from public.site_settings`)} as site`;
 
+/** Read apart from the rest, so the shop stays open while the newest migration hasn't been run yet. */
+async function loadWallets(): Promise<Catalog["wallets"]> {
+  try {
+    const rows = await sql()`select method, account_name as name, account_number as number, qr_url as qr from public.payment_wallets`;
+    const of = (m: string) => { const w = rows.find((x) => x.method === m); return { name: w?.name ?? "", number: w?.number ?? "", qr: w?.qr ?? "" }; };
+    return { gcash: of("gcash"), maya: of("maya") };
+  } catch (e) {
+    if ((e as { code?: string }).code === "42P01") return null; // the table isn't there yet
+    throw e;
+  }
+}
+
 async function loadCatalog(): Promise<Catalog> {
   const [r] = await sql().unsafe(CATALOG);
   // never cache something that isn't a catalogue, whatever the connection handed back
@@ -104,6 +116,6 @@ async function loadCatalog(): Promise<Catalog> {
   const base = starterCatalog();
   return {
     live: true, categories: r.categories, products: r.products.map(toProduct), colors: r.colors,
-    payment: r.payment ?? base.payment, pickup: r.pickup ?? base.pickup, site: r.site ?? base.site,
+    payment: r.payment ?? base.payment, pickup: r.pickup ?? base.pickup, site: r.site ?? base.site, wallets: await loadWallets(),
   };
 }

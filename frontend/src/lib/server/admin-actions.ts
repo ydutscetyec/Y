@@ -9,8 +9,9 @@ import type { FormState } from "@/lib/form-state";
 import { forgetCatalog } from "./catalog";
 import { asServer, type Tx } from "./db";
 import { sendOrderUpdate, type OrderMail } from "./email";
-import { ready } from "./env";
+import { env, ready } from "./env";
 import { optionConfig, slugify } from "./products";
+import { cleanReference, sameReference } from "./proofs";
 
 /*
  * Server actions are public endpoints. Every action below goes through admin(), which checks
@@ -60,6 +61,7 @@ export async function setOrderStatus(_: FormState, f: FormData): Promise<FormSta
   const done = await admin(async (tx, _u, audit) => {
     const [o] = await tx`select id, user_id, order_number, status, balance, customer_email, customer_name from orders where id = ${id} for update`;
     if (!o) throw new HttpError(404, "That order doesn't exist.");
+    if (to === "cancelled" && (await tx`select 1 from payments where order_id = ${id} and status = 'pending' and provider = 'manual'`).length) throw new HttpError(409, "A receipt is waiting on this order. Approve or reject it first, so no money is forgotten.");
     if (!NEXT[o.status as OrderStatus].includes(to)) throw new HttpError(409, `An order can't go from ${ORDER_STATUS[o.status as OrderStatus].label} to ${ORDER_STATUS[to]?.label ?? to}. Refresh the page.`);
     await tx`update orders set status = ${to} where id = ${id}`;
     const bring = to === "ready_for_pickup" && o.balance > 0 ? `Bring your order number and the remaining ${peso(o.balance)}.` : "";
@@ -82,6 +84,7 @@ export async function recordPayment(_: FormState, f: FormData): Promise<FormStat
     if (!o) throw new HttpError(404, "That order doesn't exist.");
     if (["cancelled", "completed"].includes(o.status)) throw new HttpError(409, "This order is closed.");
     if (v.amount > o.balance) throw new HttpError(409, `Only ${peso(o.balance)} is still owed.`);
+    if ((await tx`select 1 from payments where order_id = ${o.id} and status = 'pending' and provider = 'manual'`).length) throw new HttpError(409, "A receipt is waiting on this order. Approve or reject it first, so the payment isn't counted twice.");
     const kind = o.amount_paid >= o.deposit_due ? "balance" : v.amount >= o.total ? "full" : "deposit";
     const [p] = await tx`insert into payments (order_id, kind, method, provider, amount, status, reference, recorded_by, paid_at)
       values (${o.id}, ${kind}, ${v.method}, 'manual', ${v.amount}, 'paid', ${v.reference}, ${user.id}, now()) returning id`;
@@ -95,7 +98,82 @@ export async function recordPayment(_: FormState, f: FormData): Promise<FormStat
   return told(mail, done);
 }
 
-/** Bookkeeping only: the money itself is returned from the PayMongo dashboard or in person. */
+/**
+ * The only way a receipt becomes money. The administrator has looked in the wallet app; the
+ * picture alone proves nothing, because screenshots are easy to edit.
+ */
+export async function reviewProof(_: FormState, f: FormData): Promise<FormState> {
+  let mail: OrderMail | null = null;
+  const id = str(f, "id"), approve = str(f, "decision") === "approve";
+  const done = await admin(async (tx, user, audit) => {
+    if (!z.uuid().safeParse(id).success) throw new HttpError(404, "That receipt doesn't exist.");
+    const [found] = await tx`select order_id from payments where id = ${id}`;
+    if (!found) throw new HttpError(404, "That receipt doesn't exist.");
+    // the order first, then the payment: the same order as every other payment, so nothing can deadlock
+    const [o] = await tx`select id, user_id, order_number, status, balance, amount_paid, deposit_due, total, customer_email, customer_name from orders where id = ${found.order_id} for update`;
+    const [p] = await tx`select * from payments where id = ${id} for update`;
+    if (p.provider !== "manual" || p.status !== "pending") throw new HttpError(409, "Someone already checked this receipt. Refresh the page.");
+    const mailFor = (title: string, body: string, status: OrderStatus, balance: number): OrderMail => ({ email: o.customer_email, name: o.customer_name, number: o.order_number, status, title, body, balance });
+
+    if (!approve) {
+      const reason = str(f, "reason").slice(0, 300);
+      if (reason.length < 3) throw new HttpError(400, "Tell the customer why, so they know what to do next.");
+      await tx`update payments set status = 'failed', failure_reason = ${reason}, recorded_by = ${user.id} where id = ${id}`;
+      const title = `Payment not confirmed for ${o.order_number}`, body = `${reason}${/[.!?]$/.test(reason) ? "" : "."} Open your order to send a new receipt.`;
+      await tx`insert into notifications (user_id, order_id, title, body) values (${o.user_id}, ${o.id}, ${title}, ${body})`;
+      await audit("reject_proof", "payments", id, { order: o.order_number, claimed: p.amount, method: p.method, reference: p.reference, reason });
+      mail = mailFor(title, body, o.status, o.balance);
+      return `Receipt for ${o.order_number} rejected`;
+    }
+
+    const v = z.object({ amount: pesos("Amount received", 1), reference: z.string().transform(cleanReference).pipe(z.string().min(4, "Enter the reference number.").max(80)), seen: z.literal(true, `Confirm that you've seen this money in your ${METHOD[p.method]} account.`) })
+      .parse({ amount: str(f, "amount"), reference: str(f, "reference"), seen: on(f, "seen") });
+    if (["cancelled", "completed"].includes(o.status)) throw new HttpError(409, "This order is closed.");
+    if (v.amount > o.balance) throw new HttpError(409, `Only ${peso(o.balance)} is still owed. Record what the order needs, and return the rest yourself.`);
+    const twin = await sameReference(p.method, v.reference, id);
+    if (twin) throw new HttpError(409, `This reference number was already used for ${twin.order_number}.`);
+    const kind = o.amount_paid >= o.deposit_due ? "balance" : v.amount >= o.total ? "full" : "deposit";
+    await tx`update payments set status = 'paid', paid_at = now(), amount = ${v.amount}, kind = ${kind}, reference = ${v.reference}, recorded_by = ${user.id} where id = ${id}`;
+    const left = o.balance - v.amount, short = o.deposit_due - o.amount_paid - v.amount;
+    const title = `Payment received for ${o.order_number}`, body = `${peso(v.amount)} received. ${left <= 0 ? "Your order is fully paid." : short > 0 ? `${peso(short)} is still missing from the down payment.` : `${peso(left)} left to pay.`}`;
+    await tx`insert into notifications (user_id, order_id, title, body) values (${o.user_id}, ${o.id}, ${title}, ${body})`;
+    await audit("approve_proof", "payments", id, { order: o.order_number, claimed: p.amount, received: v.amount, method: p.method, reference: v.reference });
+    const [now] = await tx`select status from orders where id = ${o.id}`; // a down payment moves the order on by itself
+    mail = mailFor(title, body, now.status, left);
+    return `${peso(v.amount)} approved for ${o.order_number}`;
+  }, approve ? "Receipt checked by an administrator" : "");
+  return told(mail, done);
+}
+
+/** Where customers send the money. Leaving a number empty stops offering that wallet this way. */
+export async function saveWallets(_: FormState, f: FormData): Promise<FormState> {
+  return admin(async (tx, _u, audit) => {
+    if (!(await tx`select to_regclass('public.payment_wallets') as t`)[0].t) throw new HttpError(409, "The database needs one more step first: run 0009_payment_proofs.sql in the Supabase SQL Editor.");
+    const saved: Record<string, string> = {};
+    for (const m of ["gcash", "maya"] as const) {
+      const number = str(f, `${m}-number`).replace(/[\s-]/g, "").replace(/^\+?63(?=9)/, "0"), name = str(f, `${m}-name`).slice(0, 120), qr = str(f, `${m}-qr`).slice(0, 500);
+      if (number && !/^09\d{9}$/.test(number)) throw new HttpError(400, `${METHOD[m]} number: use a mobile number, like 0917 123 4567.`);
+      if (number && name.length < 2) throw new HttpError(400, `Enter the name on your ${METHOD[m]} account. Customers check it before they send.`);
+      if (qr && !qr.startsWith("https://") && !(env.supabaseUrl && qr.startsWith(`${env.supabaseUrl}/storage/`))) throw new HttpError(400, `Upload the ${METHOD[m]} QR code again.`);
+      await tx`insert into payment_wallets (method, account_name, account_number, qr_url, updated_at) values (${m}, ${name}, ${number}, ${qr}, now())
+        on conflict (method) do update set account_name = excluded.account_name, account_number = excluded.account_number, qr_url = excluded.qr_url, updated_at = now()`;
+      saved[m] = number ? `${name}, ${number}` : "not used";
+    }
+    await audit("save_wallets", "payment_wallets", "", saved);
+    return "Saved. Customers see these details when they pay.";
+  });
+}
+
+/** For prices that were right all along: says so without opening every product. */
+export async function confirmPrices(_: FormState): Promise<FormState> {
+  return admin(async (tx, _u, audit) => {
+    const rows = await tx`update products set price_confirmed = true where status = 'active' and not price_confirmed returning name, base_price`;
+    await audit("confirm_prices", "products", "", { products: rows.map((r) => ({ name: r.name, price: r.base_price })) });
+    return rows.length ? `${rows.length} ${rows.length === 1 ? "price" : "prices"} confirmed` : "Every price was confirmed already";
+  });
+}
+
+/** Bookkeeping only: the money itself is returned by hand, or from the PayMongo dashboard. */
 export async function markRefunded(_: FormState, f: FormData): Promise<FormState> {
   const id = str(f, "id");
   return admin(async (tx, _u, audit) => {
@@ -169,7 +247,7 @@ export async function saveColor(_: FormState, f: FormData): Promise<FormState> {
 
 export async function savePaymentSettings(_: FormState, f: FormData): Promise<FormState> {
   return admin(async (tx, _u, audit) => {
-    const v = z.object({ percent: z.coerce.number("Enter a percentage.").min(1, "The down payment must be at least 1%.").max(100, "The down payment can't be more than 100%."), minimum: pesos("Smallest online payment", 100), instructions: z.string().max(400) })
+    const v = z.object({ percent: z.coerce.number("Enter a percentage.").min(1, "The down payment must be at least 1%.").max(100, "The down payment can't be more than 100%."), minimum: pesos("Smallest payment", 100), instructions: z.string().max(400) })
       .parse({ percent: str(f, "percent"), minimum: str(f, "minimum"), instructions: str(f, "instructions") });
     await tx`update payment_settings set deposit_percent = ${v.percent}, minimum_online_amount = ${v.minimum}, gcash_enabled = ${on(f, "gcash")}, maya_enabled = ${on(f, "maya")},
       allow_full_payment = ${on(f, "full")}, in_person_enabled = ${on(f, "inPerson")}, in_person_instructions = ${v.instructions}`;

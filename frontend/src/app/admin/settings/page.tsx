@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Website settings" };
 export default async function Page() {
   await requireAdminPage();
   const [s] = await sql()`select * from site_settings`;
-  const services = [["Database", ready.database], ["Accounts", ready.auth], ["File storage", ready.storage], ["Email (Brevo)", ready.email], ["PayMongo", ready.payments], ["Model generator", ready.generator]] as const;
+  const services = [["Database", ready.database], ["Accounts", ready.auth], ["File storage", ready.storage], ["Email (Brevo)", ready.email], ["PayMongo (optional)", ready.payments], ["Model generator", ready.generator]] as const;
   return (
     <>
       <PageHead title="Website Settings" />

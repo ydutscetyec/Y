@@ -9,6 +9,7 @@ export const listOrders = (userId: string, limit = 100) =>
     select o.order_number, o.status, o.created_at, o.total, o.amount_paid, o.balance, o.deposit_due,
       (select i.snapshot from order_items i where i.order_id = o.id order by i.position limit 1) as first,
       (select sum(i.quantity)::int from order_items i where i.order_id = o.id) as pieces,
+      exists (select 1 from payments p where p.order_id = o.id and p.status = 'pending' and p.provider = 'manual') as checking,
       (select jsonb_build_object('title', n.title, 'body', n.body, 'at', n.created_at) from notifications n where n.order_id = o.id order by n.created_at desc limit 1) as news
     from orders o where o.user_id = ${userId} order by o.created_at desc limit ${limit}`) as unknown as Promise<OrderRow[]>;
 

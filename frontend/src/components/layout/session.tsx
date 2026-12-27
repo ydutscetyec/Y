@@ -3,6 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, use, useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { rebase, sameLines } from "@/lib/cart/rebase";
 import { useCart, type CartLine } from "@/lib/cart/store";
 import type { Updates } from "@/lib/updates";
 
@@ -11,6 +12,11 @@ interface Session { user: ClientUser | null; updates: Updates | null; authReady:
 const Ctx = createContext<Session>({ user: null, updates: null, authReady: false, loaded: false, refresh: async () => {} });
 const onOrders = (path: string) => /^\/(orders|account)(\/|$)/.test(path);
 export const useSession = () => use(Ctx);
+/** The cart as the account last had it, to tell what was changed on this device since. */
+const saved = {
+  read(): CartLine[] | null { try { return JSON.parse(localStorage.getItem("yt-cart-base") ?? "null"); } catch { return null; } },
+  write(lines: CartLine[]) { try { localStorage.setItem("yt-cart-base", JSON.stringify(lines)); } catch { /* storage full or blocked */ } },
+};
 
 /** Loads who is signed in after the page is up, so public pages stay cacheable, and keeps the cart saved to the account. */
 export function SessionProvider({ children }: { children: React.ReactNode }) {
@@ -31,7 +37,9 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       const news = updates?.latest ?? null;
       if (seen.current !== undefined && news && news.id !== seen.current) {
         const { pathname } = window.location;
-        toast(news.title, { description: news.body, duration: 12_000, action: news.order && !pathname.endsWith(news.order) ? { label: "View", onClick: () => router.push(`/account/orders/${news.order}`) } : undefined });
+        // someone who has just placed an order is looking at it already
+        const here = !!news.order && pathname.endsWith(news.order);
+        if (!(here && news.title.endsWith(" placed"))) toast(news.title, { description: news.body, duration: 12_000, action: news.order && !here ? { label: "View", onClick: () => router.push(`/account/orders/${news.order}`) } : undefined });
         if (onOrders(pathname)) router.refresh();
       }
       if (j.user) seen.current = news?.id ?? null;
@@ -53,27 +61,35 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     return () => { clearInterval(timer); document.removeEventListener("visibilitychange", look); };
   }, [userId, path, refresh]);
 
-  const synced = useRef<string | null>(null);
   useEffect(() => {
     if (!userId) return;
     let timer: ReturnType<typeof setTimeout>, unsub = () => {}, live = true;
+    const mine = () => useCart.getState().lines;
     const send = (method: "POST" | "PUT", lines: CartLine[]) =>
       fetch("/api/cart", { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ items: lines.slice(0, 40) }) });
+    const save = async (lines: CartLine[]) => { const r = await send("PUT", lines); if (r.ok) saved.write((await r.json()).items); };
     void (async () => {
       const mark = `yt-cart-owner`;
-      const known = localStorage.getItem(mark) === userId;
-      // first time on this device: fold the visitor's cart in. After that the account's copy wins.
-      const res = known ? await fetch("/api/cart", { cache: "no-store" }) : await send("POST", useCart.getState().lines);
-      if (!live || !res.ok) return;
+      const known = localStorage.getItem(mark) === userId, start = mine();
+      // First time on this device: fold the visitor's cart in. After that the account's copy
+      // leads, and whatever was changed here since it was last saved goes on top of it. That
+      // includes something added while this very request is on its way.
+      const base = known ? (saved.read() ?? start) : start;
+      const res = known ? await fetch("/api/cart", { cache: "no-store" }) : await send("POST", start);
+      if (!res.ok) return;
+      const theirs = (await res.json()).items as CartLine[];
+      if (!live) return;
+      const next = rebase(base, mine(), theirs);
       localStorage.setItem(mark, userId);
-      useCart.getState().load((await res.json()).items);
-      synced.current = userId;
-      let before = useCart.getState().lines;
+      saved.write(theirs);
+      useCart.getState().load(next);
+      if (!sameLines(next, theirs)) void save(next).catch(() => {});
+      let before = mine();
       unsub = useCart.subscribe((s) => {
         if (s.lines === before) return;
         before = s.lines;
         clearTimeout(timer);
-        timer = setTimeout(() => void send("PUT", s.lines), 500);
+        timer = setTimeout(() => void save(s.lines).catch(() => {}), 500);
       });
     })().catch(() => {});
     return () => { live = false; unsub(); clearTimeout(timer); };

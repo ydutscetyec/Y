@@ -38,8 +38,8 @@ function Choice({ name, value, checked, onChange, disabled, title, detail, end }
   );
 }
 
-export function CheckoutForm({ user, pickup, payment, online, testMode }: {
-  user: { name: string; email: string; phone: string }; pickup: PickupSettings; payment: PaymentSettings; online: boolean; testMode: boolean;
+export function CheckoutForm({ user, pickup, payment, ways, testMode }: {
+  user: { name: string; email: string; phone: string }; pickup: PickupSettings; payment: PaymentSettings; ways: Record<"gcash" | "maya", "proof" | "online" | null>; testMode: boolean;
 }) {
   const mounted = useMounted();
   const router = useRouter();
@@ -47,8 +47,8 @@ export function CheckoutForm({ user, pickup, payment, online, testMode }: {
   // stays the same if the button is pressed twice or the request is retried
   const key = useRef<string>(undefined);
   const methods = [
-    { id: "gcash", title: "GCash", on: online && payment.gcashEnabled },
-    { id: "maya", title: "Maya", on: online && payment.mayaEnabled },
+    { id: "gcash", title: "GCash", on: !!ways.gcash },
+    { id: "maya", title: "Maya", on: !!ways.maya },
     ...(payment.inPersonEnabled ? [{ id: "in-person", title: "Pay in person", on: true }] : []),
   ];
   const [method, setMethod] = useState(methods.find((m) => m.on)?.id ?? "");
@@ -56,7 +56,7 @@ export function CheckoutForm({ user, pickup, payment, online, testMode }: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { due, balance } = depositFor(total, payment);
-  const inPerson = method === "in-person";
+  const inPerson = method === "in-person", proof = ways[method as "gcash" | "maya"] === "proof";
   const now = full && !inPerson ? total : due;
 
   if (!mounted) return <div className="min-h-[60vh]" />;
@@ -114,15 +114,15 @@ export function CheckoutForm({ user, pickup, payment, online, testMode }: {
 
           <fieldset>
             <legend className="mb-4 font-display text-h3 font-bold text-navy">Payment method</legend>
-            {!methods.some((m) => m.on) && <Notice tone="warn" className="mb-4">Online payment isn&apos;t connected yet, so orders can&apos;t be placed right now. Your cart is saved.</Notice>}
+            {!methods.some((m) => m.on) && <Notice tone="warn" className="mb-4">We can&apos;t take payments just yet, so orders can&apos;t be placed right now. Your cart is saved.</Notice>}
             <div className="grid gap-2.5 sm:grid-cols-2">
-              {methods.map((m) => <Choice key={m.id} name="method" value={m.id} title={m.title} detail={m.id === "in-person" ? payment.inPersonInstructions || "Hand over the down payment to start production" : m.on ? "Opens PayMongo's secure page" : "Not available right now"} checked={method === m.id} disabled={!m.on} onChange={() => setMethod(m.id)} />)}
+              {methods.map((m) => <Choice key={m.id} name="method" value={m.id} title={m.title} detail={m.id === "in-person" ? payment.inPersonInstructions || "Hand over the down payment to start production" : ways[m.id as "gcash" | "maya"] === "proof" ? `Send it from your ${m.title} app, then upload the receipt` : m.on ? "Opens PayMongo's secure page" : "Not available right now"} checked={method === m.id} disabled={!m.on} onChange={() => setMethod(m.id)} />)}
             </div>
           </fieldset>
 
           {!inPerson && (
             <fieldset>
-              <legend className="mb-4 font-display text-h3 font-bold text-navy">Amount to pay now</legend>
+              <legend className="mb-4 font-display text-h3 font-bold text-navy">Amount to pay {proof ? "first" : "now"}</legend>
               <div className="grid gap-2.5">
                 <Choice name="amount" value="deposit" title={`${payment.depositPercent}% down payment`} detail={balance > 0 ? `${peso(balance)} is due at pickup` : "This covers the whole order"} end={peso(due)} checked={!full} onChange={() => setFull(false)} />
                 {payment.allowFullPayment && balance > 0 && <Choice name="amount" value="full" title="Full amount" detail="Nothing left to pay at pickup" end={peso(total)} checked={full} onChange={() => setFull(true)} />}
@@ -137,11 +137,11 @@ export function CheckoutForm({ user, pickup, payment, online, testMode }: {
           <dl className="tabular grid gap-2.5 border-t border-line pt-4 text-[0.95rem]">
             <div className="flex justify-between"><dt className="text-muted">Order total</dt><dd>{peso(total)}</dd></div>
             <div className="flex justify-between"><dt className="text-muted">Remaining balance</dt><dd>{peso(total - now)}</dd></div>
-            <div className="mt-1 flex items-baseline justify-between border-t border-line pt-4 font-display font-bold text-navy"><dt>{inPerson ? "Down payment" : "Pay now"}</dt><dd className="text-2xl font-extrabold">{peso(now)}</dd></div>
+            <div className="mt-1 flex items-baseline justify-between border-t border-line pt-4 font-display font-bold text-navy"><dt>{inPerson ? "Down payment" : proof ? "To send" : "Pay now"}</dt><dd className="text-2xl font-extrabold">{peso(now)}</dd></div>
           </dl>
-          <Button type="submit" size="lg" className="mt-6 w-full" loading={busy} disabled={blocked || !method}>{inPerson ? "Place order" : `Pay ${peso(now)}`}</Button>
+          <Button type="submit" size="lg" className="mt-6 w-full" loading={busy} disabled={blocked || !method}>{inPerson || proof ? "Place order" : `Pay ${peso(now)}`}</Button>
           {blocked && <p className="mt-3 text-sm text-bad">An item needs attention. <Link href="/cart" className="font-semibold underline">Go to cart</Link></p>}
-          <p className="mt-4 flex gap-2 text-sm text-muted"><Lock className="mt-0.5 size-4 shrink-0" aria-hidden />{testMode ? "Test mode: no real money moves." : "We never see your wallet details."}</p>
+          <p className="mt-4 flex gap-2 text-sm text-muted"><Lock className="mt-0.5 size-4 shrink-0" aria-hidden />{testMode ? "Test mode: no real money moves." : proof ? "Nothing is charged here. After you place the order we show you where to send the payment." : "We never see your wallet details."}</p>
         </aside>
       </form>
     </div>

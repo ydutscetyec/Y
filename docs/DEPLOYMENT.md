@@ -64,7 +64,7 @@ With Brevo connected, steps 4 and 5 above no longer matter: the links are built 
 
 
 1. New > Blueprint > choose the repository. Render reads `render.yaml` and creates two services.
-2. Enter the values it asks for. Leave the two PayMongo values as `unset` for now if you don't have them; checkout then stays off. (Replace them in step 4.)
+2. Enter the values it asks for. Leave the two PayMongo values as `unset` if you don't use it; customers then pay by receipt (step 4).
 3. When both are live, open `https://YOUR-SITE/api/health`. Each connected service shows `true`, and `version` is the commit that is running.
 4. Register on the site, confirm your email, then run `select public.grant_admin('you@example.com');` in the Supabase SQL editor.
 5. In `/admin`, work through "Before you launch": prices, pickup, contact details, colors.
@@ -73,7 +73,22 @@ The generator is reached by its public address because free Render services can'
 
 **Free plan:** a service sleeps after 15 minutes without visitors and takes about a minute to wake. That is fine for testing. For real orders, use a paid plan for the website so the shop opens right away and PayMongo's webhook isn't left waiting. The generator can stay free; the first STL download of the day will just be slow.
 
-## 4. PayMongo, test mode
+## 4. Taking payments
+
+### GCash and Maya with an uploaded receipt
+
+No payment processor needed. The customer places the order, sends the money from their own app, then uploads the receipt and its reference number. You compare it with your GCash or Maya account and approve or reject it.
+
+1. The database needs migration `0009_payment_proofs.sql`. A new shop has it already. For an existing one, run `npm run migrate`, or paste the file into the Supabase SQL Editor and press Run. It is safe to run twice.
+2. `/admin/payments` > Your GCash and Maya: enter the number and the account name, and a QR code if you like. Save.
+3. `/admin/products`: confirm your prices. A product whose price nobody has confirmed can't be ordered this way.
+4. New receipts show on the dashboard, next to Payments in the menu, and by email to every administrator once Brevo is connected.
+
+Approve a payment only after you see it in your own account. A screenshot is easy to edit. The website refuses a reference number that was already used, keeps receipts in a private bucket (`payment-proofs`) that only the customer and administrators can open, and records who approved what in the activity log.
+
+A wallet with a number saved uses receipts. Clear the number and PayMongo takes over for it, if it is connected.
+
+### PayMongo, test mode (optional)
 
 1. Developers > API keys: copy the **test** secret key to `PAYMONGO_SECRET_KEY`.
 2. Create the webhook once, from PowerShell:

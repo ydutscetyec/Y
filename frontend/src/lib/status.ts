@@ -29,6 +29,9 @@ export const PAYMENT_STATUS: Record<PaymentStatus, { label: string; tone: Tone }
   pending: { label: "Pending", tone: "warn" }, paid: { label: "Paid", tone: "ok" }, failed: { label: "Failed", tone: "bad" },
   expired: { label: "Expired", tone: "neutral" }, refunded: { label: "Refunded", tone: "neutral" },
 };
+/** A payment sent by hand is a receipt someone at the shop has to look at. */
+export const paymentLabel = (p: { status: PaymentStatus; provider?: string }): { label: string; tone: Tone } =>
+  p.provider === "manual" && p.status === "pending" ? { label: "Being checked", tone: "blue" } : p.provider === "manual" && p.status === "failed" ? { label: "Not confirmed", tone: "bad" } : PAYMENT_STATUS[p.status];
 export const METHOD: Record<string, string> = { gcash: "GCash", maya: "Maya", cash: "In person" };
 export const KIND: Record<string, string> = { deposit: "Down payment", balance: "Remaining balance", full: "Full payment" };
 

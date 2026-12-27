@@ -10,12 +10,14 @@ import { Tracker } from "@/components/account/tracker";
 import { Check, Field, Input, Select } from "@/components/ui/form";
 import { Badge, Notice } from "@/components/ui/misc";
 import { formatDateTime, peso } from "@/lib/money";
+import { ProofReview } from "@/components/admin/proof-review";
 import { markRefunded, recordPayment, setOrderStatus } from "@/lib/server/admin-actions";
 import { requireAdminPage } from "@/lib/server/auth";
 import { sql } from "@/lib/server/db";
 import { ready } from "@/lib/server/env";
 import type { ModelManifest } from "@/lib/server/generator";
-import { KIND, METHOD, NEXT, ORDER_STATUS, PAYMENT_STATUS, type OrderStatus, type PaymentStatus } from "@/lib/status";
+import { cleanReference, sameReference } from "@/lib/server/proofs";
+import { KIND, METHOD, NEXT, ORDER_STATUS, paymentLabel, type OrderStatus } from "@/lib/status";
 
 export const metadata: Metadata = { title: "Order" };
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
@@ -31,11 +33,14 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   if (!o) notFound();
   const status = o.status as OrderStatus, s = ORDER_STATUS[status], next = NEXT[status];
   const closed = ["cancelled", "completed"].includes(status);
+  const proof = payments.find((p) => p.status === "pending" && p.provider === "manual");
+  const twin = proof && (await sameReference(proof.method, cleanReference(proof.reference), proof.id));
   const verb: Partial<Record<OrderStatus, string>> = { confirmed: status === "in_production" ? "Move back to Confirmed" : "Confirm order", in_production: status === "ready_for_pickup" ? "Move back to In Production" : "Start production", ready_for_pickup: "Mark ready for pickup", completed: "Record pickup", cancelled: "Cancel order" };
   return (
     <>
       <Link href="/admin/orders" className="text-sm font-medium text-muted hover:text-navy hover:underline">All orders</Link>
       <div className="mb-6 mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-2"><h1 className="text-h2">{o.order_number}</h1><Badge tone={s.tone}>{s.label}</Badge><span className="text-sm text-muted">{formatDateTime(o.created_at)}</span></div>
+      {proof && <ProofReview proof={{ id: proof.id, amount: proof.amount, method: proof.method, reference: proof.reference, at: formatDateTime(proof.created_at) }} balance={o.balance} customer={o.customer_name} twin={twin?.order_number ?? null} />}
       <Panel className="mb-6"><Tracker status={status} history={history as never} /></Panel>
       <div className="grid items-start gap-6 xl:grid-cols-[1fr_23rem]">
         <div className="grid gap-6">
@@ -43,10 +48,10 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             <ul className="-my-5 divide-y divide-line">{items.map((i) => <OrderItemRow key={i.id} item={i as never}>{i.snapshot.generator === "preset" ? <p className="mt-3 text-sm text-muted">Print this one from your own file. There&apos;s no STL to generate.</p> : <ModelFiles item={i.id} models={i.models as ModelManifest | null} generatedAt={i.models_generated_at} generator={ready.generator} storage={ready.storage} />}</OrderItemRow>)}</ul>
           </Panel>
           <Panel title="Payments">
-            {payments.length ? <ul className="-my-3 divide-y divide-line text-sm">{payments.map((p) => { const ps = PAYMENT_STATUS[p.status as PaymentStatus]; return (
+            {payments.length ? <ul className="-my-3 divide-y divide-line text-sm">{payments.map((p) => { const ps = paymentLabel(p as never); return (
               <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 py-3.5">
-                <div className="min-w-0"><p className="font-semibold text-navy">{KIND[p.kind]} <span className="font-normal text-muted">by {METHOD[p.method]}{p.provider === "manual" ? ", recorded by hand" : ", PayMongo"}</span></p>
-                  <p className="break-all text-xs text-muted">{formatDateTime(p.paid_at ?? p.created_at)}{p.reference && `, ref. ${p.reference}`}{p.recorded_by_email && `, by ${p.recorded_by_email}`}{p.failure_reason && `, ${p.failure_reason}`}</p></div>
+                <div className="min-w-0"><p className="font-semibold text-navy">{KIND[p.kind]} <span className="font-normal text-muted">by {METHOD[p.method]}{p.provider !== "manual" ? ", PayMongo" : p.proof_path ? ", with a receipt" : ", recorded by hand"}</span></p>
+                  <p className="break-all text-xs text-muted">{formatDateTime(p.paid_at ?? p.created_at)}{p.reference && `, ref. ${p.reference}`}{p.recorded_by_email && `, by ${p.recorded_by_email}`}{p.failure_reason && `, ${p.failure_reason}`}{p.proof_path && <>, <a href={`/api/payments/${p.id}/proof`} target="_blank" rel="noreferrer" className="font-medium text-blue hover:underline">see receipt</a></>}</p></div>
                 <div className="flex items-center gap-3"><Badge tone={ps.tone}>{ps.label}</Badge><span className="tabular font-semibold">{peso(p.amount)}</span>
                   {p.status === "paid" && !closed && <ActionForm action={markRefunded} submit="Mark refunded" variant="quiet" size="sm" confirm={`Only do this after returning ${peso(p.amount)} yourself. This records it; it doesn't send money.`}><input type="hidden" name="id" value={p.id} /></ActionForm>}</div>
               </li>); })}</ul> : <p className="text-sm text-muted">No payments yet.</p>}
@@ -57,7 +62,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           <Panel title="Next step">
             {next.length === 0 ? <p className="text-sm text-muted">{status === "completed" ? `Picked up ${o.picked_up_at ? formatDateTime(o.picked_up_at) : ""}.` : "This order is closed."}</p> : (
               <div className="grid gap-4">
-                {status === "pending_payment" && <Notice>This order moves forward by itself when the down payment is verified, or when you record one below.</Notice>}
+                {status === "pending_payment" && <Notice>{proof ? "Check the receipt at the top of this page. Approving it moves the order forward." : "This order moves forward by itself when you approve a receipt, or when you record a down payment below."}</Notice>}
                 {status === "ready_for_pickup" && o.balance > 0 && <Notice tone="warn">{peso(o.balance)} is still owed. Record it before handing the order over.</Notice>}
                 {next.filter((n) => n !== "cancelled").map((n, i) => (
                   <ActionForm key={n} action={setOrderStatus} submit={verb[n] ?? n} variant={i === 0 ? "primary" : "outline"} className="grid gap-3">
@@ -71,7 +76,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           </Panel>
           <Panel title="Balance">
             <dl className="tabular grid gap-2 text-sm"><div className="flex justify-between"><dt className="text-muted">Total</dt><dd>{peso(o.total)}</dd></div><div className="flex justify-between"><dt className="text-muted">Down payment ({Number(o.deposit_percent)}%)</dt><dd>{peso(o.deposit_due)}</dd></div><div className="flex justify-between"><dt className="text-muted">Paid</dt><dd>{peso(o.amount_paid)}</dd></div><div className="flex justify-between border-t border-line pt-2 font-semibold text-navy"><dt>Still owed</dt><dd>{peso(Math.max(0, o.balance))}</dd></div></dl>
-            {o.balance > 0 && !closed && (
+            {o.balance > 0 && !closed && !proof && (
               <ActionForm action={recordPayment} submit="Record payment" variant="outline" className="mt-5 grid gap-4 border-t border-line pt-5">
                 <input type="hidden" name="id" value={o.id} />
                 <div className="grid grid-cols-2 gap-3"><Field id="amount" label="Amount (₱)"><Input key={o.balance} id="amount" name="amount" inputMode="decimal" required defaultValue={((o.amount_paid >= o.deposit_due ? o.balance : o.deposit_due - o.amount_paid) / 100).toFixed(2)} /></Field><Field id="method" label="Received by"><Select id="method" name="method"><option value="cash">Cash</option><option value="gcash">GCash</option><option value="maya">Maya</option></Select></Field></div>

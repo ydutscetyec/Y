@@ -4,7 +4,7 @@ import type { Catalog, Option, Preset, Product } from "./types";
 /** The bundled catalogue: identical to database/migrations/0005_seed.sql. */
 export function starterCatalog(): Catalog {
   return {
-    live: false,
+    live: false, wallets: null,
     categories: seed.categories,
     colors: seed.colors.map(([slug, name, hex]) => ({ slug, name, hex, isAvailable: true, isCalibrated: false })),
     products: seed.products.map((p) => ({

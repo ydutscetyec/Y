@@ -11,6 +11,7 @@ import { getCatalog } from "./catalog";
 import { asServer, sql, type Tx } from "./db";
 import { sendLater, sendOrderUpdate, type OrderMail } from "./email";
 import { ready } from "./env";
+import { wayOf, type Way } from "./ways";
 import { createSession, expireSession, retrieveSession, type OnlineMethod, type PaidPayment } from "./paymongo";
 
 export const designSchema = z.object({
@@ -89,7 +90,8 @@ export async function placeOrder(user: SessionUser, input: z.infer<typeof checko
   const { payment } = catalog;
   const inPerson = input.method === "in-person";
   if (inPerson && !payment.inPersonEnabled) throw new HttpError(400, "Paying in person isn't available. Choose GCash or Maya.");
-  if (!inPerson) assertOnline(input.method as OnlineMethod, catalog);
+  const way: Way | "in-person" = inPerson ? "in-person" : wayOf(input.method as OnlineMethod, catalog);
+  if (!way || way === "online") assertOnline(input.method as OnlineMethod, catalog);
 
   // pressing "Place order" twice must not create two orders
   const [existing] = await sql()`select order_number from orders where user_id = ${user.id} and checkout_key = ${input.checkoutKey}`;
@@ -97,7 +99,7 @@ export async function placeOrder(user: SessionUser, input: z.infer<typeof checko
   if (!orderNumber) {
     const { items, total } = quote(input.items, catalog);
     if (total <= 0) throw new HttpError(409, "This order has no price yet. Contact us before ordering.");
-    if (!inPerson && ready.livePayments && items.some((i) => !i.product.priceConfirmed))
+    if ((way === "proof" || (way === "online" && ready.livePayments)) && items.some((i) => !i.product.priceConfirmed))
       throw new HttpError(409, "We're still confirming the price of an item in your cart. Contact us before paying.");
     const { due } = depositFor(total, payment);
     let fresh = false;
@@ -121,10 +123,11 @@ export async function placeOrder(user: SessionUser, input: z.infer<typeof checko
     });
     if (fresh) sendLater(sendOrderUpdate({
       email: input.email, name: input.name, number: orderNumber, status: "pending_payment", title: `Order ${orderNumber} placed`, balance: total,
-      body: `Thanks for your order. Pay the ${peso(due)} down payment to start production.${inPerson && payment.inPersonInstructions ? ` ${payment.inPersonInstructions}` : ""}`,
+      body: `Thanks for your order. Pay the ${peso(due)} down payment to start production.${inPerson && payment.inPersonInstructions ? ` ${payment.inPersonInstructions}` : ""}${way === "proof" ? " Open your order to see where to send it, then upload your receipt there." : ""}`,
     }));
   }
   if (inPerson) return { orderNumber, redirectUrl: `/account/orders/${orderNumber}?placed=1` };
+  if (way === "proof") return { orderNumber, redirectUrl: `/account/orders/${orderNumber}?placed=1&method=${input.method}${input.payInFull ? "&pay=full" : ""}#pay` };
   return { orderNumber, redirectUrl: await startPayment(user, orderNumber, input.method as OnlineMethod, input.payInFull ? "full" : "deposit") };
 }
 

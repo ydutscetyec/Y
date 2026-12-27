@@ -121,7 +121,7 @@ check("names longer than the print bed are refused", true);
 await mika.fill("#design-text", "Bernard");
 await mika.reload(); await mika.waitForSelector("#design-text");
 check("the design survives a refresh", (await mika.inputValue("#design-text")) === "Bernard" && (await mika.textContent('aside[aria-label="Design summary"]')).includes("Grape"));
-await mika.waitForFunction(() => !document.querySelector('aside button.key').disabled);
+await mika.waitForFunction(() => document.querySelector("aside button.key")?.disabled === false);
 const [dl] = await Promise.all([mika.waitForEvent("download"), mika.click('aside button:has-text("Image")')]);
 check("PNG export", readFileSync(await dl.path()).subarray(1, 4).toString() === "PNG");
 
@@ -140,7 +140,7 @@ await mika.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await mika
 await mika.click('aside button:has-text("Add to cart")'); await mika.waitForSelector("[role=dialog]");
 await go(mika, "/customize/customized-name-keychain"); await mika.waitForSelector("#design-text");
 await mika.fill("#design-text", "Bernard"); await mika.click('[role=tab]:has-text("Letters")'); await mika.click('[role=radio][aria-label="Red"]');
-await mika.waitForFunction(() => !document.querySelector('aside button.key').disabled);
+await mika.waitForFunction(() => document.querySelector("aside button.key")?.disabled === false);
 await mika.click('aside button:has-text("Add to cart")'); await mika.waitForSelector("[role=dialog]");
 await go(mika, "/cart"); await mika.waitForSelector("main li");
 check("same name in other colors is a separate line", (await mika.locator("main ul.divide-y > li").count()) === 3);
@@ -153,7 +153,7 @@ check("remove works", (await mika.locator("main ul.divide-y > li").count()) === 
 await mika.locator('main li:has-text("Bernard") >> text=Edit design').click();
 await mika.waitForSelector('aside button:has-text("Update design")');
 check("editing opens the exact design", (await mika.inputValue("#design-text")) === "Bernard" && (await mika.textContent('aside[aria-label="Design summary"]')).includes("Grape"));
-await mika.waitForFunction(() => !document.querySelector('aside button.key').disabled);
+await mika.waitForFunction(() => document.querySelector("aside button.key")?.disabled === false);
 await mika.click('[role=tab]:has-text("Letters")'); await mika.click('[role=radio][aria-label="White"]'); await mika.click('aside button:has-text("Update design")');
 await mika.waitForURL("**/cart"); await mika.waitForSelector("main li");
 check("editing replaces the line instead of adding one", (await mika.locator("main ul.divide-y > li").count()) === 2 && (await mika.textContent("main")).includes("White"));
@@ -415,6 +415,63 @@ await ben.locator('main button:has-text("Log out")').last().click(); await ben.w
 check("and only on this device", (await (await fetch(`${STACK}/debug/logouts`)).json()).every((x) => x === "local"));
 await ben.fill("#email", BEN); await ben.fill("#password", "another-pass-1"); await ben.click('form button:has-text("Log in")'); await ben.waitForURL("**/account"); check("new password works", true);
 
+/* ---------------------------------------------------------------- the cart on a slow connection */
+{ const p = await person(); await go(p, "/login"); await p.fill("#email", BEN); await p.fill("#password", "another-pass-1"); await p.click('form button:has-text("Log in")'); await p.waitForURL("**/account"); await p.waitForTimeout(1500);
+  await p.route("**/api/cart", async (x) => { if (x.request().method() === "GET") await new Promise((d) => setTimeout(d, 2500)); await x.continue().catch(() => {}); });
+  const add = async (slug) => { await go(p, `/customize/${slug}`); await p.waitForFunction(() => document.querySelector("aside button.key")?.disabled === false); await p.click('aside button:has-text("Add to cart")'); await p.waitForSelector("[role=dialog] >> text=Checkout"); };
+  await add("clicker"); await p.waitForTimeout(3200); const lines = () => p.evaluate(() => JSON.parse(localStorage.getItem("yt-cart")).state.lines.map((l) => l.productSlug).sort().join());
+  check("an item added while the saved cart loads isn't lost", (await lines()) === "clicker", await lines());
+  await add("customized-name-clicker"); await go(p, "/shop"); await p.waitForTimeout(3500); check("nor one added just before leaving the page", (await lines()) === "clicker,customized-name-clicker", await lines());
+  check("and both reach the account", (await p.api("GET", "/api/cart")).body.items.length === 2);
+  await p.evaluate(() => { const c = JSON.parse(localStorage.getItem("yt-cart")); c.state.lines = c.state.lines.filter((l) => l.productSlug !== "clicker"); localStorage.setItem("yt-cart", JSON.stringify(c)); }); await go(p, "/shop"); await p.waitForTimeout(3500); check("a removed item stays removed", (await lines()) === "customized-name-clicker", await lines()); await p.context().close(); }
+
+/* ---------------------------------------------------------------- GCash with an uploaded receipt */
+await go(boss, "/admin/payments"); await boss.fill("#gcash-number", "+63 917 123 4567"); await step("Save account details"); check("a wallet needs the account name", await shows(boss, "Enter the name on your GCash account", "[data-sonner-toast]"));
+await boss.fill("#gcash-name", "YR*L M."); await boss.locator('fieldset:has(#gcash-number) input[type=file]').setInputFiles(await photo("#0a5fd8")); await boss.waitForSelector('[aria-label="Remove the photo of the GCash QR code"]');
+await step("Save account details"); await boss.waitForSelector("text=Customers see these details"); const [purse] = await sql`select * from payment_wallets where method = 'gcash'`;
+check("the wallet is stored tidily", purse.account_number === "09171234567" && purse.qr_url.includes("/product-images/"), JSON.stringify(purse)); await snap(boss, "admin-wallets", true);
+check("visitors never get the wallet number", !(await (await fetch(`${BASE}/api/catalog`)).text()).includes("09171234567") && !(await (await fetch(`${BASE}/shop`)).text()).includes("09171234567"));
+r = await mika.api("POST", "/api/checkout", place({ item: { productSlug: "ghost-clicker", variantKey: "standard", design: { generator: "preset", text: "", font: "fredoka-one", colors: { body: "black", button: "black", legend: "red" }, accessory: "none" } } }));
+check("a price nobody confirmed can't take real money", r.status === 409 && r.body.error.includes("confirming the price"), JSON.stringify(r));
+await go(boss, "/admin/products"); await boss.locator('button:has-text("Confirm all"), button:has-text("Confirm this price")').click(); await boss.waitForSelector("[data-sonner-toast] >> text=confirmed"); check("all prices can be confirmed at once", (await sql`select count(*)::int as n from products where status = 'active' and not price_confirmed`)[0].n === 0);
+await go(mika, "/customize/clicker"); await mika.waitForFunction(() => document.querySelector("aside button.key")?.disabled === false); await mika.click('aside button:has-text("Add to cart")'); await mika.waitForSelector("[role=dialog] >> text=Checkout");
+await go(mika, "/checkout"); await mika.waitForSelector("#phone"); await mika.fill("#phone", "0917 123 4567"); await mika.locator('input[name=method][value=gcash]').check(); check("checkout says how GCash works", await shows(mika, "then upload the receipt")); await snap(mika, "checkout-proof", true);
+await mika.click('button:has-text("Place order")'); await mika.waitForURL("**/account/orders/YT-*"); await mika.waitForSelector("#pay");
+const manualNo = /YT-\d+-\d+/.exec(mika.url())[0], find = async () => (await sql`select * from orders where order_number = ${manualNo}`)[0], paper = async () => sql`select p.* from payments p join orders o on o.id = p.order_id where o.order_number = ${manualNo} order by p.created_at`;
+check("the order says where to send the money", await shows(mika, "0917 123 4567", "#pay") && await shows(mika, "YR*L M.", "#pay") && await shows(mika, "Send ₱20", "#pay")); await snap(mika, "proof-empty", true);
+await mika.fill("#reference", "9021 884 312 456"); await mika.click('button:has-text("Send proof of payment")'); check("the receipt picture is required", await shows(mika, "Add a screenshot of your receipt first", "#pay"));
+await mika.setInputFiles("#proof-file", await photo("#dfe9ff")); await mika.waitForSelector('img[alt="Your receipt"]'); await snap(mika, "proof-filled", true);
+await mika.click('button:has-text("Send proof of payment")'); await mika.waitForSelector("text=We're checking your payment"); await snap(mika, "proof-checking", true);
+let [claim] = await paper(); check("a receipt is only a claim", claim.status === "pending" && claim.amount === 2000 && claim.reference === "9021884312456" && (await find()).status === "pending_payment" && (await find()).amount_paid === 0, JSON.stringify(claim));
+await go(mika, "/orders"); check("the orders page says it's being checked", await shows(mika, "We're checking your payment. Production starts"));
+/** posts a receipt straight to the API */
+const receipt = (p, number, over = {}) => p.evaluate(async ([n, o]) => { const f = new FormData(); f.set("method", "gcash"); f.set("amount", "deposit"); f.set("reference", "1112223334445"); for (const [k, v] of Object.entries(o)) if (k !== "text") f.set(k, v); const c = document.createElement("canvas"); c.width = c.height = 8; const b = await new Promise((d) => c.toBlob(d, "image/png")); f.set("file", new File(o.text ? [o.text] : [b], "r.png", { type: "image/png" })); const x = await fetch(`/api/orders/${n}/proof`, { method: "POST", body: f }); return { status: x.status, body: await x.json() }; }, [number, over]);
+r = await receipt(mika, manualNo); check("a second receipt waits for the first", r.status === 409 && r.body.error.includes("already checking"), JSON.stringify(r));
+check("another customer can't add a receipt to it", (await receipt(ben, manualNo)).status === 404);
+check("nor open the receipt", (await ben.api("GET", `/api/payments/${claim.id}/proof`)).status === 404 && (await fetch(`${BASE}/api/payments/${claim.id}/proof`)).status === 401);
+check("the receipt isn't public in storage", (await fetch(`${STACK}/storage/v1/object/public/payment-proofs/${claim.proof_path}`)).status >= 400);
+check("the shop is told by email", !!(await mail(BOSS, `Payment to check: ${manualNo}`)));
+await go(boss, "/admin"); check("the dashboard lists it first", await shows(boss, "1 receipt to check") && await shows(boss, "1", 'nav[aria-label="Admin"]')); await snap(boss, "admin-to-check");
+const orderId = (await find()).id; await go(boss, `/admin/orders/${orderId}`); await boss.waitForFunction(() => document.querySelector('img[alt^="Receipt from"]')?.naturalWidth > 0); check("the receipt opens for the administrator", true); await snap(boss, "admin-review", true);
+await step("Cancel order"); check("an order can't be cancelled over a waiting receipt", await shows(boss, "Approve or reject it first", "[data-sonner-toast]"));
+await step("Reject instead"); await step("The receipt is too blurry to read."); await step("Reject and tell the customer"); await boss.waitForSelector(`text=Receipt for ${manualNo} rejected`);
+check("the customer hears why, by email", (await mail(EMAIL, "Payment not confirmed"))?.text.includes("too blurry to read. Open your order to send a new receipt."));
+await go(mika, `/account/orders/${manualNo}`); check("and on the order", await shows(mika, "We couldn't confirm your ₱20 payment", "#pay") && await shows(mika, "too blurry", "#pay")); await snap(mika, "proof-refused", true);
+check("a script renamed to a picture is refused", (await receipt(mika, manualNo, { text: "<script>alert(1)</script>" })).status === 415); check("and a made-up reference", (await receipt(mika, manualNo, { reference: "x" })).status === 400);
+const both = await Promise.all([receipt(mika, manualNo, { reference: "9021884312456" }), receipt(mika, manualNo, { reference: "9021884312456" })]);
+check("the same receipt can be sent again, once", both.map((x) => x.status).sort().join() === "200,409" && (await paper()).filter((x) => x.status === "pending").length === 1, JSON.stringify(both));
+await go(boss, `/admin/orders/${orderId}`); await boss.waitForSelector("#received"); await step("Approve payment"); check("approving takes a real look", await shows(boss, "Confirm that you've seen this money", "[data-sonner-toast]"));
+await boss.fill("#received", "25"); await boss.check('input[name="seen"]'); await step("Approve payment"); await boss.waitForSelector(`text=₱25 approved for ${manualNo}`); let paidNow = await find();
+check("approving records what arrived and starts the order", paidNow.status === "down_payment_received" && paidNow.amount_paid === 2500 && (await paper()).at(-1).recorded_by !== null, JSON.stringify([paidNow.status, paidNow.amount_paid]));
+check("the customer is told", (await mail(EMAIL, `Payment received for ${manualNo}`))?.text.includes("₱25 received. ₱15 left to pay."));
+await go(mika, `/account/orders/${manualNo}`); check("the balance can be sent the same way", await shows(mika, "Pay the remaining balance", "#pay") && await shows(mika, "Send ₱15", "#pay")); await snap(mika, "proof-balance", true);
+r = await receipt(mika, manualNo, { reference: "9021 884 312 456", amount: "balance" }); check("one transfer can't pay twice", r.status === 409 && r.body.error.includes("already used"), JSON.stringify(r));
+await receipt(mika, manualNo, { reference: "5556667778889", amount: "balance" }); claim = (await paper()).at(-1); check("the balance is worked out by the server", claim.amount === 1500 && claim.kind === "balance");
+check("a customer can't approve anything", (await mika.api("POST", `/api/webhooks/paymongo`, {})).status >= 400 && (await go(mika, `/admin/orders/${orderId}`), !mika.url().includes("/admin/")));
+await sql`update payments set status = 'failed', failure_reason = 'test' where id = ${claim.id}`;
+await go(boss, "/admin/payments"); await boss.fill("#gcash-number", ""); await step("Save account details"); await boss.waitForSelector("text=Customers see these details"); await go(mika, `/account/orders/${manualNo}`);
+check("without a number, PayMongo takes over again", await mika.isVisible('button:has-text("Pay with GCash")'));
+
 /* ---------------------------------------------------------------- phones and weak devices */
 for (const [name, w, h] of [["phone", 390, 844], ["small phone", 360, 640], ["tablet", 820, 1180]]) {
   const p = await person({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true });
@@ -426,10 +483,17 @@ for (const [name, w, h] of [["phone", 390, 844], ["small phone", 360, 640], ["ta
   }
   await p.context().close();
 }
+{ const p = await person({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true }); await go(p, "/login"); await p.fill("#email", EMAIL); await p.fill("#password", PASS); await p.click('form button:has-text("Log in")'); await p.waitForURL("**/account");
+  await sql`update payment_wallets set account_number = '09171234567' where method = 'gcash'`; await p.waitForTimeout(31000); // the shop's details are remembered for 30 seconds
+  for (const u of ["/account", "/orders", "/account/payments", "/account/designs", "/account/profile", `/account/orders/${order.order_number}`, `/account/orders/${manualNo}`]) { await go(p, u); await p.waitForTimeout(250); const over = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); check(`small phone ${u.replace(/YT-.*/, "an order")} has no sideways scroll when logged in`, over <= 0, `${over}px`); }
+  await snap(p, "phone-order-pay", true); await p.context().close();
+  const b = await person({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, bypassCSP: true }); await go(b, "/login"); await b.fill("#email", BOSS); await b.fill("#password", PASS); await b.click('form button:has-text("Log in")'); await b.waitForURL("**/admin");
+  for (const u of ["/admin", "/admin/payments", "/admin/products", "/admin/products/new", "/admin/orders", `/admin/orders/${orderId}`]) { await go(b, u); await b.waitForTimeout(250); const over = await b.evaluate(() => document.documentElement.scrollWidth - innerWidth); check(`phone ${u.replace(/[0-9a-f-]{36}/, "an order")} has no sideways scroll`, over <= 0, `${over}px`); }
+  await b.context().close(); }
 const weak = await person(); await weak.addInitScript(() => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return /webgl/.test(t) ? null : g.call(this, t, ...a); }; });
 await go(weak, "/customize/customized-name-keychain"); await weak.waitForSelector('section[aria-label="Preview"] svg[role=img]');
 check("without WebGL the studio falls back to 2D", await weak.isVisible("text=3D isn't supported on this device"));
-await weak.waitForFunction(() => !document.querySelector('aside button.key').disabled); await weak.click('aside button:has-text("Add to cart")'); await weak.waitForSelector("[role=dialog] >> text=Checkout"); check("and ordering still works", true);
+await weak.waitForFunction(() => document.querySelector("aside button.key")?.disabled === false); await weak.click('aside button:has-text("Add to cart")'); await weak.waitForSelector("[role=dialog] >> text=Checkout"); check("and ordering still works", true);
 
 const pool = await fetch("http://127.0.0.1:6544/").then((x) => x.json()).catch(() => null);
 check("no database connection got stuck in the pooler", pool?.stuck === 0, JSON.stringify(pool));

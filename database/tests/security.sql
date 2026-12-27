@@ -58,6 +58,7 @@ select pg_temp.is('visitors see every product', (select count(*)::int from produ
 select pg_temp.is('visitors see every colour', (select count(*)::int from filament_colors), current_setting('t.colors')::int);
 select pg_temp.blocked('visitor reads orders', 'select * from orders');
 select pg_temp.blocked('visitor reads profiles', 'select * from profiles');
+select pg_temp.blocked('visitor reads the shop''s wallet numbers', 'select * from payment_wallets');
 select pg_temp.blocked('visitor edits a price', 'update products set base_price = 1');
 
 -- another customer
@@ -80,6 +81,9 @@ select pg_temp.blocked('owner becomes admin', $q$update profiles set role = 'adm
 select pg_temp.blocked('owner calls grant_admin', $q$select public.grant_admin('ana@test.ph')$q$);
 select pg_temp.blocked('customer edits products', 'update products set base_price = 1');
 select pg_temp.blocked('customer changes deposit', 'update payment_settings set deposit_percent = 1');
+select pg_temp.is('customer sees where to pay', (select count(*)::int from payment_wallets), 2);
+select pg_temp.blocked('customer changes where the money goes', $q$update payment_wallets set account_number = '09999999999'$q$);
+select pg_temp.blocked('customer files a proof around the server', $q$insert into payments (order_id, kind, method, provider, amount, proof_path) values ('10000000-0000-0000-0000-000000000001','deposit','gcash','manual',12000,'x')$q$);
 select pg_temp.blocked('customer reads audit log', 'select * from admin_audit_logs');
 select pg_temp.blocked('customer reads webhook payloads', 'select * from payment_events');
 select pg_temp.blocked('customer writes a design for someone else', $q$insert into saved_designs (user_id, product_id, name, config) select '00000000-0000-0000-0000-00000000000b', id, 'x', '{}' from products limit 1$q$);
@@ -104,6 +108,13 @@ select pg_temp.blocked('order total rewritten', 'update orders set total = 1');
 select pg_temp.blocked('order snapshot rewritten', $q$update order_items set snapshot = '{"name":"y"}'$q$);
 select pg_temp.blocked('order item deleted', 'delete from order_items');
 update order_items set models = '{"parts":[]}';
+insert into payments (id, order_id, kind, method, provider, amount, proof_path) values ('30000000-0000-0000-0000-000000000002', '10000000-0000-0000-0000-000000000001', 'balance', 'gcash', 'manual', 9000, 'a.webp');
+select pg_temp.is('a proof alone pays nothing', (select balance from orders), 12000);
+select pg_temp.blocked('second proof while one waits', $q$insert into payments (order_id, kind, method, provider, amount, proof_path) values ('10000000-0000-0000-0000-000000000001','balance','maya','manual',12000,'b.webp')$q$);
+select pg_temp.blocked('receipt swapped', $q$update payments set proof_path = 'c.webp' where id = '30000000-0000-0000-0000-000000000002'$q$);
+select pg_temp.blocked('claimed amount edited without approval', $q$update payments set amount = 1 where id = '30000000-0000-0000-0000-000000000002'$q$);
+update payments set status = 'failed', failure_reason = 'test' where id = '30000000-0000-0000-0000-000000000002';
+select pg_temp.is('a rejected proof pays nothing', (select balance from orders), 12000);
 select pg_temp.blocked('pickup with a balance owing', $q$update orders set status = 'completed'$q$);
 insert into payments (order_id, kind, method, provider, amount, status) values ('10000000-0000-0000-0000-000000000001', 'balance', 'cash', 'manual', 12000, 'paid');
 update orders set status = 'completed';

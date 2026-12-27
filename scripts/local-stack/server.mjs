@@ -119,6 +119,7 @@ function storage(req, res, url, body) {
   if (!isService) return res.json(403, { error: "Unauthorized", message: "new row violates row-level security policy" });
   if (p.startsWith("/object/sign/")) { const key = p.replace("/object/sign/", ""); if (!objects.has(key)) return res.json(404, { error: "not_found", message: "Object not found" }); const t = randomUUID(); signed.set(t, { key, exp: Date.now() + JSON.parse(body).expiresIn * 1000 }); return res.json(200, { signedURL: `/object/sign/${key}?token=${t}` }); }
   if (req.method === "GET") { const o = objects.get(p.replace(/^\/object\/(authenticated\/)?/, "")); return o ? send(o) : res.json(404, { error: "not_found", message: "Object not found" }); }
+  if (req.method === "DELETE") { for (const k of JSON.parse(body).prefixes) objects.delete(`${p.replace("/object/", "")}/${k}`); return res.json(200, []); }
   if (req.method === "POST") { const key = p.replace("/object/", ""); objects.set(key, { body, type: req.headers["content-type"] }); return res.json(200, { Id: randomUUID(), Key: key }); }
   res.json(404, {});
 }

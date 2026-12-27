@@ -1,11 +1,13 @@
 import { ImageOff, Plus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ActionForm } from "@/components/admin/action-form";
 import { Table } from "@/components/admin/ui";
 import { Button } from "@/components/ui/button";
-import { Badge, PageHead } from "@/components/ui/misc";
+import { Badge, Notice, PageHead } from "@/components/ui/misc";
 import { photosOf } from "@/lib/catalog/photos";
 import { peso } from "@/lib/money";
+import { confirmPrices } from "@/lib/server/admin-actions";
 import { requireAdminPage } from "@/lib/server/auth";
 import { sql } from "@/lib/server/db";
 
@@ -21,9 +23,16 @@ export default async function Page() {
   await requireAdminPage();
   const rows = await sql()`select p.*, c.name as category, m.print_verified, (select count(*)::int from product_variants v where v.product_id = p.id) as versions
     from products p join product_categories c on c.id = p.category_id left join product_models m on m.product_id = p.id order by array_position(array['active','draft','archived']::text[], p.status::text), p.sort_order, p.name`;
+  const unsure = rows.filter((p) => p.status === "active" && !p.price_confirmed);
   return (
     <>
       <PageHead title="Products" action={<Button asChild><Link href="/admin/products/new"><Plus className="size-4.5" aria-hidden />Add product</Link></Button>} />
+      {unsure.length > 0 && (
+        <Notice tone="warn" className="mb-4">
+          <p>{unsure.length} {unsure.length === 1 ? "product has" : "products have"} a starting price you haven&apos;t confirmed, so {unsure.length === 1 ? "it" : "they"} can&apos;t be ordered yet. Open a product to change its price, or confirm {unsure.length === 1 ? "it" : "them all"} as shown.</p>
+          <ActionForm action={confirmPrices} submit={unsure.length === 1 ? "Confirm this price" : `Confirm all ${unsure.length} prices`} variant="outline" size="sm" className="mt-3" confirm={`Sell at these prices?\n\n${unsure.map((p) => `${p.name}: ${peso(p.base_price)}`).join("\n")}`} />
+        </Notice>
+      )}
       <Table head={["Product", "Category", "Status", "Price", "Print"]}>
         {rows.map((p) => (
           <tr key={p.id} className="hover:bg-soft/60">

@@ -33,7 +33,7 @@ export function priceOf(product: Product, design: DesignConfig, variantKey?: str
   return { lines, unit: Math.max(0, lines.reduce((s, l) => s + l.amount, 0)) };
 }
 
-/** Deposit rounded up to a whole peso, never below what PayMongo accepts, never above the total. */
+/** Deposit rounded up to a whole peso, never below the smallest payment the shop accepts, never above the total. */
 export function depositFor(total: number, s: Pick<PaymentSettings, "depositPercent" | "minimumOnlineAmount">) {
   const raw = Math.ceil((total * s.depositPercent) / 100 / 100) * 100;
   const due = Math.min(total, Math.max(raw, s.minimumOnlineAmount));

@@ -3,7 +3,7 @@
  * without the location a phone writes into the file. Returns the photo's address.
  */
 export async function uploadPhoto(file: File): Promise<string> {
-  const small = await shrink(file);
+  const small = await shrinkPhoto(file);
   const body = new FormData();
   body.set("file", small);
   const r = await fetch("/api/admin/upload", { method: "POST", body }).catch(() => null);
@@ -12,14 +12,14 @@ export async function uploadPhoto(file: File): Promise<string> {
   throw new Error(j?.error ?? "The upload didn't go through. Check your connection and try again.");
 }
 
-async function shrink(file: File): Promise<File> {
+export async function shrinkPhoto(file: File, longest = 1600): Promise<File> {
   let picture: ImageBitmap;
   try {
     picture = await createImageBitmap(file, { imageOrientation: "from-image" });
   } catch {
     throw new Error(/hei[cf]/i.test(file.type + file.name) ? `This browser can't open ${file.name}. Save it as JPG first, or upload it from your iPhone.` : `${file.name || "That file"} isn't a photo this browser can open. Use a JPG, PNG or WebP.`);
   }
-  const k = Math.min(1, 1600 / Math.max(picture.width, picture.height));
+  const k = Math.min(1, longest / Math.max(picture.width, picture.height));
   const canvas = Object.assign(document.createElement("canvas"), { width: Math.max(1, Math.round(picture.width * k)), height: Math.max(1, Math.round(picture.height * k)) });
   const g = canvas.getContext("2d")!;
   g.imageSmoothingQuality = "high";

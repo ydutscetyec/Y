@@ -11,7 +11,7 @@ import { formatDate, formatDateTime, peso } from "@/lib/money";
 import { listOrders } from "@/lib/server/account";
 import { getUser } from "@/lib/server/auth";
 import { getCatalog } from "@/lib/server/catalog";
-import { ready } from "@/lib/server/env";
+import { waysOf } from "@/lib/server/ways";
 import { ACTIVE, ORDER_STATUS } from "@/lib/status";
 
 export const metadata: Metadata = { title: "My orders", description: "Follow your order from payment to pickup.", robots: { index: false } };
@@ -20,9 +20,11 @@ const pieces = (o: OrderRow) => `${formatDate(o.created_at)}, ${o.pieces} ${o.pi
 const Art = ({ o }: { o: OrderRow }) => <div className="grid h-24 w-28 shrink-0 place-items-center rounded-md bg-soft p-2"><SnapshotArt s={o.first} /></div>;
 
 function InProgress({ o, online }: { o: OrderRow; online: boolean }) {
-  const owes = o.status === "pending_payment" ? o.deposit_due - o.amount_paid : 0;
+  const owes = o.status === "pending_payment" && !o.checking ? o.deposit_due - o.amount_paid : 0;
   // the shop's own words if it wrote any, otherwise what this step means
   const said = o.news?.title.endsWith(ORDER_STATUS[o.status].label) ? o.news : null;
+  // a payment we couldn't confirm needs the customer to act, so it goes before the usual line
+  const turnedDown = o.news?.title.startsWith("Payment not confirmed") ? o.news : null;
   return (
     <li className="rounded-lg border border-line p-5 sm:p-6">
       <div className="flex gap-5">
@@ -30,15 +32,15 @@ function InProgress({ o, online }: { o: OrderRow; online: boolean }) {
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline justify-between gap-x-4"><h3 className="text-h3"><Link href={`/account/orders/${o.order_number}`} className="hover:text-blue">{o.order_number}</Link></h3><p className="hidden text-sm text-muted sm:block">{o.news && `Updated ${formatDateTime(o.news.at)}`}</p></div>
           <p className="mt-0.5 text-sm text-muted">{pieces(o)}</p>
-          <p className="mt-2.5 text-[0.95rem]">{said?.body ?? ORDER_STATUS[o.status].note}</p>
+          <p className="mt-2.5 text-[0.95rem]">{o.checking ? (o.status === "pending_payment" ? "We're checking your payment. Production starts once it's confirmed." : "We're checking your payment.") : (turnedDown?.body ?? said?.body ?? ORDER_STATUS[o.status].note)}</p>
         </div>
       </div>
       <div className="mt-5"><Progress status={o.status} /></div>
       <div className="mt-5 flex flex-wrap items-center gap-3">
-        {owes > 0 && online && <Button asChild size="sm"><Link href={`/account/orders/${o.order_number}`}>Pay the {peso(owes)} down payment</Link></Button>}
+        {owes > 0 && online && <Button asChild size="sm"><Link href={`/account/orders/${o.order_number}#pay`}>Pay the {peso(owes)} down payment</Link></Button>}
         <Button asChild size="sm" variant="outline"><Link href={`/account/orders/${o.order_number}`}>View order</Link></Button>
         {owes > 0 && !online && <span className="tabular text-sm text-muted">{peso(owes)} down payment to hand over in person</span>}
-        {owes <= 0 && o.balance > 0 && <span className="tabular text-sm text-muted">{peso(o.balance)} left to pay at pickup</span>}
+        {owes <= 0 && !o.checking && o.balance > 0 && <span className="tabular text-sm text-muted">{peso(o.balance)} left to pay at pickup</span>}
       </div>
     </li>
   );
@@ -53,8 +55,8 @@ export default async function Page() {
         <Empty title="Log in to follow your orders" action={<div className="flex flex-wrap justify-center gap-3"><Button asChild><Link href="/login?next=%2Forders">Log in</Link></Button><Button asChild variant="outline"><Link href="/register?next=%2Forders">Create an account</Link></Button></div>}>See what stage each order is at, what&apos;s left to pay, and when it&apos;s ready for pickup.</Empty>
       </div>
     );
-  const [orders, { pickup, payment }] = await Promise.all([listOrders(user.id), getCatalog()]);
-  const online = ready.payments && (payment.gcashEnabled || payment.mayaEnabled);
+  const [orders, catalog] = await Promise.all([listOrders(user.id), getCatalog()]);
+  const { pickup } = catalog, online = Object.values(waysOf(catalog)).some(Boolean);
   const waiting = orders.filter((o) => o.status === "ready_for_pickup"), going = orders.filter((o) => ACTIVE.includes(o.status) && o.status !== "ready_for_pickup"), past = orders.filter((o) => !ACTIVE.includes(o.status));
   return (
     <div className="wrap max-w-4xl py-12 lg:py-16">

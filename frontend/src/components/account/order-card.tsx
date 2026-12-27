@@ -5,10 +5,10 @@ import type { OrderSnapshot } from "@/lib/server/orders";
 import { ORDER_STATUS, paidLabel, type OrderStatus } from "@/lib/status";
 import { SnapshotArt } from "./order-item";
 
-export interface OrderRow { order_number: string; status: OrderStatus; created_at: string; total: number; amount_paid: number; balance: number; deposit_due: number; first: OrderSnapshot; pieces: number; news?: { title: string; body: string; at: string } | null }
+export interface OrderRow { order_number: string; status: OrderStatus; created_at: string; total: number; amount_paid: number; balance: number; deposit_due: number; first: OrderSnapshot; pieces: number; checking: boolean; news?: { title: string; body: string; at: string } | null }
 
 export function OrderCard({ o }: { o: OrderRow }) {
-  const paid = paidLabel(o), s = ORDER_STATUS[o.status];
+  const paid = o.checking ? { label: "Payment being checked", tone: "blue" as const } : paidLabel(o), s = ORDER_STATUS[o.status];
   return (
     <li className="relative grid grid-cols-[6.5rem_1fr] gap-x-5 py-5 sm:grid-cols-[8.5rem_1fr_auto] sm:items-center">
       <div className="grid h-22 place-items-center rounded-md bg-soft p-2"><SnapshotArt s={o.first} /></div>
