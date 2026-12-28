@@ -1,5 +1,5 @@
 {
-  "version": "2.0.0",
+  "version": "2.1.0",
   "_notes": [
     "Dimensions that are not in the shop's CAD. All lengths are mm.",
     "The clicker range is measured out of assets/cad by scripts/import_cad.py into",
@@ -15,7 +15,8 @@
     "is the shop's own CAD letters. cap is their capital height, max_w and max_h the most the",
     "top face takes. grow thickens a font's thin strokes on every side, so that nothing is",
     "narrower than min_stroke, and holes under min_hole mm2 are filled, because both would",
-    "be lost in the print."
+    "be lost in the print. depth is how far a letter goes into its keycap, whose top is 1.5 mm:",
+    "thinner lets a dark button show through a light letter, thicker adds color changes."
   ],
   "print": {
     "bed_x": 220,
@@ -54,7 +55,8 @@
     "max_w": 15.2,
     "max_h": 13.9,
     "min_stroke": 1.0,
-    "min_hole": 0.4,
+    "min_hole": 1.0,
+    "depth": 0.8,
     "grow": {
       "lobster": 0.25,
       "pacifico": 0.14,

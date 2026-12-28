@@ -5,6 +5,8 @@ import type { OrderSnapshot } from "./orders";
 
 export interface ModelManifest {
   bucket: string; params_version: string; preview_path: string; warnings: string[];
+  /** Every lettered key in two colors, as one 3MF. Missing on files made before this existed. */
+  keys?: { file: string; path: string } | null;
   parts: { role: string; file: string; path: string; size_mm: number[]; volume_cm3: number; solid_grams: number; bodies: number; watertight: boolean }[];
 }
 

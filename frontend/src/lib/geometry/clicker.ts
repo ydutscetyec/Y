@@ -8,7 +8,7 @@ import { DesignError, type BuiltDesign, type FlatLayer, type Poly, type Pt, type
  * The clicker range is the shop's own CAD, imported by scripts/import_cad.py.
  * Nothing here is modelled: modules, the keyring tab and the keycap are instanced
  * meshes, and a letter is that CAD's outline, or the same letter in another of the
- * shop's fonts, extruded to its own thickness. This file
+ * shop's fonts, set into the key. This file
  * only decides where the pieces go, and must match clicker_layout() in the Python
  * service — parity.test.ts checks that it does.
  */
@@ -101,6 +101,8 @@ function keyLegend(ch: string): string {
   return ch;
 }
 
+const FLUSH = 0.03;
+
 function assemble(generator: "clicker" | "name-clicker", chars: string[], font: string): BuiltDesign {
   const { module: mod, tab, keycap, letter } = PARTS;
   const n = Math.max(chars.length, 1);
@@ -140,9 +142,11 @@ function assemble(generator: "clicker" | "name-clicker", chars: string[], font: 
 
   chars.forEach((ch, i) => {
     const polys = at(letterShape(ch, font), [lay.xs[i], 0]);
-    const z0 = lay.seatZ + letter.z;
-    solids.push({ kind: "extrude", role: "legend", polys, z0, z1: z0 + letter.thickness, key: i, soft: "top" });
-    flat.push({ role: "legend", d: pathData(polys), lift: 0.7 });
+    // Set into the cap, flush with its face. The cap is drawn without its pocket, so the
+    // letter stands a hair proud of it here: two faces at one height would flicker.
+    const top = lay.seatZ + letter.z;
+    solids.push({ kind: "extrude", role: "legend", polys, z0: top - P.legend.depth, z1: top + FLUSH, key: i });
+    flat.push({ role: "legend", d: pathData(polys), lift: 0 });
   });
 
   return {

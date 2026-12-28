@@ -66,7 +66,7 @@
       "category": "name-clickers",
       "name": "Customized Name Clicker",
       "short": "One switch per letter, so every name has its own rhythm.",
-      "description": "Each letter gets its own mechanical switch and keycap. The 25 mm modules share a wall and print as one rigid body, 23.5 mm from key to key. Letters are separate pieces on top of the caps, so the color goes all the way through.",
+      "description": "Each letter gets its own mechanical switch and keycap. The 25 mm modules share a wall and print as one rigid body, 23.5 mm from key to key. Each letter is printed into the face of its key in its own color, so it sits flush and can't peel off.",
       "generator": "name-clicker",
       "basePrice": 4000,
       "priceConfirmed": true,

@@ -27,7 +27,7 @@ The printed geometry is yours, so the body, the pocket and the keycap need no ch
 - **The switch holds.** It presses into the 14 mm pocket and seats on the rim at z = 10 mm without rocking. Nothing in the site changes this; if it is loose, the pocket in the CAD is the thing to change.
 - **The key travels fully.** Press it to the bottom. The keycap should not touch the module's rim before the switch bottoms out. If it does, lower `keycap.seat_above_plate` in `backend/app/geometry/params.json` and run `python scripts/export_geometry.py`.
 - **Where the keycap sits.** It should look like it does in the preview, about 1 mm down inside the 22 mm opening. That one number, `keycap.seat_above_plate` (6.0 mm), is the height of an MX top housing rather than anything measured from your files — it is the only dimension on the clicker that the site guesses, and it only moves the preview.
-- **The letter sticks.** It is a separate 0.6 mm piece sitting on a flat cap. Printed in a second colour on the CFS, or glued, it should sit flush with no gap at the edges.
+- **The letter is clean.** It is printed into the face of the cap, 0.8 mm deep and flush, in a second colour on the CFS. Open `NAME_keys.3mf`: caps face down, button on filament 1, letter on filament 2. Look for gaps along the edges, and for the button's colour showing through a light letter. If it does, raise `legend.depth` in `backend/app/geometry/params.json` to 1.0 and run `python scripts/export_geometry.py`.
 
 ## Fonts
 

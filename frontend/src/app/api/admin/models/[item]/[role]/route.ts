@@ -6,13 +6,13 @@ import type { ModelManifest } from "@/lib/server/generator";
 import { route } from "@/lib/server/http";
 import { supabaseService } from "@/lib/supabase/server";
 
-/** STL parts get a one-minute signed link. `role` is a part name, or "preview" for the GLB. */
+/** STL parts get a one-minute signed link. `role` is a part name, "keys" for the two-color 3MF, or "preview" for the GLB. */
 export const GET = route(async (_req, ctx: { params: Promise<{ item: string; role: string }> }) => {
   await requireAdmin();
   const { item, role } = await ctx.params;
   const [row] = await sql()`select models from order_items where id = ${z.uuid().parse(item)}`;
   const m = row?.models as ModelManifest | null;
-  const part = m?.parts.find((p) => p.role === role);
+  const part = role === "keys" ? m?.keys : m?.parts.find((p) => p.role === role);
   const path = role === "preview" ? m?.preview_path : part?.path;
   if (!m || !path) throw new HttpError(404, "These files haven't been generated yet.");
   const bucket = supabaseService().storage.from(m.bucket);

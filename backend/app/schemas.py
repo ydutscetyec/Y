@@ -58,6 +58,11 @@ class PartReport(BaseModel):
     triangles: int
 
 
+class StoredFile(BaseModel):
+    file: str
+    path: str
+
+
 class GenerateResponse(BaseModel):
     product: str
     label: str
@@ -65,4 +70,5 @@ class GenerateResponse(BaseModel):
     bucket: str
     parts: list[PartReport]
     preview_path: str
+    keys: StoredFile | None = None
     warnings: list[str]

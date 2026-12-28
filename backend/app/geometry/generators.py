@@ -16,6 +16,15 @@ from .parts import parts as parts_data
 
 
 @dataclass
+class Key:
+    """One keycap face down on the bed, with its letter already in place inside it."""
+    letter: str
+    button: trimesh.Trimesh
+    legend: trimesh.Trimesh
+    at: tuple[float, float]
+
+
+@dataclass
 class Generated:
     product: str
     label: str
@@ -25,6 +34,8 @@ class Generated:
     assembly: dict[str, trimesh.Trimesh]
     report: dict = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)
+    # the lettered keys one by one, for the two-color file
+    keys: list[Key] = field(default_factory=list)
 
 
 def _finish(g: Generated, bodies: dict[str, int | None]) -> Generated:
@@ -123,25 +134,30 @@ def _assemble(product: str, text: str, font: str) -> Generated:
     body = clicker_body(n)
     cap_h = parts_data()["keycap"]["size"][2]
     top_z = parts_data()["letter"]["z"]
-    thick = parts_data()["letter"]["thickness"]
+    thick = params()["legend"]["depth"]
 
-    caps, legends, bed_caps, bed_legends = [], [], [], []
+    def moved(mesh: trimesh.Trimesh, to: list[float]) -> trimesh.Trimesh:
+        m = mesh.copy()
+        m.apply_translation(to)
+        return m
+
+    # A letter is set into its cap, flush with the face: the cap has a pocket and the
+    # letter fills it exactly. Caps print face down, so both colors are done in the
+    # first layers and nothing needs a support or glue.
+    caps, legends, bed_caps, bed_legends, keys = [], [], [], [], []
     for i, x in enumerate(lay.xs):
         cap = part("keycap_round")
         bed = [(i % 5) * (lay.depth - 1), -(i // 5) * (lay.depth - 1), 0]
-        flat = _flip(cap, cap_h)
-        flat.apply_translation(bed)
-        bed_caps.append(flat)
-        cap.apply_translation([x, 0, lay.seat_z])
-        caps.append(cap)
         if i < len(chars):
             shape = legend(chars[i], font)
-            raised = extrude(shape, 0, thick)
-            raised.apply_translation([x, 0, lay.seat_z + top_z])
-            legends.append(raised)
-            flat_letter = extrude(shape, 0, thick)
-            flat_letter.apply_translation([(i % 5) * 18.0, -(i // 5) * 18.0, 0])
-            bed_legends.append(flat_letter)
+            cap = subtract(cap, [extrude(shape, top_z - thick, top_z + 1)])
+            inset = extrude(shape, top_z - thick, top_z)
+            legends.append(moved(inset, [x, 0, lay.seat_z]))
+            down = _flip(inset, cap_h)
+            bed_legends.append(moved(down, bed))
+            keys.append(Key(chars[i], _flip(cap, cap_h), down, (bed[0], bed[1])))
+        caps.append(moved(cap, [x, 0, lay.seat_z]))
+        bed_caps.append(moved(_flip(cap, cap_h), bed))
 
     cat = trimesh.util.concatenate
     print_parts = {"body": body, "button": cat(bed_caps)}
@@ -151,7 +167,7 @@ def _assemble(product: str, text: str, font: str) -> Generated:
         print_parts["legend"] = cat(bed_legends)
         scene["legend"] = cat(legends)
         bodies["legend"] = len(legends)
-    return _finish(Generated(product, "".join(chars) or "plain", print_parts, scene), bodies)
+    return _finish(Generated(product, "".join(chars) or "plain", print_parts, scene, keys=keys), bodies)
 
 
 def clicker(initial: str | None = None, font: str = "fredoka-one") -> Generated:

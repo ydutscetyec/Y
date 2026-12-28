@@ -8,7 +8,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 
-from .export import glb, manifest, safe_name, stl_files, zip_bundle
+from .export import glb, keys_3mf, manifest, safe_name, stl_files, zip_bundle
 from .geometry import generators
 from .geometry.errors import DesignError
 from .geometry.params import params
@@ -71,6 +71,10 @@ def deliver(g: generators.Generated, req, cfg: Settings):
     preview = f"{folder}/{safe_name(g.label)}_preview.glb"
     files = {f"{folder}/{name}": (data, "model/stl") for name, data in stls.values()}
     files[preview] = (glb(g, colors), "model/gltf-binary")
+    keys = keys_3mf(g, colors)
+    if keys:
+        # the bucket takes STL, GLB and plain files; a 3MF goes in as a plain file
+        files[f"{folder}/{keys[0]}"] = (keys[1], "application/octet-stream")
     upload(cfg, files)
     info = manifest(g)
     return GenerateResponse(
@@ -80,6 +84,7 @@ def deliver(g: generators.Generated, req, cfg: Settings):
         bucket=cfg.models_bucket,
         parts=[{"role": r, "file": stls[r][0], "path": f"{folder}/{stls[r][0]}", **rep} for r, rep in g.report.items()],
         preview_path=preview,
+        keys={"file": keys[0], "path": f"{folder}/{keys[0]}"} if keys else None,
         warnings=g.warnings,
     )
 

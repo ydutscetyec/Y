@@ -1,6 +1,8 @@
 import io
 import json
 import pathlib
+import zipfile
+from xml.etree import ElementTree
 
 import manifold3d
 import numpy as np
@@ -8,14 +10,14 @@ import pytest
 import trimesh
 from shapely.geometry import Polygon
 
-from app.export import glb, stl_files
+from app.export import glb, keys_3mf, stl_files
 from app.geometry.errors import DesignError
 from app.geometry.fonts import bake, clean_text, font_registry
 from app.geometry.generators import clicker, name_clicker, name_keychain
 from app.geometry.layout import keychain_layout
 from app.geometry.toppers import COARSE, FINE, SHAPES, sculpt, topper
 from app.geometry.params import params
-from app.geometry.parts import legend, letter, letter_set, parts
+from app.geometry.parts import legend, letter, letter_set, part, parts
 
 
 def loops(mesh, z):
@@ -132,9 +134,57 @@ def test_all_26_keycaps():
         g = clicker(ch)
         assert g.report["button"]["bodies"] == 1
         assert g.report["legend"]["bodies"] == 1
-        # the letter sits on the cap, so it must touch it and not sink into it
-        clash = trimesh.boolean.intersection([g.assembly["button"], g.assembly["legend"]], engine="manifold")
+        # the letter fills a pocket in the cap: flush with the face, no gap and no overlap
+        cap, inset = g.assembly["button"], g.assembly["legend"]
+        clash = trimesh.boolean.intersection([cap, inset], engine="manifold")
         assert abs(clash.volume) < 1e-3, ch
+        assert cap.volume + inset.volume == pytest.approx(part("keycap_round").volume, abs=0.01), ch
+        assert inset.bounds[1][2] == pytest.approx(cap.bounds[1][2], abs=1e-6), ch
+
+
+def test_letters_print_face_down_inside_their_keys():
+    """Both colors end up on the bed, in the same place, and the second one stops after `depth`."""
+    g = name_clicker("JOSEPH", "lobster")
+    cap, inset = g.print_parts["button"], g.print_parts["legend"]
+    assert cap.bounds[0][2] == pytest.approx(0, abs=1e-6) and inset.bounds[0][2] == pytest.approx(0, abs=1e-6)
+    assert inset.bounds[1][2] == pytest.approx(params()["legend"]["depth"], abs=1e-6)
+    assert abs(trimesh.boolean.intersection([cap, inset], engine="manifold").volume) < 1e-3
+    wall = parts()["keycap"]["size"][2] - 5.5
+    assert params()["legend"]["depth"] <= wall - 0.4  # at least two layers of button behind the letter
+
+
+def test_two_color_file():
+    """One object per key, the button on filament 1 and the letter on filament 2."""
+    g = name_clicker("ANA")
+    name, data = keys_3mf(g, {"button": "#f8cb1c", "legend": "#10265b"})
+    assert name == "ANA_keys.3mf"
+    z = zipfile.ZipFile(io.BytesIO(data))
+    assert {"[Content_Types].xml", "_rels/.rels", "3D/3dmodel.model", "Metadata/model_settings.config"} == set(z.namelist())
+    config = ElementTree.fromstring(z.read("Metadata/model_settings.config"))
+    value = lambda e, key: next(m.get("value") for m in e.findall("metadata") if m.get("key") == key)  # noqa: E731
+    keys = config.findall("object")
+    assert [value(k, "name") for k in keys] == ["Key 1 A", "Key 2 N", "Key 3 A"]
+    assert [[(value(p, "name"), value(p, "extruder")) for p in k.findall("part")] for k in keys] == [
+        [("Button", "1"), (f"Letter {c}", "2")] for c in "ANA"
+    ]
+    # the numbers in the settings are the objects in the model
+    model = ElementTree.fromstring(z.read("3D/3dmodel.model"))
+    ns = "{http://schemas.microsoft.com/3dmanufacturing/core/2015/02}"
+    meshes = {o.get("id") for o in model.iter(f"{ns}object") if o.find(f"{ns}mesh") is not None}
+    built = {o.get("id"): [c.get("objectid") for c in o.iter(f"{ns}component")] for o in model.iter(f"{ns}object") if o.find(f"{ns}components") is not None}
+    assert {k.get("id"): [p.get("id") for p in k.findall("part")] for k in keys} == built
+    assert {p for ps in built.values() for p in ps} == meshes and len(meshes) == 6
+    assert [b.get("displaycolor") for b in model.iter(f"{ns}base")] == ["#F8CB1CFF", "#10265BFF"]
+    scene = trimesh.load(io.BytesIO(data), file_type="3mf")
+    assert all(m.is_watertight for m in scene.geometry.values())
+    assert sum(m.volume for m in scene.geometry.values()) == pytest.approx(3 * part("keycap_round").volume, abs=0.1)
+    low, high = scene.bounds
+    assert low[2] == pytest.approx(0, abs=1e-4) and low[0] > 0 and high[0] < params()["print"]["bed_x"]
+
+
+def test_no_two_color_file_without_letters():
+    assert keys_3mf(clicker(None), {}) is None
+    assert keys_3mf(name_keychain("Mika"), {}) is None
 
 
 def test_letters_stay_on_the_keycap():
