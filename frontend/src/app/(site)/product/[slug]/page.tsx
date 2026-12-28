@@ -81,7 +81,7 @@ export default async function Page({ params }: Props) {
             {tiers.some((x) => x.amount > 0) && (
               <div className={row}><dt className="font-semibold text-navy">Price by length</dt><dd><ul className="tabular grid gap-1 text-muted">{tiers.map((x, i) => <li key={x.upTo} className="flex max-w-64 justify-between"><span>{i ? tiers[i - 1].upTo + 1 : 1} to {x.upTo} characters</span><span className="font-semibold text-ink">{peso(p.basePrice + x.amount)}</span></li>)}</ul></dd></div>
             )}
-            {charge?.mode === "perCharacter" && <div className={row}><dt className="font-semibold text-navy">Price by length</dt><dd className="text-muted">{charge.included} keys included, then {peso(charge.amount)} for each extra key</dd></div>}
+            {charge?.mode === "perCharacter" && <div className={row}><dt className="font-semibold text-navy">Price by length</dt><dd className="text-muted">{charge.included} {charge.included === 1 ? "key" : "keys"} included, then {peso(charge.amount)} for each extra key</dd></div>}
             <div className={row}><dt className="font-semibold text-navy">Production time</dt><dd className="text-muted">About {p.productionDays[0] === p.productionDays[1] ? p.productionDays[0] : p.productionDays.join(" to ")} days after your down payment</dd></div>
             <div className={row}><dt className="font-semibold text-navy">Payment</dt><dd className="text-muted">{payment.depositPercent}% down payment, the rest at pickup{pickup.locationName ? ` at ${pickup.locationName}` : ""}</dd></div>
           </dl>

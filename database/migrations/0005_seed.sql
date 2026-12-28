@@ -57,7 +57,7 @@ do $seed$ declare pid uuid; begin
   if pid is null then return; end if;
   insert into public.product_models (product_id, source_note) values (pid, 'Built from assets/cad (Name_Clicker_Base_1-3.stl and A-Z_Round.step). Geometry is the shop’s own; the assembled clicker has not been print-tested.');
   insert into public.product_variants (product_id, key, name, scale, sort_order) values (pid, 'standard', 'Standard', null, 1);
-  insert into public.customization_options (product_id, key, kind, label, config, sort_order) values (pid, 'text', 'text', 'Name', '{"min": 1, "max": 8, "default": "LEO", "uppercase": true, "help": "A to Z, no spaces. Each letter is one key, and eight is the most the printer fits.", "charge": {"mode": "perCharacter", "included": 1, "amount": 3500}}', 1);
+  insert into public.customization_options (product_id, key, kind, label, config, sort_order) values (pid, 'text', 'text', 'Name', '{"min": 1, "max": 8, "default": "LEO", "uppercase": true, "help": "A to Z, no spaces. Each letter is one key, and eight is the most the printer fits.", "charge": {"mode": "perCharacter", "included": 1, "amount": 3000}}', 1);
   insert into public.customization_options (product_id, key, kind, label, config, sort_order) values (pid, 'body', 'color', 'Main body', '{"default": "black"}', 2);
   insert into public.customization_options (product_id, key, kind, label, config, sort_order) values (pid, 'button', 'color', 'Buttons', '{"default": "yellow"}', 3);
   insert into public.customization_options (product_id, key, kind, label, config, sort_order) values (pid, 'legend', 'color', 'Letters', '{"default": "black"}', 4);

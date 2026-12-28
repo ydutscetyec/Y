@@ -75,7 +75,7 @@
       "source": "Built from assets/cad (Name_Clicker_Base_1-3.stl and A-Z_Round.step). Geometry is the shop\u2019s own; the assembled clicker has not been print-tested.",
       "variants": [{ "key": "standard", "name": "Standard" }],
       "options": [
-        { "key": "text", "kind": "text", "label": "Name", "config": { "min": 1, "max": 8, "default": "LEO", "uppercase": true, "help": "A to Z, no spaces. Each letter is one key, and eight is the most the printer fits.", "charge": { "mode": "perCharacter", "included": 1, "amount": 3500 } } },
+        { "key": "text", "kind": "text", "label": "Name", "config": { "min": 1, "max": 8, "default": "LEO", "uppercase": true, "help": "A to Z, no spaces. Each letter is one key, and eight is the most the printer fits.", "charge": { "mode": "perCharacter", "included": 1, "amount": 3000 } } },
         { "key": "body", "kind": "color", "label": "Main body", "config": { "default": "black" } },
         { "key": "button", "kind": "color", "label": "Buttons", "config": { "default": "yellow" } },
         { "key": "legend", "kind": "color", "label": "Letters", "config": { "default": "black" } }

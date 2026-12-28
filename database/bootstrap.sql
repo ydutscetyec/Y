@@ -604,7 +604,7 @@ do $seed$ declare pid uuid; begin
   if pid is null then return; end if;
   insert into public.product_models (product_id, source_note) values (pid, 'Built from assets/cad (Name_Clicker_Base_1-3.stl and A-Z_Round.step). Geometry is the shop’s own; the assembled clicker has not been print-tested.');
   insert into public.product_variants (product_id, key, name, scale, sort_order) values (pid, 'standard', 'Standard', null, 1);
-  insert into public.customization_options (product_id, key, kind, label, config, sort_order) values (pid, 'text', 'text', 'Name', '{"min": 1, "max": 8, "default": "LEO", "uppercase": true, "help": "A to Z, no spaces. Each letter is one key, and eight is the most the printer fits.", "charge": {"mode": "perCharacter", "included": 1, "amount": 3500}}', 1);
+  insert into public.customization_options (product_id, key, kind, label, config, sort_order) values (pid, 'text', 'text', 'Name', '{"min": 1, "max": 8, "default": "LEO", "uppercase": true, "help": "A to Z, no spaces. Each letter is one key, and eight is the most the printer fits.", "charge": {"mode": "perCharacter", "included": 1, "amount": 3000}}', 1);
   insert into public.customization_options (product_id, key, kind, label, config, sort_order) values (pid, 'body', 'color', 'Main body', '{"default": "black"}', 2);
   insert into public.customization_options (product_id, key, kind, label, config, sort_order) values (pid, 'button', 'color', 'Buttons', '{"default": "yellow"}', 3);
   insert into public.customization_options (product_id, key, kind, label, config, sort_order) values (pid, 'legend', 'color', 'Letters', '{"default": "black"}', 4);
@@ -998,6 +998,25 @@ set description = replace(description,
 where slug = 'customized-name-clicker';
 
 insert into public.schema_migrations (name) values ('0014_clicker_letters_inside.sql')
+  on conflict (name) do nothing;
+
+
+-- ========================================================================
+-- 0015_name_clicker_price.sql
+-- ========================================================================
+
+-- Name clickers from 28 December 2026: 40 pesos for the first key, as before, and 30 pesos
+-- for each key after it (35 until now). The amount is in centavos. Orders already placed
+-- keep the price they were placed at.
+
+update public.customization_options o
+set config = jsonb_set(o.config, '{charge}', '{"mode": "perCharacter", "included": 1, "amount": 3000}'::jsonb)
+from public.products p
+where o.product_id = p.id and p.slug = 'customized-name-clicker' and o.key = 'text';
+
+update public.products set base_price = 4000, price_confirmed = true where slug = 'customized-name-clicker';
+
+insert into public.schema_migrations (name) values ('0015_name_clicker_price.sql')
   on conflict (name) do nothing;
 
 
