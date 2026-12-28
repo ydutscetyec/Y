@@ -1,5 +1,5 @@
 {
-  "version": "2.1.0",
+  "version": "2.2.0",
   "_notes": [
     "Dimensions that are not in the shop's CAD. All lengths are mm.",
     "The clicker range is measured out of assets/cad by scripts/import_cad.py into",
@@ -15,8 +15,9 @@
     "is the shop's own CAD letters. cap is their capital height, max_w and max_h the most the",
     "top face takes. grow thickens a font's thin strokes on every side, so that nothing is",
     "narrower than min_stroke, and holes under min_hole mm2 are filled, because both would",
-    "be lost in the print. depth is how far a letter goes into its keycap, whose top is 1.5 mm:",
-    "thinner lets a dark button show through a light letter, thicker adds color changes."
+    "be lost in the print. A letter goes depth into its keycap, whose top is",
+    "1.5 mm thick, and stands raise above it. Keep both to whole layers of 0.2 mm. Together they",
+    "are the letter's thickness: under 0.8 a dark button shows through a light letter."
   ],
   "print": { "bed_x": 220, "bed_y": 220, "margin": 10, "density_g_cm3": 1.27 },
   "text": { "curve_segments": 12, "round_segments": 16 },
@@ -40,7 +41,7 @@
   },
   "keycap": { "seat_above_plate": 6.0, "travel": 3.9 },
   "legend": {
-    "cap": 12.9, "max_w": 15.2, "max_h": 13.9, "min_stroke": 1.0, "min_hole": 1.0, "depth": 0.8,
+    "cap": 12.9, "max_w": 15.2, "max_h": 13.9, "min_stroke": 1.0, "min_hole": 1.0, "depth": 0.4, "raise": 0.4,
     "grow": { "lobster": 0.25, "pacifico": 0.14, "yeseva-one": 0.35 }
   },
   "switch": { "housing": 15.6, "housing_top": 11.0, "housing_h": 6.0, "lower": 13.9, "lower_h": 5.0 },

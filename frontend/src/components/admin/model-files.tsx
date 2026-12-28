@@ -48,7 +48,7 @@ export function ModelFiles({ item, models, generatedAt, generator, storage, keys
           </Sheet>
         )}
       </div>
-      {keys && <p className="mt-2.5 text-xs text-muted">For the keys, open the <b className="text-ink">_keys.3mf</b> file: the letters are already inside the buttons, face down. Filament 1 is the button, filament 2 is the letter. Print the body from its STL.</p>}
+      {keys && <p className="mt-2.5 text-xs text-muted">Open <b className="text-ink">_buttons_with_letters.3mf</b> in your slicer: each letter is already in its button. Filament 1 is the button, filament 2 is the letter. Keep them face up, with no supports. Print the body from its STL.</p>}
       {models && (
         <>
           <ul className="mt-3 grid gap-1.5">{models.keys && <li><a href={`/api/admin/models/${item}/keys`} className={buttonStyles({ variant: "quiet", size: "sm", className: "-ml-2 h-7 px-2" })}>{models.keys.file}</a></li>}{models.parts.map((p) => (

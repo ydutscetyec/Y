@@ -322,9 +322,9 @@ check("models are stored with measurements", m.models.parts.length === 3 && m.mo
 check("STL size matches the size the customer was shown", Math.abs(m.models.parts.find((p) => p.role === "body").size_mm[0] - m.snapshot.sizeMm[0]) < 0.11, JSON.stringify([m.models.parts[0].size_mm, m.snapshot.sizeMm]));
 const link = await boss.request.get(`${BASE}/api/admin/models/${item[1]}/body`);
 check("admin downloads through a signed link", link.status() === 200 && link.url().includes("token=") && link.headers()["content-disposition"].includes("JOSH_body.stl"));
-check("a clicker comes with its two-color keys file", m.models.keys?.file === "JOSH_keys.3mf" && await shows(boss, "JOSH_keys.3mf") && await shows(boss, "Filament 1 is the button"));
+check("a clicker comes with its two-color keys file", m.models.keys?.file === "JOSH_buttons_with_letters.3mf" && await shows(boss, "JOSH_buttons_with_letters.3mf") && await shows(boss, "Filament 1 is the button"));
 const keysFile = await boss.request.get(`${BASE}/api/admin/models/${item[1]}/keys`), keysBytes = await keysFile.body();
-check("the two-color file downloads too", keysFile.status() === 200 && keysFile.headers()["content-disposition"].includes("JOSH_keys.3mf") && keysBytes.subarray(0, 2).toString() === "PK" && keysBytes.includes("Metadata/model_settings.config"));
+check("the two-color file downloads too", keysFile.status() === 200 && keysFile.headers()["content-disposition"].includes("JOSH_buttons_with_letters.3mf") && keysBytes.subarray(0, 2).toString() === "PK" && keysBytes.includes("Metadata/model_settings.config"));
 check("the storage bucket is private", (await fetch(`${STACK}/storage/v1/object/production-models/${m.models.parts[0].path}`)).status === 403);
 await boss.click('button:has-text("Inspect 3D model")'); await boss.waitForSelector("[role=dialog] canvas"); await boss.waitForTimeout(2500); await snap(boss, "admin-glb"); await boss.keyboard.press("Escape");
 const step = async (label) => { await boss.locator(`main button:has-text("${label}")`).first().click(); };

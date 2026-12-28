@@ -134,30 +134,40 @@ def test_all_26_keycaps():
         g = clicker(ch)
         assert g.report["button"]["bodies"] == 1
         assert g.report["legend"]["bodies"] == 1
-        # the letter fills a pocket in the cap: flush with the face, no gap and no overlap
+        # the letter fills a pocket in the cap, with no gap and no overlap, and stands above the face
         cap, inset = g.assembly["button"], g.assembly["legend"]
         clash = trimesh.boolean.intersection([cap, inset], engine="manifold")
         assert abs(clash.volume) < 1e-3, ch
-        assert cap.volume + inset.volume == pytest.approx(part("keycap_round").volume, abs=0.01), ch
-        assert inset.bounds[1][2] == pytest.approx(cap.bounds[1][2], abs=1e-6), ch
+        above = letter(ch).area * params()["legend"]["raise"]
+        assert cap.volume + inset.volume - above == pytest.approx(part("keycap_round").volume, abs=0.01), ch
+        assert inset.bounds[1][2] - cap.bounds[1][2] == pytest.approx(params()["legend"]["raise"], abs=1e-6), ch
 
 
-def test_letters_print_face_down_inside_their_keys():
-    """Both colors end up on the bed, in the same place, and the second one stops after `depth`."""
-    g = name_clicker("JOSEPH", "lobster")
+def test_letters_print_face_up_in_their_keys():
+    """Skirt on the bed, letters on top and in place, everything on whole 0.2 mm layers."""
+    g, k, top = name_clicker("JOSEPH", "lobster"), params()["legend"], parts()["keycap"]["size"][2]
     cap, inset = g.print_parts["button"], g.print_parts["legend"]
-    assert cap.bounds[0][2] == pytest.approx(0, abs=1e-6) and inset.bounds[0][2] == pytest.approx(0, abs=1e-6)
-    assert inset.bounds[1][2] == pytest.approx(params()["legend"]["depth"], abs=1e-6)
+    assert cap.bounds[:, 2] == pytest.approx([0, top], abs=1e-6)
+    assert inset.bounds[:, 2] == pytest.approx([top - k["depth"], top + k["raise"]], abs=1e-6)
     assert abs(trimesh.boolean.intersection([cap, inset], engine="manifold").volume) < 1e-3
-    wall = parts()["keycap"]["size"][2] - 5.5
-    assert params()["legend"]["depth"] <= wall - 0.4  # at least two layers of button behind the letter
+    for z in inset.bounds[:, 2]:
+        assert z / 0.2 == pytest.approx(round(z / 0.2), abs=1e-6)
+    roof = top - 5.5
+    assert k["depth"] <= roof - 0.4  # at least two layers of button under the letter
+    assert k["depth"] + k["raise"] >= 0.8  # or a dark button shows through a light letter
+
+
+def test_a_blank_key_still_prints_face_down():
+    cap = clicker(None).print_parts["button"]
+    face = [b for b in loops(cap, 0.05)]
+    assert len(face) == 1 and face[0][0] < 18  # the small, closed top face, not the open skirt
 
 
 def test_two_color_file():
     """One object per key, the button on filament 1 and the letter on filament 2."""
     g = name_clicker("ANA")
     name, data = keys_3mf(g, {"button": "#f8cb1c", "legend": "#10265b"})
-    assert name == "ANA_keys.3mf"
+    assert name == "ANA_buttons_with_letters.3mf"
     z = zipfile.ZipFile(io.BytesIO(data))
     assert {"[Content_Types].xml", "_rels/.rels", "3D/3dmodel.model", "Metadata/model_settings.config"} == set(z.namelist())
     config = ElementTree.fromstring(z.read("Metadata/model_settings.config"))
@@ -175,7 +185,7 @@ def test_two_color_file():
     assert {k.get("id"): [p.get("id") for p in k.findall("part")] for k in keys} == built
     assert {p for ps in built.values() for p in ps} == meshes and len(meshes) == 6
     assert [b.get("displaycolor") for b in model.iter(f"{ns}base")] == ["#F8CB1CFF", "#10265BFF"]
-    # and what a slicer reads back is six closed solids that add up to three whole keycaps, on the bed
+    # and what a slicer reads back is six closed solids that add up to three whole keycaps and what stands above them, on the bed
     solids = {
         o.get("id"): trimesh.Trimesh(
             [[float(v.get(c)) for c in "xyz"] for v in o.iter(f"{ns}vertex")],
@@ -184,7 +194,8 @@ def test_two_color_file():
         for o in model.iter(f"{ns}object") if o.get("id") in meshes
     }
     assert all(m.is_watertight and m.volume > 0 for m in solids.values())
-    assert sum(m.volume for m in solids.values()) == pytest.approx(3 * part("keycap_round").volume, abs=0.1)
+    above = sum(letter(c).area for c in "ANA") * params()["legend"]["raise"]
+    assert sum(m.volume for m in solids.values()) - above == pytest.approx(3 * part("keycap_round").volume, abs=0.1)
     half = parts()["keycap"]["size"][0] / 2
     for item in model.iter(f"{ns}item"):
         x, y, z_ = map(float, item.get("transform").split()[9:])

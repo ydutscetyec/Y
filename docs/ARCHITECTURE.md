@@ -32,7 +32,7 @@ The clicker range is not modelled in this repository. `assets/cad` holds Y Techn
 
 A letter can also be set in any of the shop's fonts. Fredoka One is the CAD's own lettering; for the others `legend()` in `parts.py` (and `letterShape()` in the browser) fits the font's capital to the keycap and thickens the hairlines of Lobster, Pacifico and Yeseva One, so no stroke is under 1 mm. The sizes are in the `legend` block of `params.json`.
 
-A letter is set into its cap rather than on top of it: `_assemble()` cuts the letter out of the cap, `legend.depth` deep, and fills it with the letter, so the two together are exactly the plain cap. `keys_3mf()` in `export.py` writes them as one two-part object per key, with the filament numbers where Creality Print, OrcaSlicer and Bambu Studio keep them. The browser draws the cap without the pocket and the letter 0.03 mm proud of it.
+A letter is set into its cap rather than glued on top of it: `_assemble()` cuts the letter out of the cap, `legend.depth` deep, and fills it with a letter that goes on `legend.raise` above the face. Lettered caps therefore print face up; the roof spans 5 mm between skirt and stem, which needs no supports. `keys_3mf()` in `export.py` writes them as one two-part object per key, with the filament numbers where Creality Print, OrcaSlicer and Bambu Studio keep them. The browser draws the cap without the pocket, because the letter covers it.
 
 Two things follow from the CAD rather than from a decision here: keycaps exist for A–Z only, so clicker names are letters; and a name is capped at eight keys, which is what the 220 mm bed takes at the CAD's 23.5 mm pitch.
 

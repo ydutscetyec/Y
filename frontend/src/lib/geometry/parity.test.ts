@@ -102,13 +102,12 @@ describe("every part of a design reaches the 3-D scene", () => {
     for (const s of keyed) expect(["button", "legend"]).toContain(s.role);
   });
 
-  it("sets the letters into the caps, flush with the face", () => {
+  it("sets the letters into the caps, standing a little above the face", () => {
     const { solids } = buildDesign({ generator: "name-clicker", text: "AB", font: "lobster" });
     const cap = solids.find((s) => s.role === "button" && s.kind === "part")!, face = (cap as { at: number[] }).at[2] + 7;
     for (const s of solids.filter((s) => s.role === "legend")) {
       if (s.kind !== "extrude") throw new Error("a letter is an extrusion");
-      expect(s.z1 - face).toBeGreaterThan(0);
-      expect(s.z1 - face).toBeLessThan(0.05);
+      expect(s.z1 - face).toBeCloseTo(params.legend.raise, 6);
       expect(face - s.z0).toBeCloseTo(params.legend.depth, 6);
     }
   });

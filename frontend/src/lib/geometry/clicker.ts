@@ -101,8 +101,6 @@ function keyLegend(ch: string): string {
   return ch;
 }
 
-const FLUSH = 0.03;
-
 function assemble(generator: "clicker" | "name-clicker", chars: string[], font: string): BuiltDesign {
   const { module: mod, tab, keycap, letter } = PARTS;
   const n = Math.max(chars.length, 1);
@@ -142,11 +140,11 @@ function assemble(generator: "clicker" | "name-clicker", chars: string[], font: 
 
   chars.forEach((ch, i) => {
     const polys = at(letterShape(ch, font), [lay.xs[i], 0]);
-    // Set into the cap, flush with its face. The cap is drawn without its pocket, so the
-    // letter stands a hair proud of it here: two faces at one height would flicker.
+    // Set into the cap and a little above it. The cap is drawn without its pocket, which
+    // the letter covers anyway.
     const top = lay.seatZ + letter.z;
-    solids.push({ kind: "extrude", role: "legend", polys, z0: top - P.legend.depth, z1: top + FLUSH, key: i });
-    flat.push({ role: "legend", d: pathData(polys), lift: 0 });
+    solids.push({ kind: "extrude", role: "legend", polys, z0: top - P.legend.depth, z1: top + P.legend.raise, key: i, soft: "top" });
+    flat.push({ role: "legend", d: pathData(polys), lift: P.legend.raise });
   });
 
   return {

@@ -17,7 +17,7 @@ from .parts import parts as parts_data
 
 @dataclass
 class Key:
-    """One keycap face down on the bed, with its letter already in place inside it."""
+    """One keycap the way it prints, with its letter already in place in it."""
     letter: str
     button: trimesh.Trimesh
     legend: trimesh.Trimesh
@@ -134,30 +134,31 @@ def _assemble(product: str, text: str, font: str) -> Generated:
     body = clicker_body(n)
     cap_h = parts_data()["keycap"]["size"][2]
     top_z = parts_data()["letter"]["z"]
-    thick = params()["legend"]["depth"]
+    deep, proud = params()["legend"]["depth"], params()["legend"]["raise"]
 
     def moved(mesh: trimesh.Trimesh, to: list[float]) -> trimesh.Trimesh:
         m = mesh.copy()
         m.apply_translation(to)
         return m
 
-    # A letter is set into its cap, flush with the face: the cap has a pocket and the
-    # letter fills it exactly. Caps print face down, so both colors are done in the
-    # first layers and nothing needs a support or glue.
+    # A letter is set into its cap and stands a little above it: the cap has a pocket, the
+    # letter fills it exactly and goes on past the face. A raised letter can't lie on the
+    # bed, so lettered caps print face up. The skirt and the stem both start on the bed and
+    # the roof only spans the 5 mm between them, so that needs no supports. A blank cap
+    # still prints face down, for the bed's own finish.
     caps, legends, bed_caps, bed_legends, keys = [], [], [], [], []
     for i, x in enumerate(lay.xs):
         cap = part("keycap_round")
         bed = [(i % 5) * (lay.depth - 1), -(i // 5) * (lay.depth - 1), 0]
         if i < len(chars):
             shape = legend(chars[i], font)
-            cap = subtract(cap, [extrude(shape, top_z - thick, top_z + 1)])
-            inset = extrude(shape, top_z - thick, top_z)
-            legends.append(moved(inset, [x, 0, lay.seat_z]))
-            down = _flip(inset, cap_h)
-            bed_legends.append(moved(down, bed))
-            keys.append(Key(chars[i], _flip(cap, cap_h), down, (bed[0], bed[1])))
+            cap = subtract(cap, [extrude(shape, top_z - deep, top_z + 1)])
+            letter = extrude(shape, top_z - deep, top_z + proud)
+            legends.append(moved(letter, [x, 0, lay.seat_z]))
+            bed_legends.append(moved(letter, bed))
+            keys.append(Key(chars[i], cap, letter, (bed[0], bed[1])))
         caps.append(moved(cap, [x, 0, lay.seat_z]))
-        bed_caps.append(moved(_flip(cap, cap_h), bed))
+        bed_caps.append(moved(cap if chars else _flip(cap, cap_h), bed))
 
     cat = trimesh.util.concatenate
     print_parts = {"body": body, "button": cat(bed_caps)}

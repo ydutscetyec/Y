@@ -46,7 +46,10 @@ def test_zip_delivery(client):
 def test_clicker_zip_has_the_two_color_keys(client):
     r = client.post("/api/v1/generate/name-clicker", json={"text": "leo", "delivery": "zip"})
     names = zipfile.ZipFile(io.BytesIO(r.content)).namelist()
-    assert set(names) == {"LEO_body.stl", "LEO_button.stl", "LEO_legend.stl", "LEO_keys.3mf", "LEO_preview.glb", "manifest.json"}
+    assert set(names) == {
+        "LEO_body.stl", "LEO_buttons_with_letters.3mf", "LEO_preview.glb", "manifest.json",
+        "separate-parts/LEO_button.stl", "separate-parts/LEO_legend.stl",
+    }
 
 
 def test_storage_delivery_uploads_every_file(client, monkeypatch):
@@ -64,7 +67,7 @@ def test_storage_delivery_uploads_every_file(client, monkeypatch):
     paths = {f"/storage/v1/object/production-models/{p}" for p in [*(x["path"] for x in body["parts"]), body["preview_path"]]}
     paths.add(f"/storage/v1/object/production-models/{body['keys']['path']}")
     assert set(seen) == paths and len(paths) == 5
-    assert body["keys"]["file"] == "LEO_keys.3mf"
+    assert body["keys"]["file"] == "LEO_buttons_with_letters.3mf"
     assert all(auth == "Bearer service" and size > 1000 for auth, size in seen.values())
 
 

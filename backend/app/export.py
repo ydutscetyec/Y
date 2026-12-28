@@ -71,7 +71,7 @@ def _mesh_xml(m: trimesh.Trimesh) -> str:
 
 
 def keys_3mf(g: Generated, colors: dict[str, str]) -> tuple[str, bytes] | None:
-    """Every key with its letter inside it, face down on one plate, in two colors.
+    """Every key with its letter in it, face up on one plate, in two colors.
 
     Each key is one object made of two parts, so the slicer keeps them together.
     Filament 1 is the button and filament 2 the letter: Metadata/model_settings.config
@@ -111,7 +111,7 @@ def keys_3mf(g: Generated, colors: dict[str, str]) -> tuple[str, bytes] | None:
         z.writestr("_rels/.rels", RELS)
         z.writestr("3D/3dmodel.model", model)
         z.writestr("Metadata/model_settings.config", '<?xml version="1.0" encoding="UTF-8"?>\n<config>\n' + "\n".join(config) + "\n</config>\n")
-    return f"{safe_name(g.label)}_keys.3mf", buf.getvalue()
+    return f"{safe_name(g.label)}_buttons_with_letters.3mf", buf.getvalue()
 
 
 def manifest(g: Generated) -> dict:
@@ -128,9 +128,11 @@ def manifest(g: Generated) -> dict:
 def zip_bundle(g: Generated, colors: dict[str, str]) -> bytes:
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
-        for name, data in stl_files(g).values():
-            z.writestr(name, data)
-        if keys := keys_3mf(g, colors):
+        keys = keys_3mf(g, colors)
+        for role, (name, data) in stl_files(g).items():
+            # with the two-color file there, the loose halves of a key are only for other slicers
+            z.writestr(f"separate-parts/{name}" if keys and role in ("button", "legend") else name, data)
+        if keys:
             z.writestr(*keys)
         z.writestr(f"{safe_name(g.label)}_preview.glb", glb(g, colors))
         z.writestr("manifest.json", json.dumps({**manifest(g), "colors": colors}, indent=2))

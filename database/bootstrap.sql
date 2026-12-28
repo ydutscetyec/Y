@@ -599,7 +599,7 @@ end $seed$;
 
 do $seed$ declare pid uuid; begin
   insert into public.products (slug, category_id, name, short_description, description, generator, base_price, status, production_days_min, production_days_max, max_quantity, presets, price_confirmed, sort_order)
-  values ('customized-name-clicker', (select id from public.product_categories where slug = 'name-clickers'), 'Customized Name Clicker', 'One switch per letter, so every name has its own rhythm.', 'Each letter gets its own mechanical switch and keycap. The 25 mm modules share a wall and print as one rigid body, 23.5 mm from key to key. Each letter is printed into the face of its key in its own color, so it sits flush and can''t peel off.', 'name-clicker', 4000, 'active', 4, 7, 10, '[{"text": "LEO", "colors": {"body": "black", "button": "yellow", "legend": "black"}, "accessory": "split-ring"}, {"text": "ANA", "colors": {"body": "purple", "button": "sakura-pink", "legend": "purple"}, "accessory": "split-ring"}, {"text": "JOSH", "colors": {"body": "white", "button": "dark-blue", "legend": "white"}, "accessory": "split-ring"}]', true, 3)
+  values ('customized-name-clicker', (select id from public.product_categories where slug = 'name-clickers'), 'Customized Name Clicker', 'One switch per letter, so every name has its own rhythm.', 'Each letter gets its own mechanical switch and keycap. The 25 mm modules share a wall and print as one rigid body, 23.5 mm from key to key. Each letter is printed into its key in its own color and stands slightly raised, so you can feel it and it can''t peel off.', 'name-clicker', 4000, 'active', 4, 7, 10, '[{"text": "LEO", "colors": {"body": "black", "button": "yellow", "legend": "black"}, "accessory": "split-ring"}, {"text": "ANA", "colors": {"body": "purple", "button": "sakura-pink", "legend": "purple"}, "accessory": "split-ring"}, {"text": "JOSH", "colors": {"body": "white", "button": "dark-blue", "legend": "white"}, "accessory": "split-ring"}]', true, 3)
   on conflict (slug) do nothing returning id into pid;
   if pid is null then return; end if;
   insert into public.product_models (product_id, source_note) values (pid, 'Built from assets/cad (Name_Clicker_Base_1-3.stl and A-Z_Round.step). Geometry is the shop’s own; the assembled clicker has not been print-tested.');
@@ -1017,6 +1017,25 @@ where o.product_id = p.id and p.slug = 'customized-name-clicker' and o.key = 'te
 update public.products set base_price = 4000, price_confirmed = true where slug = 'customized-name-clicker';
 
 insert into public.schema_migrations (name) values ('0015_name_clicker_price.sql')
+  on conflict (name) do nothing;
+
+
+-- ========================================================================
+-- 0016_clicker_letters_raised.sql
+-- ========================================================================
+
+-- The letters now stand 0.4 mm above their keys. The description says so, whichever of the
+-- two earlier sentences it still has; one you have rewritten in Admin stays as it is.
+
+update public.products
+set description = replace(replace(description,
+  'Letters are separate pieces on top of the caps, so the color goes all the way through.',
+  'Each letter is printed into its key in its own color and stands slightly raised, so you can feel it and it can''t peel off.'),
+  'Each letter is printed into the face of its key in its own color, so it sits flush and can''t peel off.',
+  'Each letter is printed into its key in its own color and stands slightly raised, so you can feel it and it can''t peel off.')
+where slug = 'customized-name-clicker';
+
+insert into public.schema_migrations (name) values ('0016_clicker_letters_raised.sql')
   on conflict (name) do nothing;
 
 
