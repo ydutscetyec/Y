@@ -175,11 +175,20 @@ def test_two_color_file():
     assert {k.get("id"): [p.get("id") for p in k.findall("part")] for k in keys} == built
     assert {p for ps in built.values() for p in ps} == meshes and len(meshes) == 6
     assert [b.get("displaycolor") for b in model.iter(f"{ns}base")] == ["#F8CB1CFF", "#10265BFF"]
-    scene = trimesh.load(io.BytesIO(data), file_type="3mf")
-    assert all(m.is_watertight for m in scene.geometry.values())
-    assert sum(m.volume for m in scene.geometry.values()) == pytest.approx(3 * part("keycap_round").volume, abs=0.1)
-    low, high = scene.bounds
-    assert low[2] == pytest.approx(0, abs=1e-4) and low[0] > 0 and high[0] < params()["print"]["bed_x"]
+    # and what a slicer reads back is six closed solids that add up to three whole keycaps, on the bed
+    solids = {
+        o.get("id"): trimesh.Trimesh(
+            [[float(v.get(c)) for c in "xyz"] for v in o.iter(f"{ns}vertex")],
+            [[int(t.get(c)) for c in ("v1", "v2", "v3")] for t in o.iter(f"{ns}triangle")],
+        )
+        for o in model.iter(f"{ns}object") if o.get("id") in meshes
+    }
+    assert all(m.is_watertight and m.volume > 0 for m in solids.values())
+    assert sum(m.volume for m in solids.values()) == pytest.approx(3 * part("keycap_round").volume, abs=0.1)
+    half = parts()["keycap"]["size"][0] / 2
+    for item in model.iter(f"{ns}item"):
+        x, y, z_ = map(float, item.get("transform").split()[9:])
+        assert half < x < params()["print"]["bed_x"] - half and half < y < params()["print"]["bed_y"] - half and z_ == 0
 
 
 def test_no_two_color_file_without_letters():
