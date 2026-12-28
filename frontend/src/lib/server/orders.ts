@@ -6,6 +6,7 @@ import { depositFor, priceOf, type PriceLine } from "@/lib/catalog/pricing";
 import type { Catalog } from "@/lib/catalog/types";
 import type { DesignConfig } from "@/lib/geometry/types";
 import { peso } from "@/lib/money";
+import { ORDER_STATUS } from "@/lib/status";
 import { HttpError, type SessionUser } from "./auth";
 import { getCatalog } from "./catalog";
 import { asServer, sql, type Tx } from "./db";
@@ -137,20 +138,15 @@ function assertOnline(method: OnlineMethod, catalog: Catalog) {
   if (!on) throw new HttpError(400, `${method === "gcash" ? "GCash" : "Maya"} isn't available right now. Choose another method.`);
 }
 
-/** Opens a hosted checkout for what is owed. One payable link per order at a time. */
-export async function startPayment(user: SessionUser, orderNumber: string, method: OnlineMethod, want: "deposit" | "full" | "balance"): Promise<string> {
-  const catalog = await getCatalog();
-  assertOnline(method, catalog);
-  if (want === "full" && !catalog.payment.allowFullPayment) want = "deposit";
-  const find = () => sql()`select * from orders where order_number = ${orderNumber} and user_id = ${user.id}`.then((r) => r[0]);
-  let order = await find();
-  if (!order) throw new HttpError(404, "We couldn't find that order.");
-
+/**
+ * Closes every PayMongo page still open for an order, or records its payment if it was paid.
+ * Afterwards nobody can pay through an old link. Returns how many there were.
+ */
+async function settleCheckouts(orderId: string): Promise<number> {
   // a checkout that never got its link (server restarted mid-request)
-  await sql()`update payments set status = 'failed', failure_reason = 'Checkout never opened' where order_id = ${order.id}
+  await sql()`update payments set status = 'failed', failure_reason = 'Checkout never opened' where order_id = ${orderId}
     and provider = 'paymongo' and status = 'pending' and checkout_session_id is null and created_at < now() - interval '2 minutes'`;
-  // PayMongo: never open a second session until the first is confirmed closed
-  const open = await sql()`select * from payments where order_id = ${order.id} and provider = 'paymongo' and status = 'pending' and checkout_session_id is not null`;
+  const open = await sql()`select * from payments where order_id = ${orderId} and provider = 'paymongo' and status = 'pending' and checkout_session_id is not null`;
   for (const p of open) {
     if (await expireSession(p.checkout_session_id)) {
       await sql()`update payments set status = 'expired' where id = ${p.id} and status = 'pending'`;
@@ -160,15 +156,33 @@ export async function startPayment(user: SessionUser, orderNumber: string, metho
     if (s.paid) await applyPaidSession(s.id, s.paid);
     else throw new HttpError(409, "A payment for this order is still being processed. Give it a few minutes, then refresh.");
   }
-  if (open.length) order = await find();
+  return open.length;
+}
+
+/** Opens a hosted checkout for what is owed. One payable link per order at a time. */
+export async function startPayment(user: SessionUser, orderNumber: string, method: OnlineMethod, want: "deposit" | "full" | "balance"): Promise<string> {
+  const catalog = await getCatalog();
+  assertOnline(method, catalog);
+  if (want === "full" && !catalog.payment.allowFullPayment) want = "deposit";
+  const find = () => sql()`select * from orders where order_number = ${orderNumber} and user_id = ${user.id}`.then((r) => r[0]);
+  let order = await find();
+  if (!order) throw new HttpError(404, "We couldn't find that order.");
+
+  // PayMongo: never open a second session until the first is confirmed closed
+  if (await settleCheckouts(order.id)) order = await find();
   if (["cancelled", "completed"].includes(order.status)) throw new HttpError(409, `This order is ${order.status}.`);
   if (order.balance <= 0) throw new HttpError(409, "This order is already fully paid.");
 
   const depositPaid = order.amount_paid >= order.deposit_due;
   const kind = depositPaid ? "balance" : want === "deposit" ? "deposit" : "full";
   const amount = kind === "deposit" ? order.deposit_due - order.amount_paid : order.balance;
-  const [row] = await sql()`insert into payments (order_id, kind, method, provider, amount) values (${order.id}, ${kind}, ${method}, 'paymongo', ${amount})
-    on conflict (order_id) where status = 'pending' and provider = 'paymongo' do nothing returning id`;
+  const [row] = await asServer(user.id, async (tx) => {
+    // under the order's lock: the customer may be cancelling it in another tab
+    const [now] = await tx`select status from orders where id = ${order.id} for update`;
+    if (["cancelled", "completed"].includes(now.status)) throw new HttpError(409, `This order is ${now.status}.`);
+    return tx`insert into payments (order_id, kind, method, provider, amount) values (${order.id}, ${kind}, ${method}, 'paymongo', ${amount})
+      on conflict (order_id) where status = 'pending' and provider = 'paymongo' do nothing returning id`;
+  });
   if (!row) throw new HttpError(409, "A payment page for this order is already opening. Give it a moment, then refresh.");
   const label = { deposit: "Down payment", balance: "Remaining balance", full: "Full payment" }[kind];
   try {
@@ -224,3 +238,25 @@ export async function reconcileOrder(orderId: string): Promise<void> {
   }
 }
 
+/** The customer calls off their own order. Possible until money has arrived or a receipt is waiting to be checked. */
+export async function cancelOrder(user: SessionUser, orderNumber: string): Promise<void> {
+  const [found] = await sql()`select id, status from orders where order_number = ${orderNumber} and user_id = ${user.id}`;
+  if (!found) throw new HttpError(404, "We couldn't find that order.");
+  if (found.status === "pending_payment" && ready.payments) await settleCheckouts(found.id);
+
+  let mail: OrderMail | null = null;
+  await asServer(user.id, async (tx) => {
+    // locked, so a payment or a receipt sent at this very moment is either seen here or refused there
+    const [o] = await tx`select id, user_id, order_number, status, amount_paid, balance, customer_email, customer_name from orders where id = ${found.id} for update`;
+    if (o.status === "cancelled") return; // the button was pressed twice
+    if (o.status !== "pending_payment" || o.amount_paid > 0) throw new HttpError(409, "We've already received a payment for this order, so it can't be cancelled here. Contact us and we'll help.");
+    const [waiting] = await tx`select provider from payments where order_id = ${o.id} and status = 'pending' limit 1`;
+    if (waiting) throw new HttpError(409, waiting.provider === "manual" ? "We're checking a payment for this order, so it can't be cancelled now. Contact us if you need to stop it." : "A payment for this order is still being processed. Give it a few minutes, then refresh.");
+    await tx`update orders set status = 'cancelled' where id = ${o.id}`;
+    const title = `${o.order_number}: ${ORDER_STATUS.cancelled.label}`, body = "You cancelled this order. There's nothing to pay.";
+    // already read: they did it themselves a moment ago
+    await tx`insert into notifications (user_id, order_id, title, body, read_at) values (${o.user_id}, ${o.id}, ${title}, ${body}, now())`;
+    mail = { email: o.customer_email, name: o.customer_name, number: o.order_number, status: "cancelled", title, body, balance: o.balance };
+  }, "Cancelled by the customer");
+  if (mail) sendLater(sendOrderUpdate(mail));
+}

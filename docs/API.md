@@ -35,7 +35,7 @@ JSON, same-origin, session cookie. Errors are `{ "error": "message for people" }
 | `GET /api/health`, `/api/catalog`, `/api/session` | Anyone |
 | `GET, PUT, POST /api/cart` (POST merges) | Customer |
 | `POST /api/designs`, `DELETE /api/designs/:id` | Customer |
-| `POST /api/checkout`, `POST /api/orders/:number/pay`, `POST /api/orders/:number/proof`, `GET /api/orders/:number/status` | Customer, own orders |
+| `POST /api/checkout`, `POST /api/orders/:number/pay`, `POST /api/orders/:number/proof`, `POST /api/orders/:number/cancel`, `GET /api/orders/:number/status` | Customer, own orders |
 | `GET /api/payments/:id/proof` (the receipt picture) | The customer who sent it, and administrators |
 | `POST /api/webhooks/paymongo` | PayMongo signature |
 | `GET, POST /api/admin/models/:item`, `GET /api/admin/models/:item/:part`, `POST /api/admin/upload` | Administrator |

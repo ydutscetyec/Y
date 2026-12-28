@@ -75,7 +75,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             )}
           </Panel>
           <Panel title="Balance">
-            <dl className="tabular grid gap-2 text-sm"><div className="flex justify-between"><dt className="text-muted">Total</dt><dd>{peso(o.total)}</dd></div><div className="flex justify-between"><dt className="text-muted">Down payment ({Number(o.deposit_percent)}%)</dt><dd>{peso(o.deposit_due)}</dd></div><div className="flex justify-between"><dt className="text-muted">Paid</dt><dd>{peso(o.amount_paid)}</dd></div><div className="flex justify-between border-t border-line pt-2 font-semibold text-navy"><dt>Still owed</dt><dd>{peso(Math.max(0, o.balance))}</dd></div></dl>
+            <dl className="tabular grid gap-2 text-sm"><div className="flex justify-between"><dt className="text-muted">Total</dt><dd>{peso(o.total)}</dd></div><div className="flex justify-between"><dt className="text-muted">Down payment ({Number(o.deposit_percent)}%)</dt><dd>{peso(o.deposit_due)}</dd></div><div className="flex justify-between"><dt className="text-muted">Paid</dt><dd>{peso(o.amount_paid)}</dd></div>{status !== "cancelled" && <div className="flex justify-between border-t border-line pt-2 font-semibold text-navy"><dt>Still owed</dt><dd>{peso(Math.max(0, o.balance))}</dd></div>}</dl>
             {o.balance > 0 && !closed && !proof && (
               <ActionForm action={recordPayment} submit="Record payment" variant="outline" className="mt-5 grid gap-4 border-t border-line pt-5">
                 <input type="hidden" name="id" value={o.id} />

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Link } from "@/components/ui/link";
 import { OrderCard, type OrderRow } from "@/components/account/order-card";
 import { SnapshotArt } from "@/components/account/order-item";
+import { CancelOrder } from "@/components/orders/cancel-order";
 import { PickupDetails } from "@/components/orders/pickup-details";
 import { Progress } from "@/components/orders/progress";
 import { SeenNews } from "@/components/orders/seen-news";
@@ -12,7 +13,7 @@ import { listOrders } from "@/lib/server/account";
 import { getUser } from "@/lib/server/auth";
 import { getCatalog } from "@/lib/server/catalog";
 import { waysOf } from "@/lib/server/ways";
-import { ACTIVE, ORDER_STATUS } from "@/lib/status";
+import { ACTIVE, canCancel, ORDER_STATUS } from "@/lib/status";
 
 export const metadata: Metadata = { title: "My orders", description: "Follow your order from payment to pickup.", robots: { index: false } };
 
@@ -41,6 +42,7 @@ function InProgress({ o, online }: { o: OrderRow; online: boolean }) {
         <Button asChild size="sm" variant="outline"><Link href={`/account/orders/${o.order_number}`}>View order</Link></Button>
         {owes > 0 && !online && <span className="tabular text-sm text-muted">{peso(owes)} down payment to hand over in person</span>}
         {owes <= 0 && !o.checking && o.balance > 0 && <span className="tabular text-sm text-muted">{peso(o.balance)} left to pay at pickup</span>}
+        {canCancel(o) && <CancelOrder number={o.order_number} className="sm:ml-auto" />}
       </div>
     </li>
   );

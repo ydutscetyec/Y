@@ -25,6 +25,9 @@ export const NEXT: Record<OrderStatus, OrderStatus[]> = {
   cancelled: [],
 };
 
+/** A customer may call off an order until money has arrived or a receipt is waiting. The server checks this again. */
+export const canCancel = (o: { status: OrderStatus; amount_paid: number; checking: boolean }) => o.status === "pending_payment" && o.amount_paid === 0 && !o.checking;
+
 export const PAYMENT_STATUS: Record<PaymentStatus, { label: string; tone: Tone }> = {
   pending: { label: "Pending", tone: "warn" }, paid: { label: "Paid", tone: "ok" }, failed: { label: "Failed", tone: "bad" },
   expired: { label: "Expired", tone: "neutral" }, refunded: { label: "Refunded", tone: "neutral" },

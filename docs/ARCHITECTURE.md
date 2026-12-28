@@ -42,6 +42,7 @@ Two things follow from the CAD rather than from a decision here: keycaps exist f
 - The browser sends designs and quantities. `quote()` in `orders.ts` reprices everything from the database and ignores any amount in the request.
 - Prices, colors and names are frozen in `order_items.snapshot`. Triggers reject later edits to order totals, items and paid payments, even from the server.
 - `orders.amount_paid` is only ever written by a trigger that sums paid payments.
+- A customer can cancel an order only while it is unpaid and no receipt is waiting (`cancelOrder()` in `orders.ts`). It closes any open PayMongo page first and decides under the order's row lock, so a payment sent at the same moment is never lost.
 - An online payment becomes paid in one function, `applyPaidSession()`, reached from a webhook with a valid signature or from a server-to-server lookup with the secret key. The return page never decides anything.
 - A receipt for a GCash or Maya transfer is a pending `manual` payment with a picture. Only `reviewProof` turns it into a paid one, and only an administrator can call that. One waits per order at a time.
 - One open PayMongo session per order. Switching method expires the old link first, as PayMongo advises.

@@ -3,6 +3,7 @@ import { Link } from "@/components/ui/link";
 import { notFound } from "next/navigation";
 import { OrderItemRow } from "@/components/account/order-item";
 import { PayPanel } from "@/components/account/pay-panel";
+import { CancelOrder } from "@/components/orders/cancel-order";
 import { ProofPanel } from "@/components/orders/proof-panel";
 import { Tracker } from "@/components/account/tracker";
 import { PickupDetails } from "@/components/orders/pickup-details";
@@ -15,7 +16,7 @@ import { ready } from "@/lib/server/env";
 import { reconcileOrder } from "@/lib/server/orders";
 import { id, isOrderNumber, orderNumber, quickAs } from "@/lib/server/quick";
 import { waysOf } from "@/lib/server/ways";
-import { KIND, METHOD, ORDER_STATUS, paymentLabel, type OrderStatus } from "@/lib/status";
+import { canCancel, KIND, METHOD, ORDER_STATUS, paymentLabel, type OrderStatus } from "@/lib/status";
 
 export const metadata: Metadata = { title: "Order details", robots: { index: false } };
 type Props = { params: Promise<{ number: string }>; searchParams: Promise<Record<string, string | undefined>> };
@@ -54,8 +55,8 @@ export default async function Page({ params, searchParams }: Props) {
       <SeenNews />
       <Link href="/orders" className="text-sm font-medium text-muted hover:text-navy hover:underline">All orders</Link>
       <div className="mb-8 mt-2 flex flex-wrap items-center gap-x-4 gap-y-2"><h1 className="text-h2">{o.order_number}</h1><Badge tone={s.tone}>{s.label}</Badge></div>
-      {q.placed && !checking && !depositPaid && <Notice tone="ok" className="mb-6">Your order is in. {q.method ? "Send your payment and upload the receipt below. You can also do this later from My Orders." : payment.inPersonInstructions || "Hand over the down payment in person to start production."}</Notice>}
-      {q.payment === "cancelled" && !depositPaid && <Notice tone="warn" className="mb-6">You left the payment page before paying. Your order is saved, so you can pay whenever you&apos;re ready.</Notice>}
+      {q.placed && status === "pending_payment" && !checking && <Notice tone="ok" className="mb-6">Your order is in. {q.method ? "Send your payment and upload the receipt below. You can also do this later from My Orders." : payment.inPersonInstructions || "Hand over the down payment in person to start production."}</Notice>}
+      {q.payment === "cancelled" && status === "pending_payment" && <Notice tone="warn" className="mb-6">You left the payment page before paying. Your order is saved, so you can pay whenever you&apos;re ready.</Notice>}
       <Tracker status={status} history={history as never} />
       {status === "ready_for_pickup" ? <PickupDetails pickup={pickup} number={o.order_number} balance={o.balance} message={news[0]?.body} className="mt-6" /> : <p className="mt-5 text-muted">{checking && !depositPaid ? "We're checking your payment. Production starts once it's confirmed." : (news.find((n) => n.title.endsWith(s.label))?.body ?? s.note)}</p>}
       {!depositPaid && panel}
@@ -87,9 +88,10 @@ export default async function Page({ params, searchParams }: Props) {
             <div className="flex justify-between"><dt className="text-muted">Total</dt><dd className="font-semibold">{peso(o.total)}</dd></div>
             <div className="flex justify-between"><dt className="text-muted">Down payment ({Number(o.deposit_percent)}%)</dt><dd>{peso(o.deposit_due)}</dd></div>
             <div className="flex justify-between"><dt className="text-muted">Paid</dt><dd>{peso(o.amount_paid)}</dd></div>
-            <div className="flex justify-between border-t border-line pt-3 font-display font-bold text-navy"><dt>Balance</dt><dd>{peso(Math.max(0, o.balance))}</dd></div>
+            {status !== "cancelled" && <div className="flex justify-between border-t border-line pt-3 font-display font-bold text-navy"><dt>Balance</dt><dd>{peso(Math.max(0, o.balance))}</dd></div>}
           </dl>
-          {status !== "ready_for_pickup" && <div className="rounded-lg border border-line p-6 text-[0.95rem]"><h2 className="text-base">Pickup</h2><p className="mt-2 font-semibold">{pickup.locationName || "Location to be confirmed"}</p>{pickup.address && <p className="text-muted">{pickup.address}</p>}{pickup.hours.map((h) => <p key={h.days} className="text-muted">{h.days}: {h.time}</p>)}<p className="mt-1.5 text-muted">{pickup.instructions}</p></div>}
+          {!["ready_for_pickup", "cancelled"].includes(status) && <div className="rounded-lg border border-line p-6 text-[0.95rem]"><h2 className="text-base">Pickup</h2><p className="mt-2 font-semibold">{pickup.locationName || "Location to be confirmed"}</p>{pickup.address && <p className="text-muted">{pickup.address}</p>}{pickup.hours.map((h) => <p key={h.days} className="text-muted">{h.days}: {h.time}</p>)}<p className="mt-1.5 text-muted">{pickup.instructions}</p></div>}
+          {canCancel({ status, amount_paid: o.amount_paid, checking: !!checking }) && <div className="rounded-lg border border-line p-6 text-[0.95rem]"><h2 className="text-base">Changed your mind?</h2><p className="mb-4 mt-2 text-muted">You can cancel this order until you pay.</p><CancelOrder number={o.order_number} variant="outline" /></div>}
           {(site.supportEmail || site.supportPhone) && <p className="px-1 text-sm text-muted">Something not right? Contact us at {[site.supportEmail, site.supportPhone].filter(Boolean).join(" or ")}.</p>}
           {o.notes && <div className="rounded-lg border border-line p-6 text-[0.95rem]"><h2 className="text-base">Your notes</h2><p className="mt-2 whitespace-pre-line text-muted">{o.notes}</p></div>}
         </div>
