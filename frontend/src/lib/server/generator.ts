@@ -13,6 +13,8 @@ export interface ModelManifest {
 
 const ROUTES = { "name-keychain": "keychain", clicker: "clicker", "name-clicker": "name-clicker", "roll-on-holder": "roll-on-holder" } as const;
 
+const WAKE_MS = 100_000, RETRY_MS = 4_000;
+
 /** Sends the ordered design to the Python service. Same object the customer saw in the preview. */
 export async function generateModels(s: OrderSnapshot, delivery: { mode: "storage"; reference: string } | { mode: "zip" }): Promise<Response> {
   if (s.generator === "preset")
@@ -30,22 +32,27 @@ export async function generateModels(s: OrderSnapshot, delivery: { mode: "storag
     delivery: delivery.mode,
     ...(delivery.mode === "storage" ? { reference: delivery.reference } : {}),
   };
-  let res: Response;
-  try {
-    res = await fetch(`${env.generatorUrl}/api/v1/generate/${ROUTES[s.generator]}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-API-Key": env.generatorKey },
-      body: JSON.stringify(body),
-      // a sleeping free instance on Render needs about a minute to wake up
-      signal: AbortSignal.timeout(100_000),
-      cache: "no-store",
-    });
-  } catch {
-    throw new HttpError(504, "The model generator didn't answer. If it was asleep, wait a minute and try again.");
-  }
-  if (!res.ok) {
+  // A free instance on Render sleeps when idle and needs about a minute to wake up. Meanwhile Render
+  // itself answers 502 or 503, without the service's JSON, so ask again until the time is up.
+  const until = Date.now() + WAKE_MS, asleep = "The model generator is still waking up. Wait a minute, then try again.";
+  for (;;) {
+    let res: Response;
+    try {
+      res = await fetch(`${env.generatorUrl}/api/v1/generate/${ROUTES[s.generator]}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-API-Key": env.generatorKey },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(Math.max(1000, until - Date.now())),
+        cache: "no-store",
+      });
+    } catch {
+      throw new HttpError(504, asleep);
+    }
+    if (res.ok) return res;
     const j = await res.json().catch(() => null);
-    throw new HttpError(502, j?.error?.message ?? (typeof j?.detail === "string" ? j.detail : `The generator answered ${res.status}.`));
+    const said = j?.error?.message ?? (typeof j?.detail === "string" ? j.detail : null);
+    if (said || ![502, 503, 504].includes(res.status)) throw new HttpError(502, said ?? `The generator answered ${res.status}.`);
+    if (Date.now() + RETRY_MS >= until) throw new HttpError(504, asleep);
+    await new Promise((r) => setTimeout(r, RETRY_MS));
   }
-  return res;
 }
