@@ -56,7 +56,7 @@ export function Preview({ design, colors, showRing, label, className, initial = 
   const can3d = capable && !failed;
   const mode = can3d ? wanted : "2d";
   const fail = useCallback(() => setFailed(true), []);
-  const clicks = shown && shown.generator !== "name-keychain";
+  const clicks = shown && shown.travel > 0;
   // decode the click samples before anyone presses a key, so the first press
   // sounds the same as the rest
   useEffect(() => { if (clicks && sound) primeClicks(); }, [clicks, sound]);

@@ -54,9 +54,9 @@ export function defaultDesign(p: Product, preset?: Preset): DesignConfig {
   };
 }
 
-/** Rows to show in the studio: a legend color means nothing on a blank key. */
-export const visibleColorOptions = (p: Product, d: Pick<DesignConfig, "text">) =>
-  colorOptions(p).filter((o) => !o.config.needsText || d.text.trim() !== "");
+/** Rows to show in the studio: a legend color means nothing on a blank key, nor a heart color without a heart. */
+export const visibleColorOptions = (p: Product, d: Pick<DesignConfig, "text" | "choices">) =>
+  colorOptions(p).filter((o) => (!o.config.needsText || d.text.trim() !== "") && !(p.generator === "roll-on-holder" && o.key === "heart" && d.choices?.top === "side"));
 
 export interface DesignIssue { field: "text" | "font" | "color" | "accessory" | "choice" | "variant" | "product"; message: string }
 
@@ -85,7 +85,7 @@ export function checkDesign(
   if (f && !f.config.choices.includes(font)) issues.push({ field: "font", message: "Choose one of the available fonts." });
 
   const clean: DesignConfig["colors"] = {};
-  for (const o of visibleColorOptions(product, { text })) {
+  for (const o of visibleColorOptions(product, { text, choices: input.choices })) {
     const slug = input.colors[o.key];
     const color = colors.find((c) => c.slug === slug);
     if (!color) issues.push({ field: "color", message: `Choose a color for the ${o.label.toLowerCase()}.` });
@@ -127,7 +127,7 @@ export function checkDesign(
 /** Letters that vanish into the part behind them. A warning, never a blocker. */
 export function contrastNote(p: Product, d: DesignConfig, colors: FilamentColor[]): string | null {
   if (!d.text.trim()) return null;
-  const [front, back] = p.generator === "name-keychain" ? [d.colors.letters, d.colors.plate] : [d.colors.legend, d.colors.button];
+  const [front, back] = p.generator === "name-keychain" ? [d.colors.letters, d.colors.plate] : p.generator === "roll-on-holder" ? [d.colors.letters, d.colors.body] : [d.colors.legend, d.colors.button];
   const a = colors.find((c) => c.slug === front), b = colors.find((c) => c.slug === back);
   if (!a || !b) return null;
   const lum = (hex: string) => {

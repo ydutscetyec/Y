@@ -13,14 +13,15 @@ import sys
 from pathlib import Path
 
 import numpy as np
+from shapely.ops import unary_union
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "backend"))
 
 from app.geometry.fonts import bake, clean_text, font_registry  # noqa: E402
-from app.geometry.layout import clicker_layout, keychain_layout, max_keys  # noqa: E402
+from app.geometry.layout import clicker_layout, holder_layout, keychain_layout, max_keys  # noqa: E402
 from app.geometry.params import params  # noqa: E402
-from app.geometry.parts import CAD_FONT, legend, letter_set, part, parts  # noqa: E402
+from app.geometry.parts import CAD_FONT, holder_parts, legend, letter_set, part, parts  # noqa: E402
 
 OUT = ROOT / "frontend/src/lib/geometry/data"
 NAMES = ["Lisha", "Ylly", "Vyne", "TAWIL", "Wynter", "J", "Jovely", "MARIA", "Ma'am Tan", "Sir Lau", "Ñino", "Jean-Luc", "Christopher", "BOB 8"]
@@ -60,9 +61,19 @@ def parity():
         })
     legends = {
         key: {ch: {"bounds": [r(v) for v in legend(ch, key).bounds], "area": r(legend(ch, key).area), "holes": len(legend(ch, key).interiors)} for ch in letter_set()}
-        for key in font_registry() if key != CAD_FONT
+        for key, f in font_registry().items() if key != CAD_FONT and f.get("keycaps", True)
     }
-    return {"keychains": keychains, "clickers": clickers, "legends": legends, "maxKeys": max_keys()}
+    holders = []
+    for key in font_registry():
+        f = bake(key)
+        for name, top, flower in (("Lisha", "heart", True), ("Ma'am Tan", "side", False), ("Jean-Luc", "side", True)):
+            lay = holder_layout(clean_text(name, f), f, top, flower)
+            holders.append({
+                "font": key, "text": name, "top": top, "flower": flower, "length": r(lay.length), "cap": r(lay.cap), "pieces": len(lay.name),
+                "holes": sum(len(s.interiors) for s in lay.name), "area": r(sum(s.area for s in lay.name)),
+                "bounds": [r(v) for v in unary_union(lay.name).bounds],
+            })
+    return {"holders": holders, "keychains": keychains, "clickers": clickers, "legends": legends, "maxKeys": max_keys()}
 
 
 def meshes() -> dict:
@@ -77,8 +88,10 @@ def meshes() -> dict:
     printed look, so they are not shipped.
     """
     out = {}
-    for name in ("ring_tab", "keycap_round"):
-        mesh = part(name)
+    holder = [f"holder_{k}" for k in ("body_heart", "body_side", "cap_heart", "cap_side", "heart_front", "heart_back")]
+    for name in ("ring_tab", "keycap_round", *holder):
+        # the holder comes with a lighter copy, cut less finely, for looking at
+        mesh = part(f"{name}_view" if name in holder else name)
         v = np.asarray(mesh.vertices, dtype=np.float32)
         f = np.asarray(mesh.faces)
         wide = len(v) > 65535
@@ -163,7 +176,7 @@ def current(name: str, text: str) -> bool:
     if on_disk == text:
         return True
     # params, parts and meshes are read or copied straight through, so they must match
-    if name in ("params.json", "parts.json", "meshes.json"):
+    if name in ("params.json", "parts.json", "holder.json", "meshes.json"):
         return False
     try:
         fresh, saved = json.loads(text), json.loads(on_disk)
@@ -179,6 +192,7 @@ def main():
     files = {
         "params.json": json.dumps(params(), indent=2) + "\n",
         "parts.json": dump(parts()),
+        "holder.json": dump(holder_parts()),
         "meshes.json": dump(meshes()),
         "parity.json": dump(parity()),
     }

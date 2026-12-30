@@ -8,6 +8,7 @@ FastAPI, `backend/`. Send `X-API-Key` on everything except `/health`. Interactiv
 | POST | `/api/v1/generate/keychain` | `text`, `scale` (1.0 to 2.5, default 1.8), `colors: {plate, letters}` |
 | POST | `/api/v1/generate/clicker` | `legend` (one character, or null), `colors: {body, button, legend}` |
 | POST | `/api/v1/generate/name-clicker` | `text`, `colors: {body, button, legend}` |
+| POST | `/api/v1/generate/roll-on-holder` | `text`, `top` (`heart` or `side`), `flower` (true or false), `colors: {body, cap, heart, letters}` |
 
 All three also take `font`, `delivery` and `reference`. Unknown fields are rejected.
 

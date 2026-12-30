@@ -4,7 +4,7 @@ export interface Photo { url: string; alt: string; variant?: string }
 
 /** Products that ship with a render, shown until a photo is uploaded. */
 const RENDERED = new Set([
-  "customized-name-keychain", "clicker", "customized-name-clicker",
+  "customized-name-keychain", "clicker", "customized-name-clicker", "customized-roll-on-holder",
   "coffee-cups-clicker", "matcha-whisk-clicker", "ghost-clicker", "bee-clicker", "dumpling-clicker",
 ]);
 

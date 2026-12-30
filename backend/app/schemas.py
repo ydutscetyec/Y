@@ -30,6 +30,22 @@ class ClickerColors(BaseModel):
     legend: Hex = "#10265B"
 
 
+class HolderColors(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    body: Hex = "#F06BA4"
+    cap: Hex = "#F7C4D2"
+    heart: Hex = "#F06BA4"
+    letters: Hex = "#FFFFFF"
+
+
+class HolderRequest(_Request):
+    font: str = "caveat"
+    text: str = Field(min_length=1, max_length=30)
+    top: Literal["heart", "side"] = "heart"
+    flower: bool = False
+    colors: HolderColors = HolderColors()
+
+
 class KeychainRequest(_Request):
     text: str = Field(min_length=1, max_length=40)
     scale: float | None = Field(None, ge=1.0, le=2.5)

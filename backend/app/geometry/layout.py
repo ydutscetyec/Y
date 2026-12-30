@@ -3,6 +3,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+import math
+
+from shapely.affinity import affine_transform
 from shapely.affinity import scale as sc
 from shapely.affinity import translate as tr
 from shapely.geometry import LineString, MultiPolygon, Point, Polygon
@@ -11,7 +14,7 @@ from shapely.ops import unary_union
 from .errors import DesignError
 from .fonts import glyph_shape
 from .params import keychain_params, max_length, params
-from .parts import parts
+from .parts import holder_parts, parts
 
 
 @dataclass
@@ -185,3 +188,57 @@ def max_keys() -> int:
     while clicker_layout(n + 1).length <= max_length():
         n += 1
     return n
+
+
+@dataclass
+class HolderLayout:
+    """The name on a roll-on holder. The holder lies on its back, closed end at x = 0, and
+    the name reads along +X towards the cap, centred on the body."""
+
+    name: list[Polygon]
+    body: float           # length of the body
+    total: float          # body and cap, without the heart
+    length: float         # everything
+    width: float
+    cap: float            # printed height of a capital
+
+
+def flower(cx: float, size: float, seg: int):
+    """Seven petals around an open middle that shows the holder's color."""
+    disc = lambda x, y, r: Point(x, y).buffer(r, quad_segs=seg)  # noqa: E731
+    petals = [disc(cx + 0.34 * size * math.cos(a), 0.34 * size * math.sin(a), 0.158 * size) for a in (i / 7 * 2 * math.pi for i in range(7))]
+    return unary_union([disc(cx, 0, 0.235 * size), *petals]).difference(disc(cx, 0, 0.13 * size))
+
+
+def holder_layout(text: str, font: dict, top: str = "heart", with_flower: bool = False) -> HolderLayout:
+    """Mirrored by holderLayout() in frontend/src/lib/geometry/holder.ts."""
+    h, info = params()["holder"], holder_parts()
+    if top not in h["tops"]:
+        raise DesignError("unknown_top", "Choose a heart top or a side tab.")
+    seg, look, made = params()["text"]["round_segments"], h["tops"][top], info["tops"][top]
+    pen, shapes = 0.0, []
+    for ch in text:
+        shape = glyph_shape(font, ch)
+        if shape is not None:
+            shapes.append(tr(shape, xoff=pen))
+        pen += font["glyphs"][ch]["adv"]
+    if not shapes:
+        raise DesignError("empty_text", "Enter a name to personalize.")
+    word = unary_union(shapes)  # a script's letters run into each other
+    x0, y0, x1, y1 = word.bounds
+    long, across = made["body"] - 2 * h["end_gap"], info["width"] - 2 * made["corner"] - 2 * h["side_gap"]
+    size = min(h["flower"]["size"], across * h["flower"]["share"]) if with_flower else 0.0
+    extra = size + h["flower"]["gap"] if with_flower else 0.0
+    grow = h["grow"].get(font["key"], 0)
+    k = min((long - extra - 2 * grow) / (x1 - x0), (across - 2 * grow) / (y1 - y0), (look["cap"] - 2 * grow) / font["cap"])
+    cap = k * font["cap"] + 2 * grow
+    if cap < h["min_cap"]:
+        raise DesignError("too_long", "This name is too long to read on the holder. Try a shorter name or a narrower font.")
+    mid = made["body"] / 2
+    word = affine_transform(word, [k, 0, 0, k, mid - extra / 2 - (x0 + x1) / 2 * k, -(y0 + y1) / 2 * k])
+    if grow:
+        word = word.buffer(grow, quad_segs=seg)
+    name = [Polygon(g.exterior, [q for q in g.interiors if Polygon(q).area >= h["min_hole"]]) for g in getattr(word, "geoms", [word])]
+    if with_flower:
+        name.append(flower(mid - extra / 2 + (x1 - x0) * k / 2 + grow + h["flower"]["gap"] + size / 2, size, seg))
+    return HolderLayout(name, made["body"], made["total"], info["heart"]["top"] if top == "heart" else made["total"], info["width"], cap)

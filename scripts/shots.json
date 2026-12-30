@@ -718,5 +718,76 @@
     }
    ]
   }
+ },
+ "card-customized-roll-on-holder": {
+  "size": [
+   2000,
+   2000
+  ],
+  "scene": {
+   "cam": [
+    -40,
+    290,
+    160
+   ],
+   "look": [
+    0,
+    0,
+    0
+   ],
+   "fov": 28,
+   "items": [
+    {
+     "g": "roll-on-holder",
+     "text": "Name",
+     "font": "caveat",
+     "choices": {
+      "top": "heart",
+      "flower": "flower"
+     },
+     "c": {
+      "body": "pink",
+      "cap": "sakura-pink",
+      "heart": "pink",
+      "letters": "white"
+     },
+     "at": [
+      0,
+      0,
+      -19
+     ],
+     "rot": [
+      0,
+      0.22,
+      0
+     ]
+    },
+    {
+     "g": "roll-on-holder",
+     "text": "Name",
+     "font": "bebas-neue",
+     "choices": {
+      "top": "side",
+      "flower": "none"
+     },
+     "c": {
+      "body": "green",
+      "cap": "green",
+      "heart": "green",
+      "letters": "white"
+     },
+     "at": [
+      -2,
+      0,
+      24
+     ],
+     "rot": [
+      0,
+      0.22,
+      0
+     ]
+    }
+   ]
+  }
  }
 }

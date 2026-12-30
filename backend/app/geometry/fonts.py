@@ -116,6 +116,8 @@ def bake(font_key: str) -> dict:
         "upem": upem,
         "cap": cap,
         "glyphs": glyphs,
+        # a script whose capitals come in pieces or in hairlines can't be a clicker's letters
+        **({} if reg[font_key].get("keycaps", True) else {"keycaps": False}),
     }
 
 

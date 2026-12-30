@@ -8,7 +8,7 @@ import trimesh
 
 from .errors import DesignError
 from .fonts import bake, clean_text
-from .layout import clicker_layout, keychain_layout
+from .layout import clicker_layout, holder_layout, keychain_layout
 from .mesh import check, extrude, loft, rounded_rect, rounded_ring, subtract, union
 from .params import max_length, params
 from .parts import legend, letter_set, part
@@ -24,6 +24,17 @@ class Key:
     at: tuple[float, float]
 
 
+@dataclass(frozen=True)
+class TwoColor:
+    """What the two-color file calls its parts: `base` and `inlay` are roles, for the colors."""
+    base: str = "button"
+    inlay: str = "legend"
+    base_name: str = "Button"
+    inlay_name: str = "Letter"
+    item: str = "Key"
+    file: str = "buttons_with_letters"
+
+
 @dataclass
 class Generated:
     product: str
@@ -36,6 +47,7 @@ class Generated:
     warnings: list[str] = field(default_factory=list)
     # the lettered keys one by one, for the two-color file
     keys: list[Key] = field(default_factory=list)
+    two_color: TwoColor = TwoColor()
 
 
 def _finish(g: Generated, bodies: dict[str, int | None]) -> Generated:
@@ -184,3 +196,57 @@ def name_clicker(text: str, font: str = "fredoka-one") -> Generated:
     if " " in text:
         raise DesignError("unsupported_character", "Name clickers can't have spaces. Each key holds one letter.")
     return _assemble("name-clicker", text, font)
+
+
+# ------------------------------------------------------------ roll-on holder
+
+
+def _turn(mesh: trimesh.Trimesh, angle: float, axis: list[float]) -> trimesh.Trimesh:
+    """Turned, then set down on the bed around the origin."""
+    m = mesh.copy()
+    m.apply_transform(trimesh.transformations.rotation_matrix(angle, axis))
+    lo, hi = m.bounds
+    m.apply_translation([-(lo[0] + hi[0]) / 2, -(lo[1] + hi[1]) / 2, -lo[2]])
+    return m
+
+
+def roll_on_holder(text: str, font: str = "caveat", top: str = "heart", flower: bool = False) -> Generated:
+    """A two-piece case for a 10 ml roll-on bottle, with the name set into its body.
+
+    The body prints lying on its back with the name up, so only the few layers of the name
+    need a second color; standing up, every layer would. Its bore is round, so it holds itself
+    up. The cap stands on its closed end, and each half of the heart lies on its flat face.
+    """
+    f = bake(font)
+    text = clean_text(text, f)
+    if not any(c.isalnum() for c in text):
+        raise DesignError("empty_text", "Enter a name to personalize.")
+    lay, h = holder_layout(text, f, top, flower), params()["holder"]
+    face, cat = lay.width, trimesh.util.concatenate
+    body = subtract(part(f"holder_body_{top}"), [extrude(s, face - h["depth"], face + 1) for s in lay.name])
+    name = cat([extrude(s, face - h["depth"], face + h["raise"]) for s in lay.name])
+    cap = part(f"holder_cap_{top}")
+
+    def middle(m: trimesh.Trimesh, dx: float) -> trimesh.Trimesh:
+        m = m.copy()
+        m.apply_translation([-dx, 0, 0])
+        return m
+
+    print_parts = {"body": middle(body, lay.body / 2), "letters": middle(name, lay.body / 2), "cap": _turn(cap, np.pi / 2, [0, 1, 0])}
+    scene = {"body": body, "cap": cap, "letters": name}
+    bodies: dict[str, int | None] = {"body": 1, "letters": len(lay.name), "cap": 1}
+    if top == "heart":
+        front, back = part("holder_heart_front"), part("holder_heart_back")
+        halves = [_turn(front, 0, [1, 0, 0]), _turn(back, np.pi, [1, 0, 0])]
+        for m, side in zip(halves, (-1, 1)):
+            m.apply_translation([0, side * (m.extents[1] / 2 + 2), 0])
+        print_parts["heart"], scene["heart"], bodies["heart"] = cat(halves), cat([front, back]), 2
+    scene = {role: middle(m, lay.length / 2) for role, m in scene.items()}
+    return _finish(
+        Generated(
+            "roll-on-holder", text, print_parts, scene,
+            keys=[Key(text, print_parts["body"], print_parts["letters"], (0, 0))],
+            two_color=TwoColor("body", "letters", "Body", "Name", "Holder", "body_with_name"),
+        ),
+        bodies,
+    )

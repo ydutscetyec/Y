@@ -83,6 +83,7 @@ export function letterShape(ch: string, fontKey: string = CAD_FONT): Poly[] {
   if (!shapes) throw new DesignError("unsupported_character", `We don't have a ${ch} keycap yet.`);
   const font = getFont(fontKey);
   if (font.key === CAD_FONT) return shapes.map((s) => ({ outer: s.outer, holes: s.holes }));
+  if (font.keycaps === false) throw new DesignError("unsupported_character", `${font.label} is too thin for a keycap. Choose another font.`);
   const id = `${font.key}|${ch}`, hit = legends.get(id);
   if (hit) return hit;
   const k = P.legend, grow = (k.grow as Record<string, number>)[font.key] ?? 0, room = 2 * grow;

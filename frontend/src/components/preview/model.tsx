@@ -115,7 +115,7 @@ export function DesignModel({ design, colors, showRing = false, explode = 0, onP
   }, [design]);
   useEffect(() => () => [...fixed, ...keys.flatMap((k) => k.parts)].forEach((p) => p.geometry.dispose()), [fixed, keys]);
 
-  const lift = { plate: 0, body: 0, switch: 9, letters: 12, button: 20, legend: 20, ring: 0 } as const;
+  const lift = { plate: 0, body: 0, switch: 9, letters: 12, button: 20, legend: 20, cap: 0, heart: 0, ring: 0 } as const;
   return (
     <group>
       {fixed.map(({ role, geometry }) => (

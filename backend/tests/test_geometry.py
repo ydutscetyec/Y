@@ -215,7 +215,7 @@ def test_letters_stay_on_the_keycap():
         assert letter.extents[0] < top and letter.extents[1] < top, ch
 
 
-@pytest.mark.parametrize("font", sorted(font_registry()))
+@pytest.mark.parametrize("font", sorted(k for k, f in font_registry().items() if f.get("keycaps", True)))
 def test_keycap_letters_print_in_every_font(font):
     """One piece, on the cap, and no stroke or gap thinner than the printer can lay down."""
     k = params()["legend"]
@@ -228,6 +228,12 @@ def test_keycap_letters_print_in_every_font(font):
         assert thin.geom_type == "Polygon" and not thin.is_empty, f"{ch} has a stroke under {k['min_stroke']} mm"
     g = name_clicker("NAME", font)
     assert g.report["legend"]["bodies"] == 4
+
+
+def test_thin_scripts_are_kept_off_keycaps():
+    with pytest.raises(DesignError) as e:
+        clicker("A", "caveat")
+    assert e.value.code == "unknown_font"
 
 
 def test_the_default_keycap_letters_are_the_cad():

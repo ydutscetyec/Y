@@ -8,5 +8,8 @@
   "bungee": { "label": "Bungee", "note": "Square, heavy", "file": "Bungee.ttf", "license": "OFL-Bungee.txt" },
   "lobster": { "label": "Lobster", "note": "Fancy script", "file": "Lobster.ttf", "license": "OFL-Lobster.txt" },
   "pacifico": { "label": "Pacifico", "note": "Handwritten script", "file": "Pacifico.ttf", "license": "OFL-Pacifico.txt" },
-  "yeseva-one": { "label": "Yeseva One", "note": "Elegant serif", "file": "YesevaOne.ttf", "license": "OFL-YesevaOne.txt" }
+  "yeseva-one": { "label": "Yeseva One", "note": "Elegant serif", "file": "YesevaOne.ttf", "license": "OFL-YesevaOne.txt" },
+  "caveat": { "label": "Caveat", "note": "Handwriting", "file": "Caveat-Bold.ttf", "keycaps": false, "license": "OFL-Caveat.txt" },
+  "dancing-script": { "label": "Dancing Script", "note": "Flowing cursive", "file": "DancingScript.ttf", "keycaps": false, "license": "OFL-DancingScript.txt" },
+  "bebas-neue": { "label": "Bebas Neue", "note": "Plain capitals", "file": "BebasNeue.ttf", "license": "OFL-BebasNeue.txt" }
 }

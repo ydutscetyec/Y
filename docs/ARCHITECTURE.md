@@ -60,3 +60,7 @@ Two things follow from the CAD rather than from a decision here: keycaps exist f
 - **Integer polygon math (Clipper)** mirrors Shapely. Both use round joins with matching arc tolerance.
 - **The generator is stateless** and writes nothing to disk. Render's disk is wiped on deploy.
 - **Secondary text is `#5A667D`**, one step darker than the brief's `#758096`, which measures about 3.9:1 on white and fails WCAG AA at body size. The original is used for large text and icons.
+
+### Roll-on holder
+
+Only the name differs between orders. Body, cap and heart are made once by `scripts/build_holder.cjs` from the shop's own generator (`assets/cad/roll-on-holder/core.js`) at the bottle sizes in `params.json` under `holder`, which the owner measured. To fit another bottle, change those sizes, then run `node scripts/build_holder.cjs` and `python scripts/export_geometry.py`. The body prints lying on its back so only the name's few layers need a second color. `backend/tests/test_holder.py` puts a virtual bottle in the real parts.

@@ -45,7 +45,7 @@ def main():
             "",
             "do $seed$ declare pid uuid; begin",
             "  insert into public.products (slug, category_id, name, short_description, description, generator, base_price, status, production_days_min, production_days_max, max_quantity, presets, price_confirmed, sort_order)",
-            f"  values ({q(p['slug'])}, (select id from public.product_categories where slug = {q(p['category'])}), {q(p['name'])}, {q(p['short'])}, {q(p['description'])}, {q(p['generator'])}, {p['basePrice']}, 'active', {lo}, {hi}, {p['maxQuantity']}, {q(p['presets'])}, {q(p.get('priceConfirmed', False))}, {i + 1})",
+            f"  values ({q(p['slug'])}, (select id from public.product_categories where slug = {q(p['category'])}), {q(p['name'])}, {q(p['short'])}, {q(p['description'])}, {q(p['generator'])}, {p['basePrice']}, {q('draft' if p.get('draft') else 'active')}, {lo}, {hi}, {p['maxQuantity']}, {q(p['presets'])}, {q(p.get('priceConfirmed', False))}, {i + 1})",
             "  on conflict (slug) do nothing returning id into pid;",
             "  if pid is null then return; end if;",
             f"  insert into public.product_models (product_id, source_note) values (pid, {q(p['source'])});",

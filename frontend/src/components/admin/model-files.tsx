@@ -13,7 +13,7 @@ import type { ModelManifest } from "@/lib/server/generator";
 const GlbViewer = dynamic(() => import("./glb-viewer"), { ssr: false });
 
 /** Print files for one ordered design, made by the Python service from the saved snapshot. */
-export function ModelFiles({ item, models, generatedAt, generator, storage, keys = false }: { keys?: boolean; item: string; models: ModelManifest | null; generatedAt: string | null; generator: boolean; storage: boolean }) {
+export function ModelFiles({ item, models, generatedAt, generator, storage, twoColor = null }: { twoColor?: "keys" | "holder" | null; item: string; models: ModelManifest | null; generatedAt: string | null; generator: boolean; storage: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState<"zip" | "store" | null>(null);
   if (!generator) return <p className="mt-3 text-sm text-warn">The model generator isn&apos;t connected, so STL files can&apos;t be made yet.</p>;
@@ -48,7 +48,8 @@ export function ModelFiles({ item, models, generatedAt, generator, storage, keys
           </Sheet>
         )}
       </div>
-      {keys && <p className="mt-2.5 text-xs text-muted">Open <b className="text-ink">_buttons_with_letters.3mf</b> in your slicer: each letter is already in its button. Filament 1 is the button, filament 2 is the letter. Keep them face up, with no supports. Print the body from its STL.</p>}
+      {twoColor === "holder" && <p className="mt-2.5 text-xs text-muted">Open <b className="text-ink">_body_with_name.3mf</b> in your slicer: the name is already in the body. Filament 1 is the body, filament 2 is the name. Print it lying on its back as it opens, with no supports. Print the other parts from their STL files. The heart is two halves to glue together with two 5.5 mm bits of 1.75 mm filament, then glue its peg into the cap.</p>}
+      {twoColor === "keys" && <p className="mt-2.5 text-xs text-muted">Open <b className="text-ink">_buttons_with_letters.3mf</b> in your slicer: each letter is already in its button. Filament 1 is the button, filament 2 is the letter. Keep them face up, with no supports. Print the body from its STL.</p>}
       {models && (
         <>
           <ul className="mt-3 grid gap-1.5">{models.keys && <li><a href={`/api/admin/models/${item}/keys`} className={buttonStyles({ variant: "quiet", size: "sm", className: "-ml-2 h-7 px-2" })}>{models.keys.file}</a></li>}{models.parts.map((p) => (

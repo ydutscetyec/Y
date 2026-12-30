@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { photosOf } from "@/lib/catalog/photos";
-import { starterCatalog } from "@/lib/catalog/starter";
+import { starterProducts } from "@/lib/catalog/starter";
 import type { AccessoryOption, Option } from "@/lib/catalog/types";
 import type { ProductDoc, ProductDraft } from "@/lib/catalog/product-doc";
 import { fontOptions } from "@/lib/geometry";
@@ -44,7 +44,7 @@ const option = z.discriminatedUnion("kind", [
 const days = z.number("Enter the production days.").int("Use whole days.").min(0).max(90, "Production can take up to 90 days.");
 export const productDraft = z.object({
   id: z.uuid().nullable(),
-  generator: z.enum(["preset", "name-keychain", "clicker", "name-clicker"]),
+  generator: z.enum(["preset", "name-keychain", "clicker", "name-clicker", "roll-on-holder"]),
   name: z.string().trim().min(2, "Name the product.").max(120),
   slug: z.string().regex(/^[a-z0-9-]{0,80}$/, "Web address: use small letters, numbers and dashes."),
   category: z.union([z.uuid(), z.literal("")]), newCategory: z.string().trim().max(80),
@@ -68,7 +68,7 @@ export const productDraft = z.object({
 }) satisfies z.ZodType<ProductDraft>;
 
 /** The parts the generator can't do without. */
-const fixedOptions = (generator: string) => (generator === "preset" ? [] : starterCatalog().products.find((p) => p.generator === generator)!.options.filter((o) => o.kind !== "accessory"));
+const fixedOptions = (generator: string) => (generator === "preset" ? [] : starterProducts().find((p) => p.generator === generator)!.options.filter((o) => o.kind !== "accessory"));
 
 /** The product as the form edits it, including versions and options that are switched off. */
 export async function readProduct(id: string): Promise<ProductDoc | null> {
@@ -105,14 +105,14 @@ export async function blankProducts(category: string, ring: Rings): Promise<Reco
     id: null, generator: "preset", name: "", slug: "", category, newCategory: "", price: 0, priceConfirmed: true, short: "", description: "", status: "draft", available: true, days: [3, 5], maxQuantity: 10, position: null, images: [], variants: [], options: [], builtInPhoto: null,
   };
   const made = (generator: ProductDoc["generator"]): ProductDoc => {
-    const p = starterCatalog().products.find((x) => x.generator === generator)!, fixed = new Set(fixedOptions(generator).map((o) => o.key));
+    const p = starterProducts().find((x) => x.generator === generator)!, fixed = new Set(fixedOptions(generator).map((o) => o.key));
     return {
       ...base, generator, days: p.productionDays, maxQuantity: p.maxQuantity, short: p.shortDescription, description: p.description,
       variants: p.variants.map((v) => ({ key: v.key, name: v.name, priceDelta: v.priceDelta, scale: v.scale ?? null, inStock: true })),
       options: p.options.map((o) => ({ ...o, ...(o.key === "accessory" && ring ? { label: ring.label, config: ring.config } : {}), active: true, fixed: fixed.has(o.key) }) as ProductDoc["options"][number]),
     };
   };
-  return { preset: base, "name-keychain": made("name-keychain"), clicker: made("clicker"), "name-clicker": made("name-clicker") };
+  return { preset: base, "name-keychain": made("name-keychain"), clicker: made("clicker"), "name-clicker": made("name-clicker"), "roll-on-holder": made("roll-on-holder") };
 }
 
 async function freeSlug(tx: Tx, wanted: string, id: string | null) {
@@ -136,7 +136,7 @@ export async function saveProduct(user: SessionUser, p: z.infer<typeof productDr
     const options = p.options.map((o) => {
       if (o.key) return o;
       let key = o.kind === "text" ? "text" : slugify(o.label).slice(0, 30) || "option";
-      if (key === "accessory" || (generator !== "preset" && ["letters", "plate", "legend", "button", "body", "font", "name"].includes(key))) key = `${key}-option`;
+      if (key === "accessory" || (generator !== "preset" && ["letters", "plate", "legend", "button", "body", "cap", "heart", "top", "flower", "font", "name"].includes(key))) key = `${key}-option`;
       for (let n = 2, stem = key; used.has(key); n++) key = `${stem}-${n}`;
       used.add(key);
       return { ...o, key };
@@ -162,7 +162,7 @@ export async function saveProduct(user: SessionUser, p: z.infer<typeof productDr
     let productId = p.id;
     if (productId) await tx`update products set ${tx(row)}, images = ${tx.json(images as never)}, sort_order = coalesce(${p.position}, sort_order) where id = ${productId}`;
     else {
-      const presets = generator === "preset" ? [] : starterCatalog().products.find((x) => x.generator === generator)!.presets;
+      const presets = generator === "preset" ? [] : starterProducts().find((x) => x.generator === generator)!.presets;
       const [made] = await tx`insert into products ${tx({ ...row, generator })} returning id`;
       productId = made.id as string;
       await tx`update products set images = ${tx.json(images as never)}, presets = ${tx.json(presets as never)}, sort_order = coalesce(${p.position}, (select least(999, coalesce(max(sort_order), 0) + 1) from products)) where id = ${productId}`;

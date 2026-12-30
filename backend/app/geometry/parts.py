@@ -62,6 +62,8 @@ def legend(ch: str, font_key: str) -> Polygon:
         return letter(ch)
     letter(ch)  # which keycaps exist is still decided by the CAD
     k, font = params()["legend"], bake(font_key)
+    if not font.get("keycaps", True):
+        raise DesignError("unknown_font", f"{font['label']} is too thin for a keycap. Choose another font.")
     grow = k["grow"].get(font_key, 0)
     shape = glyph_shape(font, ch)
     x0, y0, x1, y1 = shape.bounds
@@ -71,6 +73,12 @@ def legend(ch: str, font_key: str) -> Polygon:
     if grow:
         shape = shape.buffer(grow, quad_segs=params()["text"]["round_segments"])
     return Polygon(shape.exterior, [h for h in shape.interiors if Polygon(h).area >= k["min_hole"]])
+
+
+@lru_cache
+def holder_parts() -> dict:
+    """Lengths and outlines of the roll-on holder, written by scripts/build_holder.cjs with its meshes."""
+    return json.loads((HERE / "holder.json").read_text(encoding="utf-8"))
 
 
 def letter_set() -> str:

@@ -25,7 +25,7 @@ def test_health_needs_no_key(client):
 
 
 @pytest.mark.parametrize("key", ["", "wrong"])
-@pytest.mark.parametrize("route", ["keychain", "clicker", "name-clicker"])
+@pytest.mark.parametrize("route", ["keychain", "clicker", "name-clicker", "roll-on-holder"])
 def test_key_is_required(client, key, route):
     r = client.post(f"/api/v1/generate/{route}", json={"text": "A"}, headers={"X-API-Key": key})
     assert r.status_code == 401
@@ -87,3 +87,14 @@ def test_storage_failure_is_reported(client, monkeypatch):
 ])
 def test_bad_input_is_422(client, payload):
     assert client.post("/api/v1/generate/keychain", json=payload).status_code == 422
+
+
+def test_holder_zip(client):
+    r = client.post("/api/v1/generate/roll-on-holder", json={"text": "Rol", "top": "heart", "flower": True, "delivery": "zip"})
+    assert set(zipfile.ZipFile(io.BytesIO(r.content)).namelist()) == {
+        "Rol_body_with_name.3mf", "Rol_cap.stl", "Rol_heart.stl", "Rol_preview.glb", "manifest.json",
+        "separate-parts/Rol_body.stl", "separate-parts/Rol_letters.stl",
+    }
+    r = client.post("/api/v1/generate/roll-on-holder", json={"text": "Rol", "top": "side", "delivery": "zip"})
+    assert not any("heart" in n for n in zipfile.ZipFile(io.BytesIO(r.content)).namelist())
+    assert client.post("/api/v1/generate/roll-on-holder", json={"text": "Rol", "top": "star"}).status_code == 422

@@ -28,12 +28,15 @@ function Rig({ design, view, nonce, ring }: { design: BuiltDesign; view: View; n
 
   useEffect(() => {
     const cam = camera as THREE.PerspectiveCamera;
-    const minX = b.minX + Math.min(0, dx) * reach, maxX = b.maxX;
+    const h = design.size[2], minX = b.minX + Math.min(0, dx) * reach, maxX = b.maxX;
     const minZ = -b.maxY - Math.max(0, dy) * reach, maxZ = -b.minY;
     const look = new THREE.Vector3((minX + maxX) / 2, design.size[2] / 2, (minZ + maxZ) / 2);
-    const dir = new THREE.Vector3(...VIEWS[view]).normalize();
+    const dir = new THREE.Vector3(...VIEWS[view]);
+    // a ring tab on the far side would hide behind a thick body: look from higher up
+    if (view === "angle" && dy > 0 && h > 20) dir.y = 1.5;
+    dir.normalize();
     const vHalf = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
-    const w = maxX - minX, d = Math.max(maxZ - minZ, view === "side" ? 0 : 10), h = design.size[2];
+    const w = maxX - minX, d = Math.max(maxZ - minZ, view === "side" ? 0 : 10);
     const tall = Math.abs(dir.y) * d + Math.sqrt(1 - dir.y * dir.y) * h;
     const dist = Math.max(w / 2 / (vHalf * (size.width / size.height)), tall / 2 / vHalf, 26) * 1.2 + (tall + h) / 3;
     goal.current = { pos: look.clone().addScaledVector(dir, dist), look };

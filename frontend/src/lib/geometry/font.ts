@@ -1,6 +1,9 @@
 import bangers from "./data/bangers.json";
+import bebas from "./data/bebas-neue.json";
 import bungee from "./data/bungee.json";
+import caveat from "./data/caveat.json";
 import chewy from "./data/chewy.json";
+import dancing from "./data/dancing-script.json";
 import fredoka from "./data/fredoka-one.json";
 import lilita from "./data/lilita-one.json";
 import lobster from "./data/lobster.json";
@@ -18,16 +21,18 @@ export interface BakedFont {
   note: string;
   upem: number;
   cap: number;
+  /** false for scripts too thin to be a clicker's letters */
+  keycaps?: boolean;
   glyphs: Record<string, { adv: number; polys: Ring[][] }>;
 }
 
 /** Add a font: drop the file in backend/app/geometry/fonts, add it to fonts.json,
  * run scripts/export_geometry.py, then list it here and tick it in the admin dashboard. */
 const FONTS: Record<string, BakedFont> = Object.fromEntries(
-  [fredoka, chewy, luckiest, bangers, titan, lilita, bungee, lobster, pacifico, yeseva].map((f) => [(f as unknown as BakedFont).key, f as unknown as BakedFont]),
+  [fredoka, chewy, luckiest, bangers, titan, lilita, bungee, lobster, pacifico, yeseva, caveat, dancing, bebas].map((f) => [(f as unknown as BakedFont).key, f as unknown as BakedFont]),
 );
 
-export const fontOptions = Object.values(FONTS).map(({ key, label, note }) => ({ key, label, note }));
+export const fontOptions = Object.values(FONTS).map(({ key, label, note, keycaps }) => ({ key, label, note, keycaps: keycaps !== false }));
 export const P = params;
 
 export function getFont(key: string): BakedFont {

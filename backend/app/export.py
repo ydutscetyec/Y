@@ -71,7 +71,7 @@ def _mesh_xml(m: trimesh.Trimesh) -> str:
 
 
 def keys_3mf(g: Generated, colors: dict[str, str]) -> tuple[str, bytes] | None:
-    """Every key with its letter in it, face up on one plate, in two colors.
+    """Every key with its letter in it, face up on one plate, in two colors. Or a holder with its name.
 
     Each key is one object made of two parts, so the slicer keeps them together.
     Filament 1 is the button and filament 2 the letter: Metadata/model_settings.config
@@ -80,16 +80,17 @@ def keys_3mf(g: Generated, colors: dict[str, str]) -> tuple[str, bytes] | None:
     """
     if not g.keys:
         return None
+    t = g.two_color
     at = np.array([k.at for k in g.keys])
     middle = np.array([params()["print"]["bed_x"], params()["print"]["bed_y"]]) / 2 - (at.min(axis=0) + at.max(axis=0)) / 2
-    shades = [colors.get("button") or "#FFFFFF", colors.get("legend") or "#000000"]
+    shades = [colors.get(t.base) or "#FFFFFF", colors.get(t.inlay) or "#000000"]
     objects, items, config = [], [], []
     for i, k in enumerate(g.keys):
         button, letter, key = 3 * i + 2, 3 * i + 3, 3 * i + 4  # 1 is the list of colors
-        names = ("Button", f"Letter {k.letter}")
+        names = (t.base_name, f"{t.inlay_name} {k.letter}")
         for pid, name, mesh, color in ((button, names[0], k.button, 0), (letter, names[1], k.legend, 1)):
             objects.append(f'<object id="{pid}" name={quoteattr(name)} type="model" pid="1" pindex="{color}">{_mesh_xml(mesh)}</object>')
-        title = quoteattr(f"Key {i + 1} {k.letter}")
+        title = quoteattr(f"{t.item} {i + 1} {k.letter}")
         objects.append(f'<object id="{key}" name={title} type="model"><components><component objectid="{button}"/><component objectid="{letter}"/></components></object>')
         x, y = at[i] + middle
         items.append(f'<item objectid="{key}" transform="1 0 0 0 1 0 0 0 1 {x:.4f} {y:.4f} 0" printable="1"/>')
@@ -99,10 +100,10 @@ def keys_3mf(g: Generated, colors: dict[str, str]) -> tuple[str, bytes] | None:
             for pid, name, slot in ((button, names[0], 1), (letter, names[1], 2))
         )
         config.append(f' <object id="{key}">\n  <metadata key="name" value={title}/>\n  <metadata key="extruder" value="1"/>{parts}\n </object>')
-    bases = "".join(f'<base name={quoteattr(n)} displaycolor="{c.upper()}FF"/>' for n, c in zip(("Button", "Letter"), shades))
+    bases = "".join(f'<base name={quoteattr(n)} displaycolor="{c.upper()}FF"/>' for n, c in zip((t.base_name, t.inlay_name), shades))
     model = (
         f'<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="en-US" xmlns="{CORE}/core/2015/02">\n'
-        f' <metadata name="Title">{safe_name(g.label)} keys</metadata>\n <metadata name="Application">Y Technologies model generator {params()["version"]}</metadata>\n'
+        f' <metadata name="Title">{safe_name(g.label)} {t.file.replace("_", " ")}</metadata>\n <metadata name="Application">Y Technologies model generator {params()["version"]}</metadata>\n'
         f' <resources>\n<basematerials id="1">{bases}</basematerials>\n' + "\n".join(objects) + "\n </resources>\n <build>" + "".join(items) + "</build>\n</model>\n"
     )
     buf = io.BytesIO()
@@ -111,7 +112,7 @@ def keys_3mf(g: Generated, colors: dict[str, str]) -> tuple[str, bytes] | None:
         z.writestr("_rels/.rels", RELS)
         z.writestr("3D/3dmodel.model", model)
         z.writestr("Metadata/model_settings.config", '<?xml version="1.0" encoding="UTF-8"?>\n<config>\n' + "\n".join(config) + "\n</config>\n")
-    return f"{safe_name(g.label)}_buttons_with_letters.3mf", buf.getvalue()
+    return f"{safe_name(g.label)}_{t.file}.3mf", buf.getvalue()
 
 
 def manifest(g: Generated) -> dict:
@@ -131,7 +132,7 @@ def zip_bundle(g: Generated, colors: dict[str, str]) -> bytes:
         keys = keys_3mf(g, colors)
         for role, (name, data) in stl_files(g).items():
             # with the two-color file there, the loose halves of a key are only for other slicers
-            z.writestr(f"separate-parts/{name}" if keys and role in ("button", "legend") else name, data)
+            z.writestr(f"separate-parts/{name}" if keys and role in (g.two_color.base, g.two_color.inlay) else name, data)
         if keys:
             z.writestr(*keys)
         z.writestr(f"{safe_name(g.label)}_preview.glb", glb(g, colors))

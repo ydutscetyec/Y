@@ -16,7 +16,7 @@ import { wayOf, type Way } from "./ways";
 import { createSession, expireSession, retrieveSession, type OnlineMethod, type PaidPayment } from "./paymongo";
 
 export const designSchema = z.object({
-  generator: z.enum(["name-keychain", "clicker", "name-clicker", "preset"]),
+  generator: z.enum(["name-keychain", "clicker", "name-clicker", "roll-on-holder", "preset"]),
   text: z.string().max(60),
   font: z.string().max(40),
   colors: z.record(z.string().max(40), z.string().max(40)),

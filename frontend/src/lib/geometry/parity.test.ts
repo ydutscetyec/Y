@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { area, bounds } from "./clip";
 import { alphabet, clickerLayout, letterShape, maxKeys, PARTS } from "./clicker";
+import holderData from "./data/holder.json";
+import { holderLayout, type HolderTop } from "./holder";
 import params from "./data/params.json";
 import parity from "./data/parity.json";
 import { cleanText, fontOptions, getFont } from "./font";
@@ -36,6 +38,16 @@ describe("browser layout matches the production generator", () => {
     lay.hole.forEach((v, i) => near(v, ref.hole[i]));
     expect(lay.xs).toHaveLength(ref.xs.length);
     lay.xs.forEach((x, i) => near(x, ref.xs[i]));
+  });
+
+  it.each(parity.holders)("holder $top, $text in $font", (ref) => {
+    const f = getFont(ref.font), lay = holderLayout(cleanText(ref.text, f), f, ref.top as HolderTop, ref.flower), b = bounds(lay.name);
+    near(lay.length, ref.length);
+    near(lay.cap, ref.cap);
+    expect(lay.name).toHaveLength(ref.pieces);
+    expect(lay.name.reduce((n, q) => n + q.holes.length, 0)).toBe(ref.holes);
+    [b.minX, b.minY, b.maxX, b.maxY].forEach((v, i) => expect(Math.abs(v - ref.bounds[i]), `edge ${i}`).toBeLessThan(0.05));
+    expect(Math.abs(area(lay.name) / ref.area - 1)).toBeLessThan(0.01);
   });
 
   it("agrees with the service on how many keys fit the bed", () => {
@@ -75,7 +87,7 @@ describe("clicker parts come from the shop's CAD", () => {
     expect(letterShape("A", "lobster")).not.toEqual(letterShape("A"));
   });
 
-  it.each(fontOptions.map((f) => f.key))("keeps every %s letter on the keycap's top face", (font) => {
+  it.each(fontOptions.filter((f) => f.keycaps).map((f) => f.key))("keeps every %s letter on the keycap's top face", (font) => {
     const face = bounds([{ outer: PARTS.keycap.top_outline, holes: [] }]);
     for (const ch of alphabet) {
       const b = bounds(letterShape(ch, font));
@@ -112,6 +124,19 @@ describe("every part of a design reaches the 3-D scene", () => {
     }
   });
 
+  it("draws every holder part, and a heart only on the heart top", () => {
+    const roles = (top: string) => new Set(buildDesign({ generator: "roll-on-holder", text: "Rol", font: "caveat", choices: { top, flower: "none" } }).solids.map((s) => s.role));
+    expect(roles("heart")).toEqual(new Set(["body", "cap", "heart", "letters"]));
+    expect(roles("side")).toEqual(new Set(["body", "cap", "letters"]));
+  });
+
+  it("doesn't mix up holders that differ only in their top or flower", () => {
+    const n = (choices: Record<string, string>) => { const d = buildDesign({ generator: "roll-on-holder", text: "Rol", font: "caveat", choices }); return [d.size[0], d.flat.at(-1)!.d.length]; };
+    expect(n({ top: "heart", flower: "none" })).not.toEqual(n({ top: "side", flower: "none" }));
+    expect(n({ top: "heart", flower: "none" })[1]).toBeLessThan(n({ top: "heart", flower: "flower" })[1]);
+    expect(n({ top: "heart", flower: "none" })[0]).toBeCloseTo(holderData.heart.top, 3);
+  });
+
   it("keeps the switch in place while the cap travels", () => {
     const { solids } = buildDesign({ generator: "name-clicker", text: "AB", font: "fredoka-one" });
     const switches = solids.filter((s) => s.role === "switch");
@@ -130,6 +155,8 @@ describe("designs the generator would refuse are refused in the browser", () => 
     ["name-clicker", "A-B", "unsupported_character"],
     ["name-clicker", "ROL7", "unsupported_character"],
     ["name-clicker", "ABCDEFGHIJK", "too_long"],
+    ["roll-on-holder", "...", "empty_text"],
+    ["roll-on-holder", "Christopher John", "too_long"],
   ] as const;
   it.each(cases)("%s %j", (generator, text, code) => {
     try {

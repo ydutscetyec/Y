@@ -1,5 +1,5 @@
 {
-  "version": "2.2.0",
+  "version": "2.3.0",
   "_notes": [
     "Dimensions that are not in the shop's CAD. All lengths are mm.",
     "The clicker range is measured out of assets/cad by scripts/import_cad.py into",
@@ -17,7 +17,12 @@
     "narrower than min_stroke, and holes under min_hole mm2 are filled, because both would",
     "be lost in the print. A letter goes depth into its keycap, whose top is",
     "1.5 mm thick, and stands raise above it. Keep both to whole layers of 0.2 mm. Together they",
-    "are the letter's thickness: under 0.8 a dark button shows through a light letter."
+    "are the letter's thickness: under 0.8 a dark button shows through a light letter.",
+    "holder.* is the roll-on holder. The first four sizes are the shop owner's own measurements of",
+    "a Katinko Oil Liniment 10 ml roll-on (30 Dec 2026). After changing any of the first eight, or",
+    "tops.*.cap_len, run scripts/build_holder.cjs, which makes the parts again. clearance is the gap",
+    "all round, and grip is how far the six ribs press in past the bottle. wall makes the holder",
+    "25.0 mm wide, a whole number of 0.2 mm layers, so the name's color starts on a clean layer."
   ],
   "print": {
     "bed_x": 220,
@@ -71,6 +76,45 @@
     "housing_h": 6.0,
     "lower": 13.9,
     "lower_h": 5.0
+  },
+  "holder": {
+    "glass_d": 20.3,
+    "lid_d": 19.7,
+    "lid_h": 26.3,
+    "bottle_h": 85.7,
+    "clearance": 0.3,
+    "grip": 0.15,
+    "wall": 2.05,
+    "floor": 2.0,
+    "depth": 0.4,
+    "raise": 0.8,
+    "end_gap": 4.0,
+    "side_gap": 1.5,
+    "min_cap": 5.0,
+    "min_hole": 0.35,
+    "min_stroke": 0.8,
+    "flower": {
+      "size": 8.6,
+      "share": 0.62,
+      "gap": 3.2
+    },
+    "tops": {
+      "heart": {
+        "cap_len": 37.0,
+        "cap": 9.5
+      },
+      "side": {
+        "cap_len": 33.0,
+        "cap": 12.0
+      }
+    },
+    "grow": {
+      "lobster": 0.12,
+      "pacifico": 0.1,
+      "yeseva-one": 0.32,
+      "caveat": 0.1,
+      "dancing-script": 0.24
+    }
   },
   "ring": {
     "wire_r": 0.9,

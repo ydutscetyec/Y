@@ -9,7 +9,7 @@ import { DesignModel, type HexMap } from "@/components/preview/model";
 import { starterCatalog } from "@/lib/catalog/starter";
 import { buildDesign, type GeneratorKey } from "@/lib/geometry";
 
-interface Item { g: GeneratorKey; text: string; c: Record<string, string>; at?: number[]; rot?: number[]; ring?: boolean; explode?: number; s?: number }
+interface Item { g: GeneratorKey; text: string; font?: string; choices?: Record<string, string>; c: Record<string, string>; at?: number[]; rot?: number[]; ring?: boolean; explode?: number; s?: number }
 interface Scene { items: Item[]; cam: number[]; look?: number[]; fov?: number; ortho?: number; shadow?: number | false; float?: boolean }
 
 const hex = Object.fromEntries(starterCatalog().colors.map((c) => [c.slug, c.hex]));
@@ -42,7 +42,7 @@ export function RenderLab() {
         <Aim look={look} onReady={() => (document.body.dataset.ready = "1")} />
         <StudioLighting />
         {scene.items.map((i, n) => {
-          const d = buildDesign({ generator: i.g, text: i.text, font: "fredoka-one" });
+          const d = buildDesign({ generator: i.g, text: i.text, font: i.font ?? "fredoka-one", choices: i.choices });
           const colors: HexMap = Object.fromEntries(Object.entries(i.c).map(([k, v]) => [k, hex[v] ?? v]));
           return (
             <group key={n} position={(i.at ?? [0, 0, 0]) as never} rotation={(i.rot ?? [0, 0, 0]) as never} scale={i.s ?? 1}>

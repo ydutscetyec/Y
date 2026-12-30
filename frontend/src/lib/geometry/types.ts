@@ -7,10 +7,10 @@ export interface Poly {
 }
 
 /** `preset` is a bought-in design: fixed shape, printed from the designer's own plate, never generated. */
-export type GeneratorKey = "name-keychain" | "clicker" | "name-clicker" | "preset";
+export type GeneratorKey = "name-keychain" | "clicker" | "name-clicker" | "roll-on-holder" | "preset";
 
 /** Color roles a customer can set. */
-export type Role = "plate" | "letters" | "body" | "button" | "legend";
+export type Role = "plate" | "letters" | "body" | "button" | "legend" | "cap" | "heart";
 /** Bought-in hardware: shown in the preview, never colored or printed. */
 export type HardwareRole = "switch" | "ring";
 
@@ -39,7 +39,7 @@ export type Solid =
   /** An imported part placed as it is: the shop's own CAD, never re-modelled here. */
   | { kind: "part"; role: Role | HardwareRole; part: PartName; at: [number, number, number]; key?: number };
 
-export type PartName = "ring_tab" | "keycap_round";
+export type PartName = "ring_tab" | "keycap_round" | `holder_${"body" | "cap"}_${"heart" | "side"}` | "holder_heart_front" | "holder_heart_back";
 
 /** Painter's-order layer for the 2D view. `lift` is its thickness, for the drawn edge. */
 export interface FlatLayer {

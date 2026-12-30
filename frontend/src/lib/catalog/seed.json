@@ -1,15 +1,107 @@
 {
   "colors": [
-    ["white", "White", "#F3F2EE"], ["black", "Black", "#1E1E21"], ["purple", "Purple", "#7A4DB8"], ["grape", "Grape", "#4C2B5F"],
-    ["skin", "Skin", "#E9BF9C"], ["lake-blue", "Lake Blue", "#1489B8"], ["light-blue", "Light Blue", "#8FCBEE"], ["dark-blue", "Dark Blue", "#1D3578"],
-    ["orange", "Orange", "#F27B21"], ["yellow", "Yellow", "#F8CB1C"], ["wood", "Wood", "#A6764A"], ["green", "Green", "#3E9B4F"],
-    ["matcha-green", "Matcha Green", "#9CB86B"],
-    ["red", "Red", "#D1232C"], ["pink", "Pink", "#F06BA4"], ["sakura-pink", "Sakura Pink", "#F7C4D2"]
+    [
+      "white",
+      "White",
+      "#F3F2EE"
+    ],
+    [
+      "black",
+      "Black",
+      "#1E1E21"
+    ],
+    [
+      "purple",
+      "Purple",
+      "#7A4DB8"
+    ],
+    [
+      "grape",
+      "Grape",
+      "#4C2B5F"
+    ],
+    [
+      "skin",
+      "Skin",
+      "#E9BF9C"
+    ],
+    [
+      "lake-blue",
+      "Lake Blue",
+      "#1489B8"
+    ],
+    [
+      "light-blue",
+      "Light Blue",
+      "#8FCBEE"
+    ],
+    [
+      "dark-blue",
+      "Dark Blue",
+      "#1D3578"
+    ],
+    [
+      "orange",
+      "Orange",
+      "#F27B21"
+    ],
+    [
+      "yellow",
+      "Yellow",
+      "#F8CB1C"
+    ],
+    [
+      "wood",
+      "Wood",
+      "#A6764A"
+    ],
+    [
+      "green",
+      "Green",
+      "#3E9B4F"
+    ],
+    [
+      "matcha-green",
+      "Matcha Green",
+      "#9CB86B"
+    ],
+    [
+      "red",
+      "Red",
+      "#D1232C"
+    ],
+    [
+      "pink",
+      "Pink",
+      "#F06BA4"
+    ],
+    [
+      "sakura-pink",
+      "Sakura Pink",
+      "#F7C4D2"
+    ]
   ],
   "categories": [
-    { "slug": "name-keychains", "name": "Name Keychains", "description": "Raised letters on a backplate cut to follow the name." },
-    { "slug": "clickers", "name": "Clickers", "description": "One mechanical switch, one satisfying key." },
-    { "slug": "name-clickers", "name": "Name Clickers", "description": "A row of real switches that spells a name." }
+    {
+      "slug": "name-keychains",
+      "name": "Name Keychains",
+      "description": "Raised letters on a backplate cut to follow the name."
+    },
+    {
+      "slug": "clickers",
+      "name": "Clickers",
+      "description": "One mechanical switch, one satisfying key."
+    },
+    {
+      "slug": "name-clickers",
+      "name": "Name Clickers",
+      "description": "A row of real switches that spells a name."
+    },
+    {
+      "slug": "roll-on-holders",
+      "name": "Roll-on Holders",
+      "description": "A case with your name for a 10 ml roll-on bottle."
+    }
   ],
   "products": [
     {
@@ -20,20 +112,110 @@
       "description": "Every letter is printed as its own piece and seated into a pocket in the backplate, so the two colors stay crisp. The backplate follows the outline of the name, which means no two are the same shape.",
       "generator": "name-keychain",
       "basePrice": 3500,
-      "productionDays": [3, 5],
+      "productionDays": [
+        3,
+        5
+      ],
       "maxQuantity": 15,
       "source": "Refactored from name_keychain_v6.py.",
-      "variants": [{ "key": "standard", "name": "Standard", "scale": 1.8 }],
+      "variants": [
+        {
+          "key": "standard",
+          "name": "Standard",
+          "scale": 1.8
+        }
+      ],
       "options": [
-        { "key": "text", "kind": "text", "label": "Name", "config": { "min": 1, "max": 15, "default": "Mika", "help": "Letters, numbers and spaces. Capitals and small letters both work.", "charge": { "mode": "tiers", "tiers": [{ "upTo": 5, "amount": 0 }, { "upTo": 10, "amount": 1000 }, { "upTo": 15, "amount": 2500 }] } } },
-        { "key": "font", "kind": "font", "label": "Font", "config": { "choices": ["fredoka-one", "chewy", "luckiest-guy", "bangers", "titan-one", "lilita-one", "bungee", "lobster", "pacifico", "yeseva-one"], "default": "fredoka-one" } },
-        { "key": "letters", "kind": "color", "label": "Letters", "config": { "default": "white" } },
-        { "key": "plate", "kind": "color", "label": "Backplate", "config": { "default": "lake-blue" } }
+        {
+          "key": "text",
+          "kind": "text",
+          "label": "Name",
+          "config": {
+            "min": 1,
+            "max": 15,
+            "default": "Mika",
+            "help": "Letters, numbers and spaces. Capitals and small letters both work.",
+            "charge": {
+              "mode": "tiers",
+              "tiers": [
+                {
+                  "upTo": 5,
+                  "amount": 0
+                },
+                {
+                  "upTo": 10,
+                  "amount": 1000
+                },
+                {
+                  "upTo": 15,
+                  "amount": 2500
+                }
+              ]
+            }
+          }
+        },
+        {
+          "key": "font",
+          "kind": "font",
+          "label": "Font",
+          "config": {
+            "choices": [
+              "fredoka-one",
+              "chewy",
+              "luckiest-guy",
+              "bangers",
+              "titan-one",
+              "lilita-one",
+              "bungee",
+              "lobster",
+              "pacifico",
+              "yeseva-one"
+            ],
+            "default": "fredoka-one"
+          }
+        },
+        {
+          "key": "letters",
+          "kind": "color",
+          "label": "Letters",
+          "config": {
+            "default": "white"
+          }
+        },
+        {
+          "key": "plate",
+          "kind": "color",
+          "label": "Backplate",
+          "config": {
+            "default": "lake-blue"
+          }
+        }
       ],
       "presets": [
-        { "text": "Mika", "colors": { "letters": "white", "plate": "lake-blue" }, "accessory": "split-ring" },
-        { "text": "Andi", "colors": { "letters": "yellow", "plate": "grape" }, "accessory": "split-ring" },
-        { "text": "Kai", "colors": { "letters": "red", "plate": "sakura-pink" }, "accessory": "split-ring" }
+        {
+          "text": "Mika",
+          "colors": {
+            "letters": "white",
+            "plate": "lake-blue"
+          },
+          "accessory": "split-ring"
+        },
+        {
+          "text": "Andi",
+          "colors": {
+            "letters": "yellow",
+            "plate": "grape"
+          },
+          "accessory": "split-ring"
+        },
+        {
+          "text": "Kai",
+          "colors": {
+            "letters": "red",
+            "plate": "sakura-pink"
+          },
+          "accessory": "split-ring"
+        }
       ]
     },
     {
@@ -45,20 +227,93 @@
       "generator": "clicker",
       "basePrice": 4000,
       "priceConfirmed": true,
-      "productionDays": [3, 5],
+      "productionDays": [
+        3,
+        5
+      ],
       "maxQuantity": 15,
-      "source": "Built from assets/cad (Name_Clicker_Base_1.stl and A-Z_Round.step). Geometry is the shop\u2019s own; the assembled clicker has not been print-tested.",
-      "variants": [{ "key": "standard", "name": "Standard" }],
+      "source": "Built from assets/cad (Name_Clicker_Base_1.stl and A-Z_Round.step). Geometry is the shop’s own; the assembled clicker has not been print-tested.",
+      "variants": [
+        {
+          "key": "standard",
+          "name": "Standard"
+        }
+      ],
       "options": [
-        { "key": "text", "kind": "text", "label": "Initial", "config": { "min": 0, "max": 1, "default": "Y", "uppercase": true, "help": "One letter, A to Z. Leave it empty for a plain key.", "charge": { "mode": "tiers", "tiers": [{ "upTo": 1, "amount": 0 }] } } },
-        { "key": "body", "kind": "color", "label": "Main body", "config": { "default": "dark-blue" } },
-        { "key": "button", "kind": "color", "label": "Button", "config": { "default": "white" } },
-        { "key": "legend", "kind": "color", "label": "Initial", "config": { "default": "dark-blue", "needsText": true } }
+        {
+          "key": "text",
+          "kind": "text",
+          "label": "Initial",
+          "config": {
+            "min": 0,
+            "max": 1,
+            "default": "Y",
+            "uppercase": true,
+            "help": "One letter, A to Z. Leave it empty for a plain key.",
+            "charge": {
+              "mode": "tiers",
+              "tiers": [
+                {
+                  "upTo": 1,
+                  "amount": 0
+                }
+              ]
+            }
+          }
+        },
+        {
+          "key": "body",
+          "kind": "color",
+          "label": "Main body",
+          "config": {
+            "default": "dark-blue"
+          }
+        },
+        {
+          "key": "button",
+          "kind": "color",
+          "label": "Button",
+          "config": {
+            "default": "white"
+          }
+        },
+        {
+          "key": "legend",
+          "kind": "color",
+          "label": "Initial",
+          "config": {
+            "default": "dark-blue",
+            "needsText": true
+          }
+        }
       ],
       "presets": [
-        { "text": "Y", "colors": { "body": "orange", "button": "white", "legend": "orange" }, "accessory": "split-ring" },
-        { "text": "", "colors": { "body": "matcha-green", "button": "white" }, "accessory": "split-ring" },
-        { "text": "K", "colors": { "body": "black", "button": "red", "legend": "white" }, "accessory": "split-ring" }
+        {
+          "text": "Y",
+          "colors": {
+            "body": "orange",
+            "button": "white",
+            "legend": "orange"
+          },
+          "accessory": "split-ring"
+        },
+        {
+          "text": "",
+          "colors": {
+            "body": "matcha-green",
+            "button": "white"
+          },
+          "accessory": "split-ring"
+        },
+        {
+          "text": "K",
+          "colors": {
+            "body": "black",
+            "button": "red",
+            "legend": "white"
+          },
+          "accessory": "split-ring"
+        }
       ]
     },
     {
@@ -70,24 +325,270 @@
       "generator": "name-clicker",
       "basePrice": 4000,
       "priceConfirmed": true,
-      "productionDays": [4, 7],
+      "productionDays": [
+        4,
+        7
+      ],
       "maxQuantity": 10,
-      "source": "Built from assets/cad (Name_Clicker_Base_1-3.stl and A-Z_Round.step). Geometry is the shop\u2019s own; the assembled clicker has not been print-tested.",
-      "variants": [{ "key": "standard", "name": "Standard" }],
+      "source": "Built from assets/cad (Name_Clicker_Base_1-3.stl and A-Z_Round.step). Geometry is the shop’s own; the assembled clicker has not been print-tested.",
+      "variants": [
+        {
+          "key": "standard",
+          "name": "Standard"
+        }
+      ],
       "options": [
-        { "key": "text", "kind": "text", "label": "Name", "config": { "min": 1, "max": 8, "default": "LEO", "uppercase": true, "help": "A to Z, no spaces. Each letter is one key, and eight is the most the printer fits.", "charge": { "mode": "perCharacter", "included": 1, "amount": 3000 } } },
-        { "key": "body", "kind": "color", "label": "Main body", "config": { "default": "black" } },
-        { "key": "button", "kind": "color", "label": "Buttons", "config": { "default": "yellow" } },
-        { "key": "legend", "kind": "color", "label": "Letters", "config": { "default": "black" } }
+        {
+          "key": "text",
+          "kind": "text",
+          "label": "Name",
+          "config": {
+            "min": 1,
+            "max": 8,
+            "default": "LEO",
+            "uppercase": true,
+            "help": "A to Z, no spaces. Each letter is one key, and eight is the most the printer fits.",
+            "charge": {
+              "mode": "perCharacter",
+              "included": 1,
+              "amount": 3000
+            }
+          }
+        },
+        {
+          "key": "body",
+          "kind": "color",
+          "label": "Main body",
+          "config": {
+            "default": "black"
+          }
+        },
+        {
+          "key": "button",
+          "kind": "color",
+          "label": "Buttons",
+          "config": {
+            "default": "yellow"
+          }
+        },
+        {
+          "key": "legend",
+          "kind": "color",
+          "label": "Letters",
+          "config": {
+            "default": "black"
+          }
+        }
       ],
       "presets": [
-        { "text": "LEO", "colors": { "body": "black", "button": "yellow", "legend": "black" }, "accessory": "split-ring" },
-        { "text": "ANA", "colors": { "body": "purple", "button": "sakura-pink", "legend": "purple" }, "accessory": "split-ring" },
-        { "text": "JOSH", "colors": { "body": "white", "button": "dark-blue", "legend": "white" }, "accessory": "split-ring" }
+        {
+          "text": "LEO",
+          "colors": {
+            "body": "black",
+            "button": "yellow",
+            "legend": "black"
+          },
+          "accessory": "split-ring"
+        },
+        {
+          "text": "ANA",
+          "colors": {
+            "body": "purple",
+            "button": "sakura-pink",
+            "legend": "purple"
+          },
+          "accessory": "split-ring"
+        },
+        {
+          "text": "JOSH",
+          "colors": {
+            "body": "white",
+            "button": "dark-blue",
+            "legend": "white"
+          },
+          "accessory": "split-ring"
+        }
+      ]
+    },
+    {
+      "slug": "customized-roll-on-holder",
+      "category": "roll-on-holders",
+      "name": "Customized Roll-on Holder",
+      "short": "A case with your name for your 10 ml Katinko roll-on.",
+      "description": "Made to the measurements of the Katinko Oil Liniment 10 ml roll-on: 20.3 mm wide and 85.7 mm tall with its lid. Small ribs inside hold the bottle, and the cap comes off when you need it. Choose a heart on top or a simple side tab, and add a flower beside the name. The name is printed into the body in its own color, so it can't peel off. The bottle is not included.",
+      "generator": "roll-on-holder",
+      "basePrice": 0,
+      "draft": true,
+      "productionDays": [
+        3,
+        5
+      ],
+      "maxQuantity": 15,
+      "source": "assets/cad/roll-on-holder/core.js at the shop owner's measurements of the bottle. Not print-tested.",
+      "variants": [
+        {
+          "key": "standard",
+          "name": "Standard"
+        }
+      ],
+      "options": [
+        {
+          "key": "text",
+          "kind": "text",
+          "label": "Name",
+          "config": {
+            "min": 1,
+            "max": 12,
+            "default": "Name",
+            "help": "Letters, numbers and spaces. Short names print bigger."
+          }
+        },
+        {
+          "key": "font",
+          "kind": "font",
+          "label": "Font",
+          "config": {
+            "choices": [
+              "caveat",
+              "dancing-script",
+              "bebas-neue",
+              "pacifico",
+              "lobster",
+              "lilita-one",
+              "chewy",
+              "bangers",
+              "fredoka-one"
+            ],
+            "default": "caveat"
+          }
+        },
+        {
+          "key": "top",
+          "kind": "accessory",
+          "label": "Top",
+          "config": {
+            "default": "heart",
+            "choices": [
+              {
+                "key": "heart",
+                "label": "Heart top",
+                "amount": 0
+              },
+              {
+                "key": "side",
+                "label": "Side tab",
+                "amount": 0
+              }
+            ]
+          }
+        },
+        {
+          "key": "flower",
+          "kind": "accessory",
+          "label": "Flower",
+          "config": {
+            "default": "flower",
+            "choices": [
+              {
+                "key": "flower",
+                "label": "With a flower",
+                "amount": 0
+              },
+              {
+                "key": "none",
+                "label": "Name only",
+                "amount": 0
+              }
+            ]
+          }
+        },
+        {
+          "key": "body",
+          "kind": "color",
+          "label": "Body",
+          "config": {
+            "default": "pink"
+          }
+        },
+        {
+          "key": "cap",
+          "kind": "color",
+          "label": "Cap",
+          "config": {
+            "default": "sakura-pink"
+          }
+        },
+        {
+          "key": "heart",
+          "kind": "color",
+          "label": "Heart",
+          "config": {
+            "default": "pink"
+          }
+        },
+        {
+          "key": "letters",
+          "kind": "color",
+          "label": "Letters",
+          "config": {
+            "default": "white"
+          }
+        }
+      ],
+      "presets": [
+        {
+          "text": "Name",
+          "colors": {
+            "body": "pink",
+            "cap": "sakura-pink",
+            "heart": "pink",
+            "letters": "white"
+          },
+          "accessory": "split-ring"
+        },
+        {
+          "text": "Lola",
+          "colors": {
+            "body": "purple",
+            "cap": "white",
+            "heart": "purple",
+            "letters": "white"
+          },
+          "accessory": "split-ring"
+        },
+        {
+          "text": "Andi",
+          "colors": {
+            "body": "dark-blue",
+            "cap": "light-blue",
+            "heart": "white",
+            "letters": "white"
+          },
+          "accessory": "split-ring"
+        }
       ]
     }
   ],
-  "paymentSettings": { "depositPercent": 50, "gcashEnabled": true, "mayaEnabled": true, "allowFullPayment": true, "minimumOnlineAmount": 100 },
-  "pickupSettings": { "locationName": "", "address": "", "instructions": "Bring your order number. We'll message you once it's ready.", "hours": [] },
-  "siteSettings": { "announcement": "Make your ideas tangible. Explore our customizable 3D-printed products.", "announcementEnabled": true, "supportEmail": "", "supportPhone": "", "facebookUrl": "", "instagramUrl": "", "tiktokUrl": "" }
+  "paymentSettings": {
+    "depositPercent": 50,
+    "gcashEnabled": true,
+    "mayaEnabled": true,
+    "allowFullPayment": true,
+    "minimumOnlineAmount": 100
+  },
+  "pickupSettings": {
+    "locationName": "",
+    "address": "",
+    "instructions": "Bring your order number. We'll message you once it's ready.",
+    "hours": []
+  },
+  "siteSettings": {
+    "announcement": "Make your ideas tangible. Explore our customizable 3D-printed products.",
+    "announcementEnabled": true,
+    "supportEmail": "",
+    "supportPhone": "",
+    "facebookUrl": "",
+    "instagramUrl": "",
+    "tiktokUrl": ""
+  }
 }

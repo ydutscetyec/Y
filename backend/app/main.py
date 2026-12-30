@@ -12,7 +12,7 @@ from .export import glb, keys_3mf, manifest, safe_name, stl_files, zip_bundle
 from .geometry import generators
 from .geometry.errors import DesignError
 from .geometry.params import params
-from .schemas import ClickerRequest, GenerateResponse, KeychainRequest, NameClickerRequest
+from .schemas import ClickerRequest, GenerateResponse, HolderRequest, KeychainRequest, NameClickerRequest
 from .settings import Settings, get_settings
 from .storage import StorageError, upload
 
@@ -112,3 +112,8 @@ def generate_clicker(req: ClickerRequest, cfg: Config):
 @app.post("/api/v1/generate/name-clicker", dependencies=[Guard], response_model=None)
 def generate_name_clicker(req: NameClickerRequest, cfg: Config):
     return deliver(generators.name_clicker(req.text, req.font), req, cfg)
+
+
+@app.post("/api/v1/generate/roll-on-holder", dependencies=[Guard], response_model=None)
+def generate_roll_on_holder(req: HolderRequest, cfg: Config):
+    return deliver(generators.roll_on_holder(req.text, req.font, req.top, req.flower), req, cfg)

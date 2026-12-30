@@ -23,11 +23,12 @@ const KINDS: { key: Kind; title: string; text: string }[] = [
   { key: "name-keychain", title: "Name keychain", text: "Drawn in 3D from the customer's text. The website makes the STL." },
   { key: "clicker", title: "Single clicker", text: "One key with a letter, drawn in 3D. The website makes the STL." },
   { key: "name-clicker", title: "Name clicker", text: "One key for each letter, drawn in 3D. The website makes the STL." },
+  { key: "roll-on-holder", title: "Roll-on holder", text: "A case for a 10 ml roll-on bottle with a name on it, drawn in 3D. The website makes the print files." },
 ];
 type Options = ProductDoc["options"];
 
 export function ProductForm({ initial, blanks, categories, colors, fonts, canUpload, rings }: {
-  initial: ProductDoc; blanks?: Record<Kind, ProductDoc>; categories: { id: string; name: string }[]; colors: ColorRow[]; fonts: { key: string; label: string }[]; canUpload: boolean;
+  initial: ProductDoc; blanks?: Record<Kind, ProductDoc>; categories: { id: string; name: string }[]; colors: ColorRow[]; fonts: { key: string; label: string; keycaps: boolean }[]; canUpload: boolean;
   /** the ring list already used in the shop, offered as the start for a new one */
   rings: { label: string; config: AccessoryOption["config"] } | null;
 }) {
@@ -36,6 +37,7 @@ export function ProductForm({ initial, blanks, categories, colors, fonts, canUpl
   const [saved, setSaved] = useState(initial);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const usable = p.generator.endsWith("clicker") ? fonts.filter((f) => f.keycaps) : fonts;
   const isNew = !p.id, photo = p.generator === "preset", dirty = p !== saved;
   const patch = (x: Partial<ProductDoc>) => setP((o) => ({ ...o, ...x }));
   const lowest = Math.max(0, p.price + Math.min(0, ...p.variants.filter((v) => v.inStock).map((v) => v.priceDelta)));
@@ -109,7 +111,7 @@ export function ProductForm({ initial, blanks, categories, colors, fonts, canUpl
 
         <Photos p={p} patch={patch} canUpload={canUpload} />
         <Versions p={p} setP={setP} />
-        <OptionList p={p} patch={patch} colors={colors} fonts={fonts} canUpload={canUpload} rings={rings} />
+        <OptionList p={p} patch={patch} colors={colors} fonts={usable} canUpload={canUpload} rings={rings} />
       </div>
 
       <div className="grid gap-6 xl:sticky xl:top-6">
