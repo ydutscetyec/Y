@@ -19,7 +19,7 @@ const h = JSON.parse(fs.readFileSync(path.join(root, "backend/app/geometry/param
 const out = path.join(root, "backend/app/geometry/parts");
 
 const sizes = (top) => ({
-  ...C.DEFAULTS, bottleD: h.glass_d, bottleH: h.bottle_h, capD: h.lid_d, capH: h.lid_h, clearance: h.clearance, grip: h.grip,
+  ...C.DEFAULTS, bottleD: h.glass_d, bottleH: h.bottle_h, capD: h.lid_d - h.cap_tighten, capH: h.lid_h, clearance: h.clearance, grip: h.grip,
   wall: h.wall, floor: h.floor, capLen: h.tops[top].cap_len, design: top === "heart" ? "heart" : "tab",
 });
 const r = (v) => Math.round(v * 1e4) / 1e4;

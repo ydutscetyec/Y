@@ -15,7 +15,8 @@ from app.geometry.layout import holder_layout
 from app.geometry.params import params
 from app.geometry.parts import holder_parts, part
 
-GLASS, LID, LID_H, TALL = 20.3, 19.7, 26.3, 85.7
+GLASS, LID_H, TALL = 20.3, 26.3, 85.7
+LID = 19.7 - 1.0  # what the cap is made for: the owner asked for a hole 1 mm narrower than the measured lid needs
 TOPS = ["heart", "side"]
 
 
@@ -33,7 +34,7 @@ def shared(a, b) -> float:
 
 def test_sizes_are_the_shops_measurements():
     h = params()["holder"]
-    assert (h["glass_d"], h["lid_d"], h["lid_h"], h["bottle_h"]) == (GLASS, LID, LID_H, TALL)
+    assert (h["glass_d"], h["lid_d"], h["lid_h"], h["bottle_h"]) == (GLASS, 19.7, LID_H, TALL) and h["cap_tighten"] == 1.0
 
 
 @pytest.mark.parametrize("top", TOPS)
